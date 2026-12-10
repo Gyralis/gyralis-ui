@@ -12,7 +12,6 @@ import {
   LuInfo,
   LuShieldCheck,
   LuTrophy,
-  LuUser,
 } from "react-icons/lu"
 
 import {
@@ -334,80 +333,26 @@ export function SeasonEntryButton() {
 }
 
 export function SeasonHeader({
-  home = false,
   pageHeader = false,
-  compact = false,
-  title = "Season Games",
-  seasonLabel = "Season 1",
-  variant = "default",
+  title = "Gyralis Season",
 }: {
-  home?: boolean
   pageHeader?: boolean
-  compact?: boolean
   title?: string
-  seasonLabel?: string
-  variant?: "default" | "explore"
 }) {
-  const { state, entries } = useSeason()
   const Heading = pageHeader ? "h1" : "h2"
   return (
-    <header
-      className={`s-season-header p-surface ${
-        pageHeader || home ? "is-prominent" : ""
-      } ${compact ? "is-compact" : ""}`}
-    >
+    <header className="s-season-header p-surface is-prominent">
       <div className="s-season-header-copy">
         <div className="s-season-brand" aria-hidden="true">
           <Image src="/gyralis-logo.svg" width={38} height={38} alt="" />
         </div>
         <div className="s-header-eyebrow">
-          <span className="p-eyebrow">{seasonLabel}</span>
+          <span className="p-eyebrow">SEASON 1: BETA EDITION</span>
           <span className="s-pill is-green">Season Announced</span>
         </div>
-        <Heading>
-          {pageHeader ? (
-            title
-          ) : state.phase === "registration" ? (
-            <>
-              Your next month.
-              <br />
-              <em>Inside the Loop.</em>
-            </>
-          ) : state.phase === "review" ? (
-            <>
-              You showed up.
-              <br />
-              <em>Now we count.</em>
-            </>
-          ) : state.phase === "prizes" ? (
-            <>
-              Every return
-              <br />
-              <em>made a difference.</em>
-            </>
-          ) : (
-            <>
-              Claim. Keep your streak.
-              <br />
-              <em>Climb together.</em>
-            </>
-          )}
-        </Heading>
-        <p>
-          {pageHeader
-            ? "One participation layer. Many ways to earn."
-            : "December 1–31, 2026 · Daily claims. Real streaks. One Season."}
-        </p>
+        <Heading>{title}</Heading>
+        <p>One participation layer. Many ways to earn.</p>
         <div className="s-hero-metrics">
-          {variant !== "explore" && (
-            <div className="s-hero-metric">
-              <LuUser className="s-hero-metric-icon" aria-hidden="true" />
-              <span>
-                <strong>{entries}</strong>
-                <small>Entries</small>
-              </span>
-            </div>
-          )}
           <div
             className="s-hero-metric"
             aria-label="$250 guaranteed prize pool"
@@ -415,24 +360,22 @@ export function SeasonHeader({
             <LuDollarSign className="s-hero-metric-icon" aria-hidden="true" />
             <span>
               <strong>$250</strong>
-              <small>{variant === "explore" ? "GTD Prize Pool" : "GTD"}</small>
+              <small>GTD Prize Pool</small>
             </span>
           </div>
           <div className="s-hero-metric">
             <LuCalendarDays className="s-hero-metric-icon" aria-hidden="true" />
             <span>
               <strong>
-                <time dateTime="2026-12-01T00:00:00Z">Dec 1, 2026</time>
+                <time dateTime="2026-12">December</time>
               </strong>
-              <small>{variant === "explore" ? "Starts" : "Starts · UTC"}</small>
+              <small>Starts</small>
             </span>
           </div>
         </div>
-        {home && (
-          <div className="s-header-actions">
-            <SeasonEntryButton />
-          </div>
-        )}
+        <div className="s-header-actions">
+          <SeasonEntryButton />
+        </div>
       </div>
       <div className="s-season-visual" aria-hidden="true">
         <Image

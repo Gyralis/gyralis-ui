@@ -168,9 +168,7 @@ function SeasonGameProgress({
         />
       )}
       {isFullSeason && view.status === "No longer achievable" && (
-        <small>
-          Every Season day is required. Your other points stay yours.
-        </small>
+        <small>Every Season day is required.</small>
       )}
     </div>
   )

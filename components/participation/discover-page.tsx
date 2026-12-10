@@ -92,12 +92,7 @@ function DiscoverContent() {
     !(showEcosystems && eco.length)
   return (
     <>
-      <SeasonPreview
-        pageHeader
-        title="Gyralis Season"
-        seasonLabel="SEASON 1: BETA EDITION"
-        variant="explore"
-      />
+      <SeasonPreview pageHeader title="Gyralis Season" />
       <FilterTabs
         items={["For You", "Loops", "Season Games", "Ecosystems"]}
         value={tab}

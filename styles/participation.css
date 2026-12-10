@@ -708,7 +708,8 @@
   gap: 10px;
   min-width: 0;
 }
-.p-loop-title > img {
+.p-loop-title > img,
+.p-season-streak-logo {
   width: 40px;
   height: 40px;
   flex: none;
@@ -4591,12 +4592,12 @@
 }
 .p-season-streak-table {
   width: 100%;
-  min-width: 840px;
+  min-width: 890px;
 }
 .p-season-streak-table-head,
 .p-season-streak-row {
   display: grid;
-  grid-template-columns: 210px minmax(350px, 1fr) 140px;
+  grid-template-columns: 260px minmax(350px, 1fr) 140px;
   align-items: center;
   gap: 32px;
 }
@@ -4657,34 +4658,16 @@
   align-items: center;
   gap: 11px;
 }
-.p-season-streak-logo {
-  display: grid;
-  width: 38px;
-  height: 38px;
-  flex: none;
-  place-items: center;
-  overflow: hidden;
-  padding: 5px;
-  border: 1px solid #ffffff16;
-  border-radius: 12px;
-  background: #0b1110;
-}
-.p-season-streak-logo img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
 .p-season-streak-loop-copy {
   display: grid;
   min-width: 0;
   gap: 3px;
 }
 .p-season-streak-loop-copy strong {
-  overflow: hidden;
   color: var(--p-text-primary);
   font-size: 14px;
   font-weight: 600;
-  text-overflow: ellipsis;
+  line-height: 1.4;
   white-space: nowrap;
 }
 .p-season-streak-progress {
@@ -4746,19 +4729,35 @@
   min-width: 0;
   height: 25px;
 }
-.p-season-streak-day-bar > span {
+.p-season-streak-day {
+  position: relative;
   width: 100%;
   max-width: 14px;
   min-width: 0;
   justify-self: center;
+}
+.p-season-streak-pill {
+  display: block;
+  width: 100%;
+  height: 100%;
   border: 1px solid #2a2e30;
   border-radius: 999px;
   background: #202426;
 }
-.p-season-streak-day-bar > .is-filled {
+.p-season-streak-pill.is-filled {
   border-color: #1ce78355;
   background: #1ce783;
   box-shadow: 0 0 8px #1ce78316;
+}
+.p-season-streak-milestone-value {
+  position: absolute;
+  width: max-content;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  justify-content: center;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
 }
 .p-season-streak-points {
   grid-column: 3;

@@ -21,11 +21,11 @@ export const seasonGames = [
     unit: "days",
     bonus: 15,
     art: "/games/sprint.png",
-    how: "Claim from any regular Season Loop. Each shared daily period counts as one day, even if you claim from several Loops.",
+    how: "Claim from any regular Season Loop.",
     win: "Reach 15 participating periods before the Season ends.",
     rules: [
-      "You can switch Loops and skip days. Weekend Loop claims do not count.",
-      "The reward is credited after confirmed completion.",
+      "One claim from any regular Season Loop is enough to count that day. Gaps are allowed. Weekend Loop claims do not count.",
+      "Season Points (SP) are credited after confirmed completion.",
     ],
   },
   {
@@ -37,12 +37,11 @@ export const seasonGames = [
     unit: "days",
     bonus: 30,
     art: "/games/long-game-calendar.png",
-    how: "Make a regular Season Loop claim in each of the 31 shared daily periods. Multiple claims in one period still count as one day.",
+    how: "Claim from any regular Season Loop every day of the Season. Weekend Loop claims do not count.",
     win: "Cover every daily period in the Season’s configured schedule.",
     rules: [
-      "You can switch Loops. Weekend Loop claims do not count.",
-      "Miss a period and this game cannot be completed. Your other points and Half Season In progress stay yours.",
-      "The reward is credited after confirmed completion and stacks with Half Season In for 45 extra Season points in total.",
+      "Miss a period and this game cannot be completed.",
+      "Season Points (SP) are credited after confirmed completion.",
     ],
   },
   {
@@ -50,16 +49,16 @@ export const seasonGames = [
     title: "The Rule of 3",
     type: "Exploration",
     description:
-      "Claim at least 3 times from each Season Loop. No streak required.",
+      "Claim at least 3 times from each regular Season Loop. No streak required.",
     target: 5,
     unit: "Loops completed",
     bonus: 9,
     art: "/games/rule-of-three.png",
-    how: "Make three qualifying claims in each required Loop, in separate claim periods. Gaps are allowed; extra claims in one Loop cannot replace another Loop’s claims.",
-    win: "Every required Loop reaches at least 3 / 3 qualifying claims.",
+    how: "Make three qualifying claims in each required regular Season Loop, in separate claim periods. Gaps are allowed; extra claims in one Loop cannot replace another Loop’s claims.",
+    win: "Every required regular Season Loop reaches at least 3 / 3 qualifying claims.",
     rules: [
-      "The required roster is fixed before the Season. The displayed Loops are examples until that list is published; Weekend Loop inclusion is still pending.",
-      "The reward is credited after every required Loop reaches three confirmed claims.",
+      "The required regular Season Loop roster is fixed before the Season. The displayed Loops are examples until that list is published. Weekend Loop claims do not count.",
+      "Season Points (SP) are credited after every required regular Season Loop reaches three confirmed claims.",
     ],
   },
   {
@@ -73,11 +72,11 @@ export const seasonGames = [
     bonus: 3,
     art: "/games/weekend-claim.png",
     how: "Register again each Saturday for that Sunday’s claim. Only the dedicated Weekend Loop counts.",
-    win: "Each eligible Sunday claim earns 3 extra Season points.",
+    win: "Each eligible Sunday claim earns 3 extra Season Points (SP).",
     rules: [
       "Every Season entrant is eligible. Each registration and claim window lasts one full day in UTC; live windows follow the Loop’s configured periods.",
       "Miss Saturday registration and you miss that Sunday’s claim. You can still join later weekends.",
-      "Four weekends offer up to 12 extra Season points. No streak or additional completion reward.",
+      "Four weekends offer up to 12 extra SP. No streak or additional completion reward.",
     ],
   },
   {
@@ -94,7 +93,7 @@ export const seasonGames = [
     win: "Be among the first 10 Season entrants to reach 10 qualifying Gardens claims. Reaching the target alone does not confirm a winning place.",
     rules: [
       "The first 10 qualifying Season entrants win. Reaching 10 claims alone does not confirm a winning place.",
-      "Winner ordering, ties, late entries and reward timing are still pending. The reward stays reserved; no race points are credited in this preview.",
+      "Winner ordering, ties, late entries and reward timing are still pending. The Season Points (SP) reward stays reserved; no race SP are credited in this preview.",
     ],
   },
 ] as const

@@ -1,6 +1,6 @@
 # Gyralis optimization tracker
 
-Last updated: 2026-11-19
+Last updated: 2026-11-25
 
 One shared working file for agents and contributors. Organize reviews and follow-up work by page; keep shared-component findings with their owning page and cross-reference affected pages.
 
@@ -19,6 +19,7 @@ One shared working file for agents and contributors. Organize reviews and follow
 Status: no separate page review completed in this pass.
 
 - The shared Season header is covered by GAMES-006.
+- Shared Season header consistency, 2026-11-23: Explore, Games and Profile now use the same artwork, layout, “SEASON 1: BETA EDITION” label, subtitle, prize-pool label and entry action. Only their titles differ: “Gyralis Season”, “Season Games” and “Your Season”. Header entries are hidden, and the start-date metric reads “December”. This is a presentation change; reference dates, registration rules and entry counts elsewhere are unchanged. Browser verification remains pending under the code-only preference.
 - Opening a game from Explore is covered by GAMES-009.
 - Add Explore-specific findings here when the page is reviewed.
 
@@ -30,13 +31,21 @@ Season streak layout refinement, 2026-11-19: aligned the daily streak graph and 
 
 Season streak row cleanup, 2026-11-19: removed the visible claim count and period-range text above each pill graph. The meter's accessible description still includes both; column headings and pill navigation remain available.
 
+Season streak heading, 2026-11-19: the Loops streak section eyebrow now reads “SEASON 1” instead of “SP · Season Points”.
+
 Season streak visual states, 2026-11-19: removed the visible “Total earned” label while retaining the total SP value and hover breakdown. Pills use only muted gray for unfilled positions and primary green for completed streak claims; removed special milestone and next-claim colors from the graph. Milestone status remains in the points breakdown. Totals are vertically centered in each row; scoring and current-streak calculations are unchanged.
+
+Season streak logo refinement, 2026-11-19: streak rows now reuse the Loop cards' logo resolver and shared image styling: 40px circle, 7px padding, subtle border and dark background. Loading placeholders use the same circular size. Removed the separate rounded-square wrapper.
+
+Earned streak annotations, 2026-11-19: achieved milestone pills show their recorded bonus directly above them using `SeasonPointsValue` with `size="xs"`, `showPlus`, and `showUnit={false}`. Only `+value` appears, with its full text width centered on the pill's vertical axis. Labels follow the existing 20-pill navigation window. Only recorded earned bonuses produce labels; reaching an uncredited threshold does not invent a reward. Earned labels persist after a streak reset, while current-streak pill colors remain independent. Existing hover details and row alignment are preserved. Loop titles stay on one line without truncation or ellipsis. The metadata column is widened to 260px to fit the roster titles; the table minimum width grows equally to preserve graph space and narrow-screen scrolling.
 
 - The mismatch between the active Loop roster and Games fixtures is covered by GAMES-007.
 - Live Loop claims versus Games preview progress is covered by GAMES-011.
 - Add Loops and My Streaks findings here when those flows are reviewed.
 
 ## Games — `/games`
+
+Reward copy clarification, 2026-11-25: game details explicitly identify rewards as Season Points (SP), including confirmed completion, per-Sunday rewards and the reserved race reward. Amounts, qualification and credit timing are unchanged.
 
 Review date: 2026-11-12.
 
@@ -46,6 +55,10 @@ Suggested order: correct misleading card states and the missing-record crash, ma
 
 ### Half Season In
 
+Copy clarification, 2026-11-25: replaced “You can switch Loops” with an explicit explanation that one claim from any regular Season Loop is enough to count that day. Gaps remain allowed and Weekend Loop claims remain excluded.
+
+Copy cleanup, 2026-11-25: removed the shared-period and multiple-claims-count-as-one-day explanations from Half Season In and All Season Long. Participation counting remains unchanged.
+
 - [ ] **GAMES-001 — Show when completion is no longer possible.**
   - Classification: confirmed display bug; fix first.
   - Reproduction: on Season period 31 with 13 participating periods, the model returns `No longer achievable`, but the card displays `13 / 15 days` and `2 remaining`.
@@ -54,6 +67,8 @@ Suggested order: correct misleading card states and the missing-record crash, ma
   - Evidence: [card progress rendering](components/participation/season-game-card.tsx), [gameView](lib/participation/season-games.ts).
 
 ### All Season Long
+
+Copy cleanup, 2026-11-25: moved “Weekend Loop claims do not count” into the first How to instruction. Removed “You can switch Loops” and references to Half Season In from this game's instructions. Reward stacking and completion rules are unchanged.
 
 - [ ] **GAMES-002 — Distinguish completed activity from eligible completion.**
   - Classification: confirmed state-display ambiguity.
@@ -66,6 +81,8 @@ Verified: a missed closed period makes the objective unattainable; 30 participat
 
 ### The Rule of 3
 
+Loop eligibility clarification, 2026-11-25: the description and instructions now specify regular Season Loops. Weekend Loop claims are excluded; the final required roster is still pending.
+
 Artwork update, 2026-11-17: applied the selected **Triple-check Loop** concept—one charcoal/forest-green ring with exactly three large green checkmarks. Built-in image generation produced `public/games/rule-of-three.png` (1254 × 1254, alpha preserved). The shared game definition updates the Games card, modal hero and Explore preview. The original `explorer.png` is retained. Generated artwork inspected directly; no browser inspection. [Exact prompt](docs/game-art-rule-of-three-prompt.md).
 
 - [ ] **GAMES-003 — Supply the fixed required Loop roster for completion testing.**
@@ -73,7 +90,7 @@ Artwork update, 2026-11-17: applied the selected **Triple-check Loop** concept�
   - Current behavior: `requiredLoopIds` is `null` in every supplied scenario. The derived target is zero and the game cannot complete or award its +9 SP.
   - Proposed change: establish the fixed required list before using the game as an available objective. A separately identified test fixture can exercise progress while the final roster is pending.
   - Acceptance: the target follows the configured list; each required Loop needs at least three qualifying claims; surplus claims in one Loop cannot replace missing claims in another; an unpublished list never awards points.
-  - Decisions still open: final roster and Weekend Loop inclusion. The four-Loop calculation discussed with the user was an example, not a published roster.
+  - Decision still open: the final regular Season Loop roster. Weekend Loops are excluded per the 2026-11-25 clarification. The four-Loop calculation discussed with the user was an example, not a published roster.
   - Preserve: the user explicitly removed the info icon and roster-pending message from the card. Do not automatically restore that message as the fix.
   - Evidence: [preview fixtures](lib/participation/season-preview.ts), [seasonGameProgress and completionBonuses](lib/participation/season-games.ts).
 

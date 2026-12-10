@@ -15,6 +15,7 @@ import {
 import { useAccount } from "wagmi"
 
 import { getSeasonStreaks } from "@/lib/participation/get-season-streaks"
+import { loopLogo } from "@/lib/participation/loop-artwork"
 import {
   findProfileStreak,
   getStreakCardState,
@@ -97,7 +98,7 @@ export function LoopStreaks({
     <section className="p-streaks" aria-labelledby="season-streaks-title">
       <header className="p-streaks-heading">
         <div>
-          <p className="p-eyebrow">SP · Season Points</p>
+          <p className="p-eyebrow">SEASON 1</p>
           <h2 id="season-streaks-title">Season streaks</h2>
           <p>
             Follow each Loop’s daily claim streak and the Season Points it
@@ -176,7 +177,7 @@ export function LoopStreaks({
                   key={`${loop.chainId}-${loop.id}`}
                 >
                   <div className="p-season-streak-loop">
-                    <Skeleton className="size-9 rounded-xl" />
+                    <Skeleton className="size-10 rounded-full" />
                     <Skeleton className="h-4 w-28" />
                   </div>
                   <div className="p-season-streak-progress">
@@ -333,11 +334,6 @@ function SeasonStreakTableRowView({
       return start
     })
   }, [recommendedWindowStart, streak, visibleCount])
-  const logo =
-    loop.communityLogoUrl ??
-    loop.eligibilityLogoUrl ??
-    loop.sponsorLogoUrl ??
-    "/gyralis-logo.svg"
   const earnedPoints =
     stats?.earnedStreakBonuses.reduce((sum, bonus) => sum + bonus.points, 0) ??
     0
@@ -362,9 +358,13 @@ function SeasonStreakTableRowView({
   return (
     <div className="p-season-streak-row" role="row">
       <div className="p-season-streak-loop" role="cell">
-        <span className="p-season-streak-logo">
-          <Image src={logo} alt="" width={32} height={32} />
-        </span>
+        <Image
+          className="p-season-streak-logo"
+          src={loopLogo(loop)}
+          alt=""
+          width={40}
+          height={40}
+        />
         <span className="p-season-streak-loop-copy">
           <strong>{loop.title}</strong>
         </span>
@@ -401,12 +401,38 @@ function SeasonStreakTableRowView({
           >
             {Array.from({ length: visibleCount }, (_, offset) => {
               const count = windowStart + offset + 1
+              const earnedBonus = stats?.earnedStreakBonuses.find(
+                (bonus) => bonus.streak === count
+              )
               return (
-                <span
+                <div
                   key={count}
                   aria-hidden="true"
-                  className={count <= streak ? "is-filled" : undefined}
-                />
+                  className="p-season-streak-day"
+                  title={
+                    earnedBonus
+                      ? `${count}-claim streak: ${formatSeasonPoints(
+                          earnedBonus.points,
+                          true
+                        )} SP earned this Season`
+                      : undefined
+                  }
+                >
+                  {earnedBonus && (
+                    <SeasonPointsValue
+                      value={earnedBonus.points}
+                      size="xs"
+                      showPlus
+                      showUnit={false}
+                      className="p-season-streak-milestone-value"
+                    />
+                  )}
+                  <span
+                    className={`p-season-streak-pill${
+                      count <= streak ? " is-filled" : ""
+                    }`}
+                  />
+                </div>
               )
             })}
           </div>

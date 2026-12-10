@@ -16,6 +16,7 @@ type SeasonPointsValueProps = Omit<HTMLAttributes<HTMLElement>, "children"> & {
   value: number
   size?: "xs" | "sm" | "md" | "lg" | "xl" | "hero"
   showPlus?: boolean
+  showUnit?: boolean
   /** Use span only within prose or controls that require phrasing content. */
   as?: "p" | "span"
 }
@@ -24,6 +25,7 @@ export function SeasonPointsValue({
   value,
   size = "md",
   showPlus = false,
+  showUnit = true,
   as: Tag = "p",
   className,
   ...props
@@ -34,8 +36,13 @@ export function SeasonPointsValue({
       className={["p-sp-value", className].filter(Boolean).join(" ")}
       data-size={size}
     >
-      {formatSeasonPoints(value, showPlus)}{" "}
-      <span className="p-sp-unit">SP</span>
+      {formatSeasonPoints(value, showPlus)}
+      {showUnit && (
+        <>
+          {" "}
+          <span className="p-sp-unit">SP</span>
+        </>
+      )}
     </Tag>
   )
 }

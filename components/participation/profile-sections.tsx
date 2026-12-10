@@ -156,7 +156,7 @@ export function ProfileSections({
         ))}
       {tab === "Seasons" && (
         <>
-          <SeasonPreview />
+          <SeasonPreview title="Your Season" />
           <SeasonScore />
         </>
       )}
