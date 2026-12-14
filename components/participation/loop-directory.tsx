@@ -50,11 +50,13 @@ export function LoopOpportunityCard({
   loop,
   demoStatus,
   compact = false,
+  showRewardLabel = true,
   large = false,
 }: {
   loop: LoopCardData
   demoStatus?: string
   compact?: boolean
+  showRewardLabel?: boolean
   large?: boolean
 }) {
   const { state } = useSeason()
@@ -117,7 +119,7 @@ export function LoopOpportunityCard({
             >
               {loop.enabled ? (
                 <>
-                  <span>Daily example / wallet</span>
+                  {showRewardLabel && <span>Daily example / wallet</span>}
                   <strong>{rewardAmount}</strong>
                 </>
               ) : (

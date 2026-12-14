@@ -18,7 +18,11 @@ import {
   weekendView,
   type SeasonGame,
 } from "@/lib/participation/season-games"
-import { canScore } from "@/lib/participation/season-preview"
+import {
+  canScore,
+  scoringEnd,
+  seasonStart,
+} from "@/lib/participation/season-preview"
 import {
   Tooltip,
   TooltipContent,
@@ -185,12 +189,13 @@ function WeekendTimeline({
   return (
     <div className="s-weekend-timeline">
       <span className="sr-only">
-        The line tracks time through December. Checkmarks show claimed weekends.
+        The line tracks time through the Season. Checkmarks show claimed
+        weekends.
       </span>
       <div className="s-weekend-timeline-track" aria-hidden="true">
         <span style={{ transform: `scaleX(${timeline.progress / 100})` }} />
       </div>
-      <ol aria-label="December weekend claims">
+      <ol aria-label="Season weekend claims">
         {timeline.stops.map((weekend) => {
           const date = new Date(weekend.claimAt).toLocaleDateString("en-US", {
             month: "short",
@@ -336,7 +341,7 @@ function SeasonDayPills({
           const day = index + 1
           const filled = countedDays.includes(day)
           const missed = missedDays.includes(day)
-          const date = `Dec. ${day}`
+          const date = `Jan. ${day}`
           const status = filled
             ? "Claimed"
             : missed
@@ -542,7 +547,7 @@ function WeekendParticipation() {
               dispatch({ type: "weekend-clock", time: event.target.value })
             }
           >
-            <option value="2026-11-27T12:00:00Z">Before first weekend</option>
+            <option value={seasonStart}>Before first weekend</option>
             {weekendSchedule.flatMap((weekend) => [
               <option
                 key={`r${weekend.id}`}
@@ -557,10 +562,10 @@ function WeekendParticipation() {
                 Weekend {weekend.id} · Sunday claim
               </option>,
             ])}
-            <option value="2026-12-31T12:00:00Z">After final weekend</option>
+            <option value={scoringEnd}>After final weekend</option>
             {![
-              "2026-11-27T12:00:00Z",
-              "2026-12-31T12:00:00Z",
+              seasonStart,
+              scoringEnd,
               ...weekendSchedule.flatMap((weekend) => [
                 weekend.registerAt.replace("00:00:00Z", "12:00:00Z"),
                 weekend.claimAt.replace("00:00:00Z", "12:00:00Z"),

@@ -78,6 +78,7 @@ function LeaderboardContent({ children }: { children: ReactNode }) {
 function SeasonStandings() {
   const { state, entries, standings, rank, score } = useSeason()
   const [all, setAll] = useState(false)
+  if (state.phase === "announced") return <SeasonScore />
   const cutoff = Math.ceil(entries * 0.15)
   const rows = all
     ? standings
@@ -116,7 +117,7 @@ function SeasonStandings() {
       {state.phase === "registration" ? (
         <div className="p-empty">
           <LuTrophy />
-          <h2>The starting line is December 1.</h2>
+          <h2>The starting line is January 1.</h2>
           <p>
             Everyone begins with fresh Season streaks. Your all-time score stays
             separate.
@@ -199,6 +200,17 @@ function SeasonStandings() {
                             size="xs"
                           />{" "}
                           from Season Games
+                          {row.earlyBirdPoints > 0 && (
+                            <>
+                              {" + "}
+                              <SeasonPointsValue
+                                as="span"
+                                value={row.earlyBirdPoints}
+                                size="xs"
+                              />{" "}
+                              from the Early Bird badge
+                            </>
+                          )}
                         </p>
                       </details>
                     </td>

@@ -13,7 +13,10 @@ import {
   createSeasonPreview,
   previewScore,
   previewStandings,
+  seasonPhases,
   seasonPreviewReducer,
+  seasonStart,
+  seasonWindow,
 } from "@/lib/participation/season-preview"
 
 type Operation = "register" | "refund" | "prize"
@@ -23,6 +26,29 @@ function useSeasonModel() {
   )
   const [pending, setPending] = useState<Operation | null>(null)
   const [failNext, setFailNext] = useState(false)
+  // Anchor the countdown to the selected scenario, even when the rail remounts.
+  const [clockOffset, setClockOffset] = useState(0)
+  useEffect(() => {
+    if (state.phase === "prizes") return
+    let timer: number
+    function syncPhase() {
+      window.clearTimeout(timer)
+      const now = Date.now() + clockOffset
+      const { phase, until } = seasonWindow(now)
+      if (phase !== state.phase) {
+        dispatch({ type: "clock", now })
+      } else if (until !== null) {
+        // Long stages can exceed the browser's maximum timeout.
+        timer = window.setTimeout(syncPhase, Math.min(until - now, 86400000))
+      }
+    }
+    syncPhase()
+    window.addEventListener("focus", syncPhase)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener("focus", syncPhase)
+    }
+  }, [state.phase, clockOffset])
   useEffect(() => {
     if (!pending) return
     const timer = window.setTimeout(() => {
@@ -48,18 +74,22 @@ function useSeasonModel() {
     standings,
     rank: standings.find((p) => p.current)?.rank,
     entries:
-      state.phase === "registration"
+      state.phase === "announced"
+        ? 0
+        : state.phase === "registration"
         ? 196 + Number(state.registered)
         : state.phase === "late"
         ? standings.length
         : 227,
     pending,
+    countdownEndsAt: Date.parse(seasonStart) - clockOffset,
     transact: setPending,
     failNext,
     setFailNext,
     reset: (phase: typeof state.phase) => {
       setPending(null)
       setFailNext(false)
+      setClockOffset(Date.parse(seasonPhases[phase].date) - Date.now())
       dispatch({ type: "scenario", phase })
     },
   }

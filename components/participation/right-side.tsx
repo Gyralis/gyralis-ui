@@ -51,7 +51,7 @@ export function RightSide({ stacked = false }: { stacked?: boolean }) {
       id="participation-right-side"
       className="p-rail p-right-side"
       aria-hidden={!isPresent}
-      aria-label="Right side: Season 01 and latest claims"
+      aria-label="Season 1 and latest activity"
       initial={
         motionEnabled
           ? {
@@ -88,7 +88,9 @@ export function RightSide({ stacked = false }: { stacked?: boolean }) {
         aria-label="Daily participation reminder"
       >
         <LuFlame aria-hidden="true" />
-        <p>Show up every day. Build your streak &amp; make every claim count.</p>
+        <p>
+          Show up every day. Build your streak &amp; make every claim count.
+        </p>
       </section>
       <LatestActivity />
     </motion.aside>

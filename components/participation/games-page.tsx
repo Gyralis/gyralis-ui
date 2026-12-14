@@ -86,7 +86,7 @@ function GamesContent() {
       )}
       {tab === "Season Games" && (
         <>
-          <div className="s-games-intro">
+          <div className="s-games-intro" id="season-games">
             <div>
               <p className="p-eyebrow">
                 <MdOutlineGames aria-hidden="true" />
@@ -98,7 +98,7 @@ function GamesContent() {
               </div>
             </div>
           </div>
-          {!state.registered && (
+          {!state.registered && state.phase !== "announced" && (
             <div className="s-callout">
               <LuInfo aria-hidden="true" />
               <p>

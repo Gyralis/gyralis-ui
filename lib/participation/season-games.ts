@@ -104,27 +104,27 @@ export type SeasonGameId = SeasonGame["id"]
 export const weekendSchedule = [
   {
     id: 1,
-    registerAt: "2026-12-05T00:00:00Z",
-    claimAt: "2026-12-06T00:00:00Z",
-    closeAt: "2026-12-07T00:00:00Z",
+    registerAt: "2027-01-09T00:00:00Z",
+    claimAt: "2027-01-10T00:00:00Z",
+    closeAt: "2027-01-11T00:00:00Z",
   },
   {
     id: 2,
-    registerAt: "2026-12-12T00:00:00Z",
-    claimAt: "2026-12-13T00:00:00Z",
-    closeAt: "2026-12-14T00:00:00Z",
+    registerAt: "2027-01-16T00:00:00Z",
+    claimAt: "2027-01-17T00:00:00Z",
+    closeAt: "2027-01-18T00:00:00Z",
   },
   {
     id: 3,
-    registerAt: "2026-12-19T00:00:00Z",
-    claimAt: "2026-12-20T00:00:00Z",
-    closeAt: "2026-12-21T00:00:00Z",
+    registerAt: "2027-01-23T00:00:00Z",
+    claimAt: "2027-01-24T00:00:00Z",
+    closeAt: "2027-01-25T00:00:00Z",
   },
   {
     id: 4,
-    registerAt: "2026-12-26T00:00:00Z",
-    claimAt: "2026-12-27T00:00:00Z",
-    closeAt: "2026-12-28T00:00:00Z",
+    registerAt: "2027-01-30T00:00:00Z",
+    claimAt: "2027-01-31T00:00:00Z",
+    closeAt: "2027-02-01T00:00:00Z",
   },
 ] as const
 
@@ -291,7 +291,8 @@ export function gameView(game: SeasonGame, state: PreviewState) {
   let status = "In progress"
   if (game.id === "explorer" && !state.requiredLoopIds?.length)
     status = "Loop list pending"
-  else if (state.phase === "registration") status = "Scheduled"
+  else if (state.phase === "announced" || state.phase === "registration")
+    status = "Scheduled"
   else if (!state.registered) status = "Season entry required"
   else if (game.id === "race")
     status =

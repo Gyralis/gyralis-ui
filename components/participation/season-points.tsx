@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import {
   LuArrowRight,
@@ -11,11 +12,130 @@ import {
 import { MdOutlineGames } from "react-icons/md"
 import { useAccount } from "wagmi"
 
-import { canEnter, seasonPhases } from "@/lib/participation/season-preview"
+import {
+  canEnter,
+  lateEntryClose,
+  seasonMonth,
+  seasonPhases,
+  seasonStart,
+} from "@/lib/participation/season-preview"
 
 import { useSeason } from "./season-context"
 import { SeasonEntryButton } from "./season-panels"
 import { SeasonPointsValue } from "./season-points-value"
+
+function SeasonGuide() {
+  return (
+    <>
+      <div className="p-sp-welcome">
+        <h2>Get ready for the Season</h2>
+        <p>Discover how to earn Season Points.</p>
+      </div>
+      <dl className="p-sp-guide">
+        <div>
+          <dt className="p-sp-source-label">
+            <LuCheckCircle2 aria-hidden="true" /> Regular Loop claims
+          </dt>
+          <dd>
+            <SeasonPointsValue value={1} showPlus size="sm" />
+          </dd>
+        </div>
+        <div>
+          <dt className="p-sp-source-label">
+            <LuFlame aria-hidden="true" /> Season streaks
+          </dt>
+          <dd>Bonus SP</dd>
+        </div>
+        <div>
+          <dt className="p-sp-source-label">
+            <MdOutlineGames aria-hidden="true" /> Season Games
+          </dt>
+          <dd>Bonus SP</dd>
+        </div>
+      </dl>
+      <footer className="p-sp-footer">
+        <Link href="/games?view=bonus#season-games">
+          Explore Season Games <LuArrowRight aria-hidden="true" />
+        </Link>
+      </footer>
+    </>
+  )
+}
+
+function SeasonCountdown() {
+  const { countdownEndsAt } = useSeason()
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const time = Date.now()
+      setNow(time)
+      if (time >= countdownEndsAt) window.clearInterval(timer)
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [countdownEndsAt])
+  const remaining = Math.max(0, Math.ceil((countdownEndsAt - now) / 1000))
+  const days = Math.floor(remaining / 86400)
+  const clock = [
+    Math.floor(remaining / 3600) % 24,
+    Math.floor(remaining / 60) % 60,
+    remaining % 60,
+  ]
+    .map((unit) => String(unit).padStart(2, "0"))
+    .join(":")
+  return (
+    <div className="p-sp-welcome">
+      <h2>Season starts in</h2>
+      <div
+        className="p-sp-countdown"
+        role="timer"
+        aria-label="Time until Season 1 starts"
+      >
+        {days}d {clock}
+      </div>
+      <p>
+        Your entry is confirmed. Scoring starts{" "}
+        <time dateTime={seasonStart}>Jan 1 at 00:00 UTC</time>.
+      </p>
+    </div>
+  )
+}
+
+function UpcomingSeason({ compact }: { compact: boolean }) {
+  const { state } = useSeason()
+  return (
+    <section
+      className={`p-season-points p-surface p-sp-upcoming${
+        compact ? " is-compact" : ""
+      }`}
+      aria-label="Upcoming Season"
+    >
+      <header className="p-sp-header">
+        <p className="p-eyebrow">Season 1</p>
+        <time dateTime={seasonStart.slice(0, 7)}>{seasonMonth}</time>
+      </header>
+      {state.phase === "announced" ? (
+        <SeasonGuide />
+      ) : (
+        <>
+          {state.registered ? (
+            <SeasonCountdown />
+          ) : (
+            <div className="p-sp-welcome">
+              <h2>Registration is open</h2>
+              <p>
+                Enter before{" "}
+                <time dateTime={seasonStart}>Jan 1 at 00:00 UTC</time> for early
+                entry. Late registration closes{" "}
+                <time dateTime={lateEntryClose}>Jan 4 at 00:00 UTC</time>.
+              </p>
+            </div>
+          )}
+          <SeasonEntryButton />
+        </>
+      )}
+    </section>
+  )
+}
 
 function PublicSeasonInformation() {
   const { state, entries } = useSeason()
@@ -31,7 +151,7 @@ function PublicSeasonInformation() {
         </span>
       </div>
       <p>{seasonPhases[state.phase].label}</p>
-      <p>Dec 1–30, 2026 · UTC</p>
+      <p>{seasonMonth}</p>
       <dl>
         <div>
           <dt>Guaranteed prize pool</dt>
@@ -52,6 +172,9 @@ function PublicSeasonInformation() {
 export function SeasonPoints({ compact = false }: { compact?: boolean }) {
   const { state, score, rank, entries } = useSeason()
   const { isConnected } = useAccount()
+  if (state.phase === "announced" || state.phase === "registration") {
+    return <UpcomingSeason compact={compact} />
+  }
   if (!isConnected || !state.registered) {
     return (
       <section
@@ -77,8 +200,8 @@ export function SeasonPoints({ compact = false }: { compact?: boolean }) {
               <SeasonEntryButton />
               <small>
                 {state.phase === "late"
-                  ? "Entry closes Dec 4, 00:00 UTC. Eligible activity since Dec 1 is included."
-                  : "Season starts Dec 1. Entry-fee refunds are available before the start."}
+                  ? "Entry closes Jan 4, 00:00 UTC. Eligible activity since Jan 1 is included."
+                  : "Entry-fee refunds are available before the start."}
               </small>
             </>
           )}
@@ -87,10 +210,7 @@ export function SeasonPoints({ compact = false }: { compact?: boolean }) {
       </section>
     )
   }
-  const hasRank =
-    state.registered && state.phase !== "registration" && rank != null
-  const rankDescription =
-    state.phase === "registration" ? "Starts Dec 1" : "Not ranked yet"
+  const hasRank = rank != null
   const sources = [
     {
       label: "Claims",
@@ -102,7 +222,7 @@ export function SeasonPoints({ compact = false }: { compact?: boolean }) {
     {
       label: "Streaks",
       value: score.streaks,
-      description: "Bonuses from your Loop streaks",
+      description: "Bonuses from your Season streaks",
       href: "/loops?view=streaks",
       Icon: LuFlame,
     },
@@ -149,7 +269,7 @@ export function SeasonPoints({ compact = false }: { compact?: boolean }) {
             <strong>{hasRank ? rank.toLocaleString("en-US") : "—"}</strong>
             {hasRank && <small>/{entries.toLocaleString("en-US")}</small>}
           </div>
-          {!hasRank && <small>{rankDescription}</small>}
+          {!hasRank && <small>Not ranked yet</small>}
         </Link>
       </div>
 
@@ -179,6 +299,18 @@ export function SeasonPoints({ compact = false }: { compact?: boolean }) {
       </nav>
 
       <footer className="p-sp-footer">
+        {score.earlyBirdPoints > 0 && (
+          <p>
+            Includes{" "}
+            <SeasonPointsValue
+              as="span"
+              value={score.earlyBirdPoints}
+              size="xs"
+              showPlus
+            />{" "}
+            for the Early Bird badge.
+          </p>
+        )}
         <Link href="/leaderboard?view=season">
           Season leaderboard <LuArrowRight aria-hidden="true" />
         </Link>

@@ -6,6 +6,7 @@ import {
   weekendView,
 } from "./season-games"
 
+export const earlyBirdBonus = 5
 export const seasonMilestones = [
   { streak: 3, points: 2 },
   { streak: 7, points: 5 },
@@ -13,38 +14,73 @@ export const seasonMilestones = [
   { streak: 28, points: 30 },
 ] as const
 
-export type SeasonPhase = "registration" | "late" | "live" | "review" | "prizes"
+// Preview dates only. Live registration and scoring use their own configuration.
+export const registrationOpen = "2026-12-25T00:00:00Z"
+export const seasonStart = "2027-01-01T00:00:00Z"
+export const lateEntryClose = "2027-01-04T00:00:00Z"
+export const scoringEnd = "2027-02-01T00:00:00Z"
+export const seasonMonth = new Date(seasonStart).toLocaleDateString("en-US", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+})
+
+export type SeasonPhase =
+  | "announced"
+  | "registration"
+  | "late"
+  | "live"
+  | "review"
+  | "prizes"
+
+export function seasonWindow(now: number) {
+  if (now < Date.parse(registrationOpen))
+    return { phase: "announced", until: Date.parse(registrationOpen) } as const
+  if (now < Date.parse(seasonStart))
+    return { phase: "registration", until: Date.parse(seasonStart) } as const
+  if (now < Date.parse(lateEntryClose))
+    return { phase: "late", until: Date.parse(lateEntryClose) } as const
+  if (now < Date.parse(scoringEnd))
+    return { phase: "live", until: Date.parse(scoringEnd) } as const
+  return { phase: "review", until: null } as const
+}
 export const seasonPhases: Record<
   SeasonPhase,
   { label: string; date: string; timing: string; day: number }
 > = {
+  announced: {
+    label: "Season announced",
+    date: "2026-12-14T12:00:00Z",
+    timing: seasonMonth,
+    day: 0,
+  },
   registration: {
     label: "Registration open",
-    date: "2026-11-27T12:00:00Z",
+    date: "2026-12-28T00:00:00Z",
     timing: "Starts in 4 days",
     day: 0,
   },
   late: {
     label: "Late registration",
-    date: "2026-12-02T12:00:00Z",
-    timing: "Entry closes Dec 4 · 00:00 UTC",
+    date: "2027-01-02T12:00:00Z",
+    timing: "Entry closes Jan 4 · 00:00 UTC",
     day: 2,
   },
   live: {
     label: "Season live",
-    date: "2026-12-12T12:00:00Z",
+    date: "2027-01-12T12:00:00Z",
     timing: `Day 12 of ${seasonDayCount} · ${seasonDayCount - 12} days left`,
     day: 12,
   },
   review: {
     label: "Results under review",
-    date: "2027-01-01T12:00:00Z",
-    timing: "Scoring ended Jan 1 · 00:00 UTC",
+    date: "2027-02-01T12:00:00Z",
+    timing: "Scoring ended Feb 1 · 00:00 UTC",
     day: seasonDayCount,
   },
   prizes: {
     label: "Prize experience",
-    date: "2027-01-04T12:00:00Z",
+    date: "2027-02-04T12:00:00Z",
     timing: "Post-Season · payout setup pending",
     day: seasonDayCount,
   },
@@ -72,19 +108,22 @@ export interface PreviewState {
   prizeClaimed: boolean
   message: string
 }
-export function createSeasonPreview(phase: SeasonPhase = "live"): PreviewState {
-  const counts =
-    phase === "registration"
-      ? [0, 0, 0]
-      : phase === "late"
-      ? [1, 1, 0]
-      : phase === "prizes"
-      ? [28, 28, 28]
-      : [6, 11, 2]
+export function createSeasonPreview(
+  phase: SeasonPhase = "announced"
+): PreviewState {
+  const beforeStart = seasonPhases[phase].day === 0
+  const registered = !beforeStart && phase !== "late"
+  const counts = beforeStart
+    ? [0, 0, 0]
+    : phase === "late"
+    ? [1, 1, 0]
+    : phase === "prizes"
+    ? [28, 28, 28]
+    : [6, 11, 2]
   return {
     phase,
-    registered: !["registration", "late"].includes(phase),
-    earlyBird: !["registration", "late"].includes(phase),
+    registered,
+    earlyBird: registered,
     loops: [
       { id: 4, name: "Blockscout Merits", logo: "/blockscout-logo.png" },
       { id: 6, name: "True Loopers", logo: "/gyralis-logo.svg" },
@@ -102,24 +141,25 @@ export function createSeasonPreview(phase: SeasonPhase = "live"): PreviewState {
     period: seasonPhases[phase].day,
     participationPeriods: Array.from(
       {
-        length:
-          phase === "registration"
-            ? 0
-            : phase === "late"
-            ? 1
-            : phase === "prizes"
-            ? seasonDayCount
-            : phase === "review"
-            ? 28
-            : 11,
+        length: beforeStart
+          ? 0
+          : phase === "late"
+          ? 1
+          : phase === "prizes"
+          ? seasonDayCount
+          : phase === "review"
+          ? 28
+          : 11,
       },
       (_, i) => i + 1
     ),
     // Publish the required roster before this game can award points.
     requiredLoopIds: null,
-    // The independent Weekend Ritual clock previews the Dec 13 success state.
+    // Keep Weekend Ritual's second Sunday success in the live scenario.
     weekendTime:
-      phase === "live" ? "2026-12-13T12:00:00Z" : seasonPhases[phase].date,
+      phase === "live"
+        ? weekendSchedule[1].claimAt.replace("00:00:00Z", "12:00:00Z")
+        : seasonPhases[phase].date,
     weekends: weekendSchedule.map(({ id }) => ({
       id,
       registered: phase === "prizes" || (phase === "live" && id === 2),
@@ -165,10 +205,21 @@ export function previewScore(state: PreviewState) {
     awards.marathon +
     awards.explorer +
     state.weekends.filter((weekend) => weekend.claimed).length * 3
-  return { claims, streaks, games, total: claims + streaks + games }
+  const earlyBirdPoints =
+    state.registered && state.earlyBird && seasonPhases[state.phase].day > 0
+      ? earlyBirdBonus
+      : 0
+  return {
+    claims,
+    streaks,
+    games,
+    earlyBirdPoints,
+    total: claims + streaks + games + earlyBirdPoints,
+  }
 }
 export type PreviewAction =
   | { type: "scenario"; phase: SeasonPhase }
+  | { type: "clock"; now: number }
   | { type: "registration"; registered: boolean }
   | { type: "viewer"; registered: boolean }
   | { type: "placement"; winning: boolean }
@@ -185,6 +236,22 @@ export function seasonPreviewReducer(
   switch (action.type) {
     case "scenario":
       return createSeasonPreview(action.phase)
+    case "clock": {
+      if (state.phase === "prizes") return state
+      const { phase } = seasonWindow(action.now)
+      if (phase === state.phase) return state
+      // Crossing a boundary preserves the player's entry and earned progress.
+      // Selecting a scenario explicitly loads the example activity instead.
+      const period =
+        Math.floor((action.now - Date.parse(seasonStart)) / 86400000) + 1
+      return {
+        ...state,
+        phase,
+        period: Math.min(seasonDayCount, Math.max(0, period)),
+        weekendTime: new Date(action.now).toISOString(),
+        message: "",
+      }
+    }
     case "placement": {
       if (state.phase !== "prizes") return state
       const fixture = createSeasonPreview(action.winning ? "prizes" : "live")
@@ -193,17 +260,23 @@ export function seasonPreviewReducer(
         loops: fixture.loops,
         period: fixture.period,
         participationPeriods: fixture.participationPeriods,
-        weekends: fixture.weekends,
+        // Keep the unpaid example below the cutoff even with Early Bird points.
+        weekends: action.winning
+          ? fixture.weekends
+          : fixture.weekends.map(({ id }) => ({
+              id,
+              registered: false,
+              claimed: false,
+            })),
         prizeClaimed: false,
         message: "",
       }
     }
     case "viewer":
-      if (canEnter(state.phase)) return state
+      if (state.phase === "announced" || canEnter(state.phase)) return state
       return {
         ...state,
         registered: action.registered,
-        earlyBird: action.registered,
         message: "",
       }
     case "message":
@@ -227,7 +300,7 @@ export function seasonPreviewReducer(
             ? `Entry preview confirmed. ${
                 previewScore(state).total
               } backdated SP included.`
-            : "Entry preview confirmed. Your Early Bird badge is ready."
+            : `Entry preview confirmed. Keep your entry until kickoff to earn the Early Bird badge and +${earlyBirdBonus} SP.`
           : "Withdrawal preview complete. 1 USDC entry fee refunded; network fees excluded.",
       }
     }
@@ -326,6 +399,7 @@ export function seasonPreviewReducer(
   }
 }
 export function previewStandings(state: PreviewState) {
+  if (state.phase === "announced") return []
   const others = Array.from(
     { length: canEnter(state.phase) || state.registered ? 226 : 227 },
     (_, i) => ({
@@ -348,6 +422,7 @@ export function previewStandings(state: PreviewState) {
           ? 0
           : [21, 16, 14, 11, 9, 7, 6, 4, 2, 0][Math.min(9, Math.floor(i / 8))],
       games: 0,
+      earlyBirdPoints: 0,
       current: false,
     })
   )
@@ -356,7 +431,10 @@ export function previewStandings(state: PreviewState) {
     ? [...others, { name: "Mati0x", ...score, current: true }]
     : others
   const sorted = players
-    .map((p) => ({ ...p, total: p.claims + p.streaks + p.games }))
+    .map((p) => ({
+      ...p,
+      total: p.claims + p.streaks + p.games + p.earlyBirdPoints,
+    }))
     .sort((a, b) => b.total - a.total)
   return sorted.map((player) => ({
     ...player,

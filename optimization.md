@@ -1,6 +1,6 @@
 # Gyralis optimization tracker
 
-Last updated: 2026-11-25
+Last updated: 2026-12-14
 
 One shared working file for agents and contributors. Organize reviews and follow-up work by page; keep shared-component findings with their owning page and cross-reference affected pages.
 
@@ -19,6 +19,7 @@ One shared working file for agents and contributors. Organize reviews and follow
 Status: no separate page review completed in this pass.
 
 - The shared Season header is covered by GAMES-006.
+- On 2026-12-14, the Explore heading changed to “Gyralis Claiming Season”. Games and Profile keep their page titles. All three headers show January 2027 and omit the Registered and Early Bird badges.
 - Shared Season header consistency, 2026-11-23: Explore, Games and Profile now use the same artwork, layout, “SEASON 1: BETA EDITION” label, subtitle, prize-pool label and entry action. Only their titles differ: “Gyralis Season”, “Season Games” and “Your Season”. Header entries are hidden, and the start-date metric reads “December”. This is a presentation change; reference dates, registration rules and entry counts elsewhere are unchanged. Browser verification remains pending under the code-only preference.
 - Opening a game from Explore is covered by GAMES-009.
 - Add Explore-specific findings here when the page is reviewed.
@@ -44,6 +45,12 @@ Earned streak annotations, 2026-11-19: achieved milestone pills show their recor
 - Add Loops and My Streaks findings here when those flows are reviewed.
 
 ## Games — `/games`
+
+On 2026-12-14, collapsed Prizes & Rules cards show only the title and chevron. Participation Rules clarifies that missing a day resets only the affected Loop’s Season streak. Season streak bonuses count toward Season SP, while the All-Time leaderboard ranks players by GP.
+
+On 2026-12-14, Participation Rules added a one-time **+5 SP** Early Bird bonus for entries retained through kickoff. Preview scores and standings account for the bonus separately from claims, streaks and games. Late entries and withdrawals do not qualify.
+
+On 2026-12-14, Prizes & Rules was shortened. Prize Pool shows the guarantee once and explains the top 15% payout. How to Earn Season Points lists daily claims, Season streaks and Season Games. Each regular Loop starts a fresh streak each Season. Green highlights identify SP rewards, and the games list uses the current game titles.
 
 Reward copy clarification, 2026-11-25: game details explicitly identify rewards as Season Points (SP), including confirmed completion, per-Sunday rewards and the reserved race reward. Amounts, qualification and credit timing are unchanged.
 
@@ -173,12 +180,10 @@ Prizes & Rules layout update, 2026-11-16: all cards stack in one full-width colu
 
 Approved UI update, 2026-11-16: removed the visible “How it works” footer and its spacing from every game card. The named native button now covers the card without affecting its height; the hover/focus arrow, keyboard opening, focus outline, and foreground Loop/date controls are preserved. Browser interaction verification remains pending.
 
-- [ ] **GAMES-006 — Make the Season header reflect the current phase.**
+- [x] **GAMES-006 — Make the Season header reflect the current phase.**
 
-  - Classification: confirmed display bug.
-  - Current behavior: the header always says `Season Announced`, including during live play, review, and prizes.
-  - Proposed change: derive the status from the existing Season phase.
-  - Acceptance: each phase has an accurate label on Games and Explore without changing the approved titles or Explore metric layout.
+  - On 2026-12-14, the header began using the shared preview phase. The announcement no longer shows a closed registration message.
+  - Static React rendering verified all six phases across Explore, Games and Profile. Browser layout verification remains pending.
   - Evidence: [SeasonHeader](components/participation/season-panels.tsx).
 
 - [ ] **GAMES-007 — Make sample progress and Loop availability internally consistent.**
@@ -275,6 +280,12 @@ Status: not reviewed in this pass. Add page-specific findings here.
 Status: not reviewed in this pass. Preserve this as the existing analytics destination.
 
 ## Shared shell and right side
+
+On 2026-12-14, the Season card began showing an earning guide and an Explore Season Games link before registration. During registration it shows the fee, deadlines and entry action. Confirmed entrants get a countdown and can manage their entry until kickoff. Once scoring opens, the existing wallet and entry checks control the personal points and rank display. The daily reminder and Latest Activity stay below the card.
+
+The preview uses December 25 for registration, January 1, 2027 for kickoff, January 4 for late entry closing and February 1 for review. These are UTC preview boundaries. Weekend Ritual keeps four example Sundays after late registration, January 10, 17, 24 and 31. The live configuration is unchanged. Games preview controls can simulate each stage. The countdown follows the chosen clock across navigation and right-side toggles.
+
+All 27 focused tests passed, including registration and kickoff boundaries. Static rendering covered both wallet states, the guide, entry, countdown, withdrawal and live scores. TypeScript and targeted ESLint passed. Browser verification remains pending under the code-only preference.
 
 Season point typography, 2026-11-19: added the shared `SeasonPointsValue` component. Its default output is a paragraph with the formatted value in foreground text and an inline `SP` span in smaller muted text. It accepts `value`, `size` (`xs`, `sm`, `md`, `lg`, `xl`, `hero`) and optional `showPlus`. `as="span"` supports inline prose and buttons without invalid nested paragraphs. Number formatting uses en-US grouping and up to two fractional digits; unknown values display a dash, and negative values never get a double sign.
 
