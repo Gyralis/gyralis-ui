@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect, useReducer, useRef, useState, type MouseEvent } from "react"
-import Link from "next/link"
 import {
   LuArrowLeft,
   LuArrowRight,
@@ -316,11 +315,6 @@ export function LoopPractice() {
           </button>
         </div>
       </div>
-      {state.claims > 0 && (
-        <Link href="/loops" className="p-text-link">
-          Explore live Loops <LuArrowRight aria-hidden="true" />
-        </Link>
-      )}
     </section>
   )
 }

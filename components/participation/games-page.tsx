@@ -64,7 +64,7 @@ function GamesContent() {
   )
   return (
     <>
-      <SeasonHeader pageHeader title="Season Games" />
+      <SeasonHeader pageHeader />
       <FilterTabs
         items={["Season Games", "Prizes & Rules"]}
         value={tab}

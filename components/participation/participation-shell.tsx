@@ -162,7 +162,6 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
               <LuInfo />
               About Gyralis
             </Link>
-            <small className="p-sidebar-version">Gyralis V3 beta</small>
           </div>
         </aside>
         <div className="p-app-main">

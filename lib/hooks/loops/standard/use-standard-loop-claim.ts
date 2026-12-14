@@ -19,6 +19,7 @@ import {
   getLoopContractAbi,
   loopContractMethods,
 } from "@/lib/contracts/loop-contracts"
+import { useRequirementsAction } from "@/lib/hooks/loops/use-loop-requirements"
 import { isWalletRejection } from "@/lib/loops/claim-errors"
 import type { LoopActionConfirmation } from "@/lib/loops/loop-action-confirmation"
 import { getSavedRwagmiToken } from "@/lib/loops/rwagmi-token-store"
@@ -115,6 +116,7 @@ export function useStandardLoopClaim({
   const hasConfirmedClaim = confirmedClaimScope === claimScope
   const currentChainId = useChainId()
   const { toast } = useToast()
+  const requirements = useRequirementsAction(chainId, address)
   const { writeContractAsync } = useWriteContract()
   const abi = useMemo(() => getLoopContractAbi(chainId, "loop"), [chainId])
   const validAddress = isAddress(address)
@@ -439,7 +441,9 @@ export function useStandardLoopClaim({
     if (eligibilityProvider === "rwagmi" && !rwagmiToken) {
       toast({
         title: "Add your RWAGMI token",
-        description: "Use Add token on the Loop card before registering.",
+        description:
+          "Select Set up RWAGMI on the Loop card before registering.",
+        link: requirements,
         type: "info",
       })
       return
@@ -484,6 +488,7 @@ export function useStandardLoopClaim({
           toast({
             title: "Passport score too low",
             description: getPassportScoreRequiredMessage(payload.error),
+            link: requirements,
             type: "warning",
           })
           return
@@ -493,6 +498,7 @@ export function useStandardLoopClaim({
           const remaining = payload.claimsRemaining
           toast({
             title: "More claims required",
+            link: requirements,
             description:
               typeof remaining === "number"
                 ? `${remaining} more ${
@@ -504,12 +510,21 @@ export function useStandardLoopClaim({
           return
         }
 
-        if (payload.code === PROVIDER_ELIGIBILITY_REQUIRED_CODE) {
+        if (
+          payload.code === PROVIDER_ELIGIBILITY_REQUIRED_CODE ||
+          payload.code === "TOKEN_NOT_FOUND"
+        ) {
           toast({
             title: "Not eligible yet",
-            description: getProviderEligibilityMessage(eligibilityProvider),
+            description:
+              payload.code === "TOKEN_NOT_FOUND"
+                ? "Check that the token address matches your RWAGMI launch."
+                : getProviderEligibilityMessage(eligibilityProvider),
             type: "warning",
-            link: { href: "/eligibilities", label: "How to enter" },
+            link: requirements ?? {
+              href: "/eligibilities",
+              label: "How to enter",
+            },
           })
           return
         }

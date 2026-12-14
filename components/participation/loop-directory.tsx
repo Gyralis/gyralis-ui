@@ -1,25 +1,22 @@
 "use client"
 
-import { Suspense } from "react"
+import { Suspense, useContext } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 import { getLoopRewardExample } from "@/data/loop-reward-examples"
-import {
-  LoopCardsData,
-  SoneiumLoopCardsData,
-  type LoopCardData,
-} from "@/data/loops-data"
+import type { LoopCardData } from "@/data/loops-data"
 import {
   LuArrowRight,
   LuCoins,
-  LuExternalLink,
   LuHelpCircle,
   LuLayers,
   LuShieldCheck,
 } from "react-icons/lu"
 import { useAccount } from "wagmi"
 
+import { LoopRequirementsContext } from "@/lib/hooks/loops/use-loop-requirements"
+import { activeDirectoryLoops } from "@/lib/loops/loop-requirements"
 import { loopArtwork, loopLogo } from "@/lib/participation/loop-artwork"
 import { seasonMilestones } from "@/lib/participation/season-preview"
 import {
@@ -27,11 +24,6 @@ import {
   TOKEN_AMOUNT_FORMATS,
 } from "@/lib/utils/token-amount"
 import MagicBento from "@/components/ui/magic-bento"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
 
 import { LoopCardLayout } from "./loop-card-layout"
 import { LoopClaimPanel } from "./loop-claim-panel"
@@ -228,71 +220,37 @@ export function LoopOpportunityCard({
 }
 
 function LoopAccessHelp({ loop }: { loop: LoopCardData }) {
+  const open = useContext(LoopRequirementsContext)
+  if (!open || !loop.enabled) return null
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          className="p-mini-loop-help"
-          aria-label={`How to access ${loop.title}`}
-          title="How to access"
-        >
-          <LuHelpCircle aria-hidden="true" />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        side="bottom"
-        sideOffset={8}
-        className="participation-theme dark p-loop-access-popover"
-        aria-label={`How to access ${loop.title}`}
-      >
-        <p className="p-eyebrow">How to access</p>
-        <h3>{loop.title}</h3>
-        <p>{loop.eligibility}</p>
-        {loop.passportMinScore > 0 && (
-          <p>Human Passport score: {loop.passportMinScore}+.</p>
-        )}
-        <p>
-          {loop.enabled
-            ? `Connect your wallet on ${loop.chainName}, then use the card’s Register or Claim button to check your eligibility.`
-            : "This Loop is inactive. Registration and claiming are currently unavailable."}
-        </p>
-        {loop.eligibilityUrl && (
-          <a
-            href={loop.eligibilityUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="p-text-link"
-          >
-            How to qualify <LuExternalLink aria-hidden="true" />
-          </a>
-        )}
-        <Link
-          href="/eligibilities"
-          className="p-button small p-loop-access-check"
-        >
-          Check eligibility <LuArrowRight aria-hidden="true" />
-        </Link>
-      </PopoverContent>
-    </Popover>
+    <button
+      type="button"
+      className="p-mini-loop-help"
+      aria-label={`How to qualify for ${loop.title}`}
+      aria-haspopup="dialog"
+      title="How to qualify"
+      onClick={(event) => open(loop, event.currentTarget)}
+    >
+      <LuHelpCircle aria-hidden="true" />
+    </button>
   )
 }
 
-function LoopDirectoryContent() {
+type LoopDirectoryProps = { activeSeasonId?: string }
+
+function LoopDirectoryContent({ activeSeasonId }: LoopDirectoryProps) {
   const { chainId } = useAccount()
-  const router = useRouter()
   const params = useSearchParams()
   const search = useParticipationSearch().toLowerCase()
   const showStreaks = params.get("view") === "streaks"
-  const cards = chainId === 1868 ? SoneiumLoopCardsData : LoopCardsData
+  const open = useContext(LoopRequirementsContext)
+  const cards = activeDirectoryLoops(chainId)
   const filtered = cards.filter(
     (loop) =>
-      loop.enabled &&
-      (!search ||
-        `${loop.title} ${loop.by} ${loop.chainName} ${loop.description}`
-          .toLowerCase()
-          .includes(search))
+      !search ||
+      `${loop.title} ${loop.by} ${loop.chainName} ${loop.description}`
+        .toLowerCase()
+        .includes(search)
   )
   const activeCount = filtered.length
   return (
@@ -309,9 +267,16 @@ function LoopDirectoryContent() {
             Your daily routine starts here. Be eligible and stay in the Loop.
           </p>
         </div>
-        <Link className="p-text-link" href="/eligibilities">
-          Check eligibilities <LuArrowRight />
-        </Link>
+        {open && cards.length > 0 && (
+          <button
+            type="button"
+            className="p-text-link"
+            aria-haspopup="dialog"
+            onClick={(event) => open("all", event.currentTarget)}
+          >
+            Loop requirements <LuArrowRight aria-hidden="true" />
+          </button>
+        )}
       </div>
       <FilterTabs
         items={["Claim", seasonStreaksTitle]}
@@ -321,14 +286,17 @@ function LoopDirectoryContent() {
           next.delete("loop")
           if (value === seasonStreaksTitle) next.set("view", "streaks")
           else next.delete("view")
-          router.replace(`/loops${next.size ? `?${next.toString()}` : ""}`, {
-            scroll: false,
-          })
+          // These tabs only change the local view. Keep the URL shareable.
+          window.history.replaceState(
+            null,
+            "",
+            `/loops${next.size ? `?${next.toString()}` : ""}`
+          )
         }}
         label="Loop sections"
       />
       {showStreaks ? (
-        <LoopStreaks />
+        <LoopStreaks activeSeasonId={activeSeasonId} />
       ) : (
         <>
           <div className="p-section-title">
@@ -354,10 +322,10 @@ function LoopDirectoryContent() {
   )
 }
 
-export function LoopDirectory() {
+export function LoopDirectory(props: LoopDirectoryProps) {
   return (
     <Suspense fallback={<p className="p-muted">Loading Loops…</p>}>
-      <LoopDirectoryContent />
+      <LoopDirectoryContent {...props} />
     </Suspense>
   )
 }

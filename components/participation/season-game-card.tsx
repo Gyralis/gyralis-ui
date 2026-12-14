@@ -42,11 +42,14 @@ export function SeasonGameCard({
   game: SeasonGame
   onOpen: (trigger: HTMLButtonElement) => void
 }) {
+  const { state } = useSeason()
+  const inactive = !canScore(state.phase)
   const isRace = game.id === "race"
   return (
     <article
       className={`s-game-card p-surface ${isRace ? "s-game-card-race" : ""}`}
       data-magic-bento-card=""
+      data-season-inactive={inactive || undefined}
     >
       <div className="s-game-card-art" aria-hidden="true">
         <Image
@@ -73,7 +76,9 @@ export function SeasonGameCard({
           type="button"
           onClick={(event) => onOpen(event.currentTarget)}
           aria-haspopup="dialog"
-          aria-label={`How ${game.title} works`}
+          aria-label={`How ${game.title} works${
+            inactive ? ". Season scoring is inactive." : ""
+          }`}
         >
           <span className="s-game-open-arrow" aria-hidden="true">
             <LuArrowRight />

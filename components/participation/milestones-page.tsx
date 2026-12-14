@@ -15,7 +15,6 @@ import {
 } from "@/components/ui/dialog"
 import MagicBento from "@/components/ui/magic-bento"
 
-import { CardMotionPreview } from "./card-motion-preview"
 import { FilterTabs, PageIntro, ProgressBar } from "./participation-ui"
 
 export function MilestonesPage() {
@@ -35,7 +34,6 @@ export function MilestonesPage() {
         title="Milestones"
         description="Track the collective progress of the Gyralis ecosystem."
       />
-      <CardMotionPreview />
       <MagicBento>
         <section
           className="p-milestone-hero p-surface"

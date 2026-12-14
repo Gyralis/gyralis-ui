@@ -17,6 +17,7 @@ import {
   type ProfileStreakRecord,
 } from "@/lib/profile/streak-card-state"
 import { scoringConfig } from "@/lib/scoring/config"
+import { InfoNotice } from "@/components/ui/info-notice"
 import { Skeleton } from "@/components/ui/skeleton"
 import { StreakMilestoneIcon } from "@/components/loops/streak-milestone-icon"
 import { ProfileDetails } from "@/components/profile/profile-details"
@@ -29,13 +30,43 @@ import { formatSeasonPoints, SeasonPointsValue } from "./season-points-value"
 export const seasonStreaksTitle = "Season claiming streaks"
 const activeLoops = LoopCardsData.filter((loop) => loop.enabled)
 
-export function LoopStreaks() {
+function InactiveSeasonNotice() {
+  return (
+    <InfoNotice>
+      <strong>No active Season.</strong> Each Loop starts a fresh streak when
+      the Season begins. Season Points stay separate from all-time GP.
+    </InfoNotice>
+  )
+}
+
+export function LoopStreaks({ activeSeasonId }: { activeSeasonId?: string }) {
+  return (
+    <section className="p-streaks" aria-labelledby="season-streaks-title">
+      <header className="p-streaks-heading">
+        <div>
+          <p className="p-eyebrow">SEASON 1</p>
+          <div className="p-streaks-title">
+            <h2 id="season-streaks-title">{seasonStreaksTitle}</h2>
+            <StreakPointsInfo scope="season" />
+          </div>
+        </div>
+      </header>
+      {activeSeasonId ? (
+        <ActiveSeasonStreaks seasonId={activeSeasonId} />
+      ) : (
+        <InactiveSeasonNotice />
+      )}
+    </section>
+  )
+}
+
+function ActiveSeasonStreaks({ seasonId }: { seasonId: string }) {
   const { address } = useAccount()
   const { openConnectModal } = useConnectModal()
   const wallet = address?.toLowerCase()
   const search = useParticipationSearch().trim().toLowerCase()
   const profile = useQuery({
-    queryKey: ["season-streaks", wallet],
+    queryKey: ["season-streaks", seasonId, wallet],
     enabled: Boolean(wallet),
     queryFn: async ({ signal }) => {
       if (!wallet)
@@ -65,24 +96,15 @@ export function LoopStreaks() {
       (a, b) => (b.stats?.currentStreak ?? 0) - (a.stats?.currentStreak ?? 0)
     )
 
+  if (display && !display.season) return <InactiveSeasonNotice />
+
   return (
-    <section className="p-streaks" aria-labelledby="season-streaks-title">
-      <header className="p-streaks-heading">
-        <div>
-          <p className="p-eyebrow">SEASON 1</p>
-          <div className="p-streaks-title">
-            <h2 id="season-streaks-title">{seasonStreaksTitle}</h2>
-            <StreakPointsInfo scope="season" />
-          </div>
-          <p>
-            Follow each Loop’s daily claim streak and the Season Points it
-            earns. SP stays separate from all-time GP.
-          </p>
-          {display?.season && (
-            <p className="p-caption">{display.season.name}</p>
-          )}
-        </div>
-      </header>
+    <>
+      <InfoNotice>
+        Follow each Loop’s daily claim streak and the Season Points it earns. SP
+        stays separate from all-time GP.
+      </InfoNotice>
+      {display?.season && <p className="p-caption">{display.season.name}</p>}
       {!wallet ? (
         <div className="p-streaks-message p-surface">
           <LuWallet aria-hidden="true" />
@@ -172,16 +194,8 @@ export function LoopStreaks() {
               </button>
             </div>
           )}
-          {display &&
-            (!display.season ? (
-              <div className="p-streaks-message p-surface">
-                <h3>No active Season</h3>
-                <p>
-                  Season claiming streaks and SP start fresh when a Season
-                  begins. Your all-time GP stays separate.
-                </p>
-              </div>
-            ) : loops.length ? (
+          {display?.season &&
+            (loops.length ? (
               <SeasonStreakTable
                 rows={loops.map(({ loop, stats }) => ({
                   loop,
@@ -199,7 +213,7 @@ export function LoopStreaks() {
             ))}
         </>
       )}
-    </section>
+    </>
   )
 }
 

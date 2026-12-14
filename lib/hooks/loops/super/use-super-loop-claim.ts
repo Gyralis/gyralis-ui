@@ -18,6 +18,7 @@ import {
   getLoopContractAbi,
   loopContractMethods,
 } from "@/lib/contracts/loop-contracts"
+import { useRequirementsAction } from "@/lib/hooks/loops/use-loop-requirements"
 import { isWalletRejection } from "@/lib/loops/claim-errors"
 import type { LoopActionConfirmation } from "@/lib/loops/loop-action-confirmation"
 import type {
@@ -109,6 +110,7 @@ export function useSuperLoopClaim({
   const { address: connectedAccount } = useAccount()
   const currentChainId = useChainId()
   const { toast } = useToast()
+  const requirements = useRequirementsAction(chainId, address)
   const { writeContractAsync } = useWriteContract()
   const abi = useMemo(() => getLoopContractAbi(chainId, "superLoop"), [chainId])
   const receipt = useWaitForTransactionReceipt({
@@ -307,6 +309,7 @@ export function useSuperLoopClaim({
           toast({
             title: "Passport score too low",
             description: getPassportScoreRequiredMessage(payload.error),
+            link: requirements,
             type: "warning",
           })
           return
@@ -316,6 +319,7 @@ export function useSuperLoopClaim({
           const remaining = payload.claimsRemaining
           toast({
             title: "More claims required",
+            link: requirements,
             description:
               typeof remaining === "number"
                 ? `${remaining} more ${
@@ -332,7 +336,10 @@ export function useSuperLoopClaim({
             title: "Not eligible yet",
             description: getProviderEligibilityMessage(eligibilityProvider),
             type: "warning",
-            link: { href: "/eligibilities", label: "How to enter" },
+            link: requirements ?? {
+              href: "/eligibilities",
+              label: "How to enter",
+            },
           })
           return
         }

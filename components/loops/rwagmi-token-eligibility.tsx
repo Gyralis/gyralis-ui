@@ -9,7 +9,6 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react"
-import Link from "next/link"
 import { useConnectModal } from "@rainbow-me/rainbowkit"
 import { LuExternalLink } from "react-icons/lu"
 import { useAccount } from "wagmi"
@@ -29,12 +28,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { IdentityHubDrawer } from "@/components/identity-hub/identity-hub-drawer"
 
 import { RwagmiSetupAction } from "./rwagmi-setup-action"
 
 interface RwagmiTokenEligibilityProps {
   compact?: boolean
-  variant?: "inline" | "action"
+  variant?: "inline" | "action" | "form"
+  onDone?: () => void
   actionPending?: boolean
   preserveAction?: boolean
   children?: ReactNode
@@ -52,6 +53,7 @@ const statusLabels: Record<RwagmiChecks["passport"], string> = {
 export function RwagmiTokenEligibility({
   compact = false,
   variant = "inline",
+  onDone,
   actionPending,
   preserveAction,
   children,
@@ -64,6 +66,7 @@ export function RwagmiTokenEligibility({
       wallet={wallet}
       compact={compact}
       variant={variant}
+      onDone={onDone}
       actionPending={actionPending}
       preserveAction={preserveAction}
     >
@@ -76,6 +79,7 @@ function WalletTokenEligibility({
   wallet,
   compact,
   variant,
+  onDone,
   actionPending,
   preserveAction,
   children,
@@ -91,7 +95,8 @@ function WalletTokenEligibility({
     store.getServerSnapshot
   )
   const [open, setOpen] = useState(false)
-  const [draft, setDraft] = useState("")
+  const [input, setDraft] = useState<string>()
+  const draft = input ?? state.token ?? ""
   const [inputError, setInputError] = useState<string>()
   const [now, setNow] = useState(Date.now)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -167,12 +172,10 @@ function WalletTokenEligibility({
       ) : null}
       {state.result?.success === false &&
       state.result.code === "PASSPORT_SCORE_REQUIRED" ? (
-        <Link
-          href="/integration/gitcoin-passport"
+        <IdentityHubDrawer
+          trigger="text"
           className="inline-block font-semibold text-primary underline underline-offset-4"
-        >
-          Open GyraHub
-        </Link>
+        />
       ) : null}
     </div>
   )
@@ -181,6 +184,99 @@ function WalletTokenEligibility({
     : state.result?.success === false
     ? "Try again"
     : "Check eligibility"
+  // The requirements guide already owns the dialog and its focus trap.
+  const form = (
+    <>
+      <DialogHeader>
+        <DialogTitle>Your RWAGMI token</DialogTitle>
+        <DialogDescription>
+          Paste the Base token address you created on RWAGMI.
+        </DialogDescription>
+      </DialogHeader>
+      <form
+        className="space-y-4"
+        onSubmit={(event) => {
+          event.preventDefault()
+          setInputError(store.saveAndCheck(draft))
+        }}
+      >
+        <div className="space-y-2">
+          <label htmlFor={`${id}-token`} className="text-sm font-semibold">
+            Token address
+          </label>
+          <Input
+            autoFocus={variant === "form"}
+            id={`${id}-token`}
+            value={draft}
+            onChange={(event) => {
+              setDraft(event.target.value)
+              setInputError(undefined)
+            }}
+            placeholder="0x…"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            aria-invalid={Boolean(inputError)}
+            aria-describedby={inputError ? `${id}-error` : undefined}
+            className="h-12 font-mono"
+          />
+          {inputError ? (
+            <p
+              id={`${id}-error`}
+              role="alert"
+              className="text-sm text-destructive"
+            >
+              {inputError}
+            </p>
+          ) : null}
+        </div>
+        {draft.trim().toLowerCase() === state.token?.toLowerCase()
+          ? feedback
+          : null}
+        <DialogFooter className="w-full [&>div]:w-full">
+          {state.result?.success &&
+          draft.trim().toLowerCase() === state.token?.toLowerCase() ? (
+            <Button
+              requireWallet={false}
+              variant="primary"
+              onClick={onDone ?? (() => setDialogOpen(false))}
+              className="min-h-12 w-full rounded-full px-5 py-3 text-sm font-semibold"
+            >
+              Done
+            </Button>
+          ) : (
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={busy || !draft.trim()}
+              isLoading={state.checking}
+              className="min-h-12 w-full rounded-full px-5 py-3 text-sm font-semibold"
+            >
+              {state.checking
+                ? "Checking eligibility…"
+                : retrySeconds
+                ? `Try again in ${retrySeconds}s`
+                : "Check and Save"}
+            </Button>
+          )}
+        </DialogFooter>
+      </form>
+      {compact && state.token ? (
+        <a
+          href={`https://rwagmi.com/token/${state.token}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex w-fit items-baseline gap-1 text-xs text-muted-foreground transition-colors hover:text-primary focus-visible:text-primary"
+          title="Token data page in RWAGMI app"
+        >
+          <span>Token data page in RWAGMI app</span>
+          <LuExternalLink className="size-3 shrink-0" aria-hidden="true" />
+        </a>
+      ) : null}
+    </>
+  )
+  if (variant === "form") return form
+
   return (
     <div
       aria-label="RWAGMI token eligibility"
@@ -289,91 +385,7 @@ function WalletTokenEligibility({
             trigger.current?.focus()
           }}
         >
-          <DialogHeader>
-            <DialogTitle>Your RWAGMI token</DialogTitle>
-            <DialogDescription>
-              Paste the Base token address you created on RWAGMI.
-            </DialogDescription>
-          </DialogHeader>
-          <form
-            className="space-y-4"
-            onSubmit={(event) => {
-              event.preventDefault()
-              setInputError(store.saveAndCheck(draft))
-            }}
-          >
-            <div className="space-y-2">
-              <label htmlFor={`${id}-token`} className="text-sm font-semibold">
-                Token address
-              </label>
-              <Input
-                id={`${id}-token`}
-                value={draft}
-                onChange={(event) => {
-                  setDraft(event.target.value)
-                  setInputError(undefined)
-                }}
-                placeholder="0x…"
-                autoComplete="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                aria-invalid={Boolean(inputError)}
-                aria-describedby={inputError ? `${id}-error` : undefined}
-                className="h-12 font-mono"
-              />
-              {inputError ? (
-                <p
-                  id={`${id}-error`}
-                  role="alert"
-                  className="text-sm text-destructive"
-                >
-                  {inputError}
-                </p>
-              ) : null}
-            </div>
-            {draft.trim().toLowerCase() === state.token?.toLowerCase()
-              ? feedback
-              : null}
-            <DialogFooter className="w-full [&>div]:w-full">
-              {state.result?.success &&
-              draft.trim().toLowerCase() === state.token?.toLowerCase() ? (
-                <Button
-                  requireWallet={false}
-                  variant="primary"
-                  onClick={() => setDialogOpen(false)}
-                  className="min-h-12 w-full rounded-full px-5 py-3 text-sm font-semibold"
-                >
-                  Done
-                </Button>
-              ) : (
-                <Button
-                  type="submit"
-                  variant="primary"
-                  disabled={busy || !draft.trim()}
-                  isLoading={state.checking}
-                  className="min-h-12 w-full rounded-full px-5 py-3 text-sm font-semibold"
-                >
-                  {state.checking
-                    ? "Checking eligibility…"
-                    : retrySeconds
-                    ? `Try again in ${retrySeconds}s`
-                    : "Check and Save"}
-                </Button>
-              )}
-            </DialogFooter>
-          </form>
-          {compact && state.token ? (
-            <a
-              href={`https://rwagmi.com/token/${state.token}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex w-fit items-baseline gap-1 text-xs text-muted-foreground transition-colors hover:text-primary focus-visible:text-primary"
-              title="Token data page in RWAGMI app"
-            >
-              <span>Token data page in RWAGMI app</span>
-              <LuExternalLink className="size-3 shrink-0" aria-hidden="true" />
-            </a>
-          ) : null}
+          {form}
         </DialogContent>
       </Dialog>
     </div>

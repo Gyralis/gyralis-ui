@@ -1,5 +1,10 @@
 import { DiscoverPage } from "@/components/participation/discover-page"
+import { LoopRequirementsScope } from "@/components/participation/loop-requirements-scope"
 
 export default function Page() {
-  return <DiscoverPage />
+  return (
+    <LoopRequirementsScope>
+      <DiscoverPage />
+    </LoopRequirementsScope>
+  )
 }

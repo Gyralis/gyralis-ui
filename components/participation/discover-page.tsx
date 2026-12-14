@@ -7,6 +7,7 @@ import { LoopCardsData } from "@/data/loops-data"
 import { LuArrowRight, LuChevronLeft, LuChevronRight } from "react-icons/lu"
 
 import { gameView, seasonGames } from "@/lib/participation/season-games"
+import { canScore } from "@/lib/participation/season-preview"
 import MagicBento from "@/components/ui/magic-bento"
 
 import { useCardMotion } from "./card-motion-preview"
@@ -263,6 +264,7 @@ function DiscoverContent() {
                   <Link
                     className="p-featured-card p-surface"
                     data-magic-bento-card=""
+                    data-season-inactive={!canScore(state.phase) || undefined}
                     key={game.id}
                     href={`/games?game=${game.id}`}
                   >

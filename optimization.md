@@ -29,6 +29,10 @@ Status: no separate page review completed in this pass.
 
 Status: no separate page review completed in this pass.
 
+- On 2026-12-14, Season claiming streaks began using the configured scoring window to skip wallet requests outside an active Season. The tab immediately displays the shared InfoNotice for both connected and disconnected visitors. Changing tabs updates the URL locally. The live streak table remains available during an active Season.
+
+- On 2026-12-14, the help icon on Loops and Explore began opening a guide for the selected Loop. **Loop requirements** above the directory compares active Loops in tabs. Eligibility warnings open the relevant guide, and connected wallets can complete RWAGMI token setup in the same dialog. The guide reads the server’s Passport threshold. Registration and claim checks are unchanged. React rendering tests cover the guide content and notification action. Mobile layout and keyboard focus still need browser verification.
+
 Season streak layout refinement, 2026-11-19: aligned the daily streak graph and its column heading to the right of their shared column. Extra row space now sits between the left Loop metadata and the graph, instead of after the graph. Loop metadata shows only the logo and title; community and chain text are removed. Streak points remain at the right edge. The existing graph width limit, 20-pill navigation and horizontally scrollable narrow-screen layout are preserved. Presentation-only changes; browser verification remains pending.
 
 Season streak row cleanup, 2026-11-19: removed the visible claim count and period-range text above each pill graph. The meter's accessible description still includes both; column headings and pill navigation remain available.
@@ -46,6 +50,8 @@ Earned streak annotations, 2026-11-19: achieved milestone pills show their recor
 - Add Loops and My Streaks findings here when those flows are reviewed.
 
 ## Games — `/games`
+
+On 2026-12-14, Games adopted the shared **Gyralis Claiming Season** header. The **Season Games** tab keeps its name. Cards on Games and Explore use muted artwork and rewards outside the scoring window. Each game still opens its full-color details. Rendering tests cover the Games header, all six Season phases and the modal triggers. Visual review remains pending.
 
 On 2026-12-14, collapsed Prizes & Rules cards show only the title and chevron. Participation Rules clarifies that missing a day resets only the affected Loop’s Season streak. Season streak bonuses count toward Season SP, while the All-Time leaderboard ranks players by GP.
 

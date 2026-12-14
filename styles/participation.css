@@ -165,10 +165,6 @@
   padding-top: 20px;
   color: var(--p-text-muted);
 }
-.p-sidebar-version {
-  text-align: center;
-  font-size: 12px;
-}
 .p-sidebar-footer svg {
   width: 18px;
   height: 18px;
@@ -1226,39 +1222,9 @@
   height: 17px;
 }
 .p-mini-loop-help:hover,
-.p-mini-loop-help[data-state="open"] {
+.p-mini-loop-help:focus-visible {
   color: var(--p-text-primary);
   border-color: #1ce78370;
-}
-.p-loop-access-popover {
-  display: grid;
-  gap: 12px;
-  width: 290px;
-  max-width: calc(100vw - 32px);
-  padding: 20px;
-  border: 1px solid #ffffff16;
-  border-radius: 18px;
-  background: #101816;
-  box-shadow: 0 16px 48px #00000060;
-}
-.p-loop-access-popover h3 {
-  color: var(--p-text-primary);
-  font-size: 15px;
-  line-height: 1.4;
-  font-weight: 600;
-}
-.p-loop-access-popover > p:not(.p-eyebrow) {
-  color: var(--p-text-muted);
-  font-size: 12px;
-  line-height: 1.7;
-}
-.p-loop-access-popover .p-text-link {
-  font-size: 11px;
-}
-.p-loop-access-popover .p-loop-access-check {
-  width: 100%;
-  margin-top: 4px;
-  border-radius: 999px;
 }
 .p-ecosystem-carousel {
   --arrow-offset: -22px;
@@ -1948,10 +1914,6 @@
 .p-practice-back:hover,
 .p-practice-next:hover {
   color: var(--p-text-primary);
-}
-.p-practice > a {
-  width: fit-content;
-  margin: 12px auto 0;
 }
 @container (max-width: 759px) {
   .p-practice-stage {
@@ -4574,6 +4536,38 @@
   width: 340px;
   right: 5%;
 }
+/* Keep the details action and keyboard focus distinct from inactive rewards. */
+.p-surface[data-season-inactive] {
+  --p-text-primary: #b9c4ca;
+  --p-text-muted: #95a1aa;
+  --mb-glow-rgb: 141, 166, 180;
+  color: var(--p-text-primary);
+  border-color: #ffffff10;
+}
+[data-season-inactive] img {
+  filter: saturate(0.12) brightness(0.68);
+}
+[data-season-inactive] .s-game-reward-prize {
+  background: #ffffff03;
+  border-color: #ffffff16;
+}
+[data-season-inactive] .s-game-reward-icon,
+[data-season-inactive] .s-race-title > svg {
+  color: var(--p-text-muted);
+}
+[data-season-inactive] .s-game-day-pills > .is-filled,
+[data-season-inactive] .s-weekend-timeline-node,
+[data-season-inactive] .s-weekend-timeline-track,
+[data-season-inactive] .s-rule-loop-pills,
+[data-season-inactive] .p-progress {
+  filter: saturate(0.2);
+}
+[data-season-inactive]:is(:hover, :focus-within) {
+  --p-text-primary: hsl(var(--foreground));
+}
+.p-featured-card[data-season-inactive]:is(:hover, :focus-visible) > svg {
+  color: hsl(var(--primary));
+}
 .s-game-dialog {
   max-width: min(680px, calc(100vw - 28px));
   max-height: 90dvh;
@@ -4582,7 +4576,8 @@
   padding: 0;
   gap: 0;
 }
-.s-game-dialog > button:last-child {
+.s-game-dialog > button:last-child,
+.p-requirements-dialog > button:last-child {
   display: grid;
   place-items: center;
   width: 36px;
@@ -4608,7 +4603,8 @@
   isolation: isolate;
   text-align: left;
 }
-.s-game-dialog-header::after {
+.s-game-dialog-header::after,
+.p-requirements-banner::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -4634,6 +4630,140 @@
   object-fit: cover;
   object-position: center 46%;
   opacity: 0.85;
+}
+.p-requirements-dialog {
+  --guide-padding: clamp(18px, 5vw, 26px);
+  max-width: min(540px, calc(100vw - 28px));
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  border-radius: 22px;
+  overscroll-behavior: contain;
+}
+.p-requirements-dialog.is-setup {
+  gap: 20px;
+  padding: var(--guide-padding);
+}
+.p-requirements-dialog.is-setup h2 {
+  padding-right: 36px;
+  font-size: 22px;
+}
+.p-requirements-banner {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 134px;
+  padding: 48px var(--guide-padding) 22px;
+  background: #0d2118;
+  border-bottom: 1px solid #ffffff12;
+}
+.p-requirements-logo {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: contain;
+  background: #10191f;
+  box-shadow: 0 0 0 3px #0b1216cc;
+}
+.p-requirements-banner h2 {
+  font-size: clamp(20px, 5vw, 25px);
+  letter-spacing: -0.03em;
+  outline: none;
+}
+.p-requirements-tabs[role="tablist"] {
+  display: flex;
+  justify-content: flex-start;
+  height: auto;
+  padding: 0 var(--guide-padding);
+  border-radius: 0;
+  background: transparent;
+  border-bottom: 1px solid #ffffff12;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.p-requirements-tabs [role="tab"] {
+  flex: 1 0 auto;
+  padding: 14px 10px;
+  border-radius: 0;
+  font-size: 13px;
+  color: var(--p-text-muted);
+  background: transparent;
+}
+.p-requirements-tabs [role="tab"][data-state="active"] {
+  background: transparent;
+  color: var(--p-text-primary);
+  box-shadow: inset 0 -3px hsl(var(--primary));
+}
+.p-requirements-dialog :is([role="tab"], [role="tabpanel"]):focus-visible {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: -3px;
+}
+.p-requirements-details {
+  display: grid;
+  gap: 20px;
+  padding: 20px var(--guide-padding) var(--guide-padding);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.p-requirements-details > p:first-child {
+  color: #d6dfe5;
+}
+.p-requirements-details h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.p-requirements-details ol {
+  display: grid;
+  gap: 12px;
+  list-style: none;
+  counter-reset: step;
+}
+.p-requirements-details li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  counter-increment: step;
+  color: #c0cbd3;
+  font-size: 13px;
+}
+.p-requirements-details li::before {
+  content: counter(step);
+  flex: none;
+  text-align: center;
+  width: 24px;
+  line-height: 24px;
+  border-radius: 50%;
+  color: hsl(var(--primary));
+  background: hsl(var(--primary) / 0.1);
+  font-size: 12px;
+  font-weight: 600;
+}
+.p-requirements-details .gyralis-info button {
+  color: #94d1ff;
+  font-weight: 600;
+}
+.p-requirements-details .p-button {
+  width: 100%;
+  min-height: 46px;
+  border-radius: 999px;
+}
+.p-requirements-setup {
+  color: var(--p-text-muted);
+  text-align: center;
+  margin-top: -6px;
+  font-size: 13px;
+}
+.p-requirements-setup button {
+  color: var(--p-text-primary);
+  font-weight: 600;
+}
+.p-requirements-setup button:hover,
+.p-requirements-details .gyralis-info button:hover {
+  text-decoration: underline;
 }
 .s-game-details {
   display: grid;
