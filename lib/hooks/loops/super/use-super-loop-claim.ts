@@ -18,6 +18,7 @@ import {
   getLoopContractAbi,
   loopContractMethods,
 } from "@/lib/contracts/loop-contracts"
+import { isWalletRejection } from "@/lib/loops/claim-errors"
 import type { LoopActionConfirmation } from "@/lib/loops/loop-action-confirmation"
 import type {
   SuperLoopConfirmedAction,
@@ -55,6 +56,9 @@ interface UseSuperLoopClaimParams {
   onClaimConfirmed?: (
     confirmation: LoopActionConfirmation
   ) => void | Promise<void>
+  onActionConfirmed?: (
+    confirmation: LoopActionConfirmation
+  ) => void | Promise<void>
   tokenDecimals?: number
   tokenSymbol?: string
 }
@@ -90,6 +94,7 @@ export function useSuperLoopClaim({
   isClaimable,
   onConfirmed,
   onClaimConfirmed,
+  onActionConfirmed,
   tokenDecimals,
   tokenSymbol,
 }: UseSuperLoopClaimParams) {
@@ -111,12 +116,13 @@ export function useSuperLoopClaim({
     chainId,
     query: { enabled: Boolean(txHash) },
   })
-  const isConfirming = receipt.isLoading
+  const isConfirming = Boolean(txHash)
   const isPending = submissionStage !== "idle" || isConfirming
   const wrongNetwork = currentChainId !== chainId
   const transactionUrl = getBlockscoutTransactionUrl(chainId, txHash)
   const receiptStatus = receipt.data?.status
   const receiptBlockNumber = receipt.data?.blockNumber
+  const receiptLogs = receipt.data?.logs
 
   useEffect(() => {
     setLastClaimedAmount(undefined)
@@ -155,12 +161,20 @@ export function useSuperLoopClaim({
       return
     }
 
+    void onActionConfirmed?.({
+      action: completedAction,
+      chainId,
+      transactionHash: txHash,
+      blockNumber: receiptBlockNumber,
+      logs: receiptLogs,
+    })
     if (completedAction === "claim") {
       void onClaimConfirmed?.({
         action: completedAction,
         chainId,
         transactionHash: txHash,
         blockNumber: receiptBlockNumber,
+        logs: receiptLogs,
       })
     }
 
@@ -198,10 +212,12 @@ export function useSuperLoopClaim({
     currentPeriod,
     onConfirmed,
     onClaimConfirmed,
+    onActionConfirmed,
     pendingAction,
     receipt.isSuccess,
     receiptStatus,
     receiptBlockNumber,
+    receiptLogs,
     toast,
     tokenDecimals,
     tokenSymbol,
@@ -226,6 +242,7 @@ export function useSuperLoopClaim({
   }, [receipt.isError, toast, transactionUrl, txHash])
 
   const execute = async () => {
+    if (isPending) return
     if (eligibilityProvider === "rwagmi") {
       toast({
         title: "Registration unavailable",
@@ -332,9 +349,16 @@ export function useSuperLoopClaim({
         chainId,
       })
       setTxHash(hash)
-    } catch {
+    } catch (error) {
+      const cancelled = isWalletRejection(error)
       toast({
-        title: action === "claim" ? "Claim failed" : "Entry failed",
+        title: cancelled
+          ? action === "claim"
+            ? "Claim cancelled"
+            : "Entry cancelled"
+          : action === "claim"
+          ? "Claim failed"
+          : "Entry failed",
         description:
           action === "claim"
             ? "No rewards were claimed. Try again."

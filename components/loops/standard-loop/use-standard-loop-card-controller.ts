@@ -2,14 +2,19 @@
 
 import { useCallback, useMemo, useState } from "react"
 import type { LoopCardData } from "@/data/loops-data"
-import { formatUnits, isAddress } from "viem"
+import { isAddress } from "viem"
 
+import { useRefreshLatestActivityAfterAction } from "@/lib/hooks/app/use-refresh-latest-activity-after-claim"
 import { useRefreshTotalClaimsAfterClaim } from "@/lib/hooks/app/use-refresh-total-claims-after-claim"
 import { useSyncProfileAfterClaim } from "@/lib/hooks/app/use-sync-profile-after-claim"
 import { useStandardLoopBalance } from "@/lib/hooks/loops/standard/use-standard-loop-balance"
 import { useStandardLoopClaim } from "@/lib/hooks/loops/standard/use-standard-loop-claim"
 import { useStandardLoopParticipation } from "@/lib/hooks/loops/standard/use-standard-loop-participation"
 import { useStandardLoopSettings } from "@/lib/hooks/loops/standard/use-standard-loop-settings"
+import {
+  formatDailyRewardAmount,
+  type DailyRewardEstimate,
+} from "@/lib/loops/daily-reward"
 import type { LoopActionConfirmation } from "@/lib/loops/loop-action-confirmation"
 import {
   getStandardLoopActionLabel,
@@ -17,7 +22,10 @@ import {
   getStandardLoopActionTooltip,
   getStandardLoopTimerTitle,
 } from "@/lib/loops/standard-loop-state"
-import { trimFormattedBalance } from "@/lib/utils"
+import {
+  formatTokenAmount,
+  TOKEN_AMOUNT_FORMATS,
+} from "@/lib/utils/token-amount"
 import { createLoopSectionState } from "@/components/loops/sections/create-loop-section-state"
 import type { LoopBalanceViewData } from "@/components/loops/sections/loop-balance-section"
 import type {
@@ -28,23 +36,6 @@ import type {
   SectionState,
 } from "@/components/loops/sections/loop-section-types"
 import type { LoopersViewData } from "@/components/loops/sections/loopers-section"
-
-function formatTokenAmount(
-  amount: bigint,
-  token:
-    | {
-        decimals: number
-        symbol: string
-      }
-    | undefined,
-  decimals = 3
-) {
-  if (!token || amount <= 0n) return undefined
-
-  return `${Number(formatUnits(amount, token.decimals)).toFixed(decimals)} ${
-    token.symbol
-  }`
-}
 
 export function useStandardLoopCardController(loop: LoopCardData) {
   const refreshTotalClaimsAfterClaim = useRefreshTotalClaimsAfterClaim()
@@ -70,6 +61,9 @@ export function useStandardLoopCardController(loop: LoopCardData) {
     currentPeriod: settings.data?.currentPeriod,
     enabled: Boolean(address && settings.data),
   })
+  const refreshLatestActivityAfterAction = useRefreshLatestActivityAfterAction(
+    balance.data?.decimals
+  )
   const syncProfileAfterClaim = useSyncProfileAfterClaim({
     contractAddress: address,
     loopId: loop.id,
@@ -87,6 +81,7 @@ export function useStandardLoopCardController(loop: LoopCardData) {
   const refetchBalance = balance.refetch
   const refetchParticipation = participation.refetch
   const refetchSettings = settings.refetch
+  const refetchCurrentPeriod = settings.refetchCurrentPeriod
   const retrySettings = useCallback(() => {
     void refetchSettings()
   }, [refetchSettings])
@@ -111,13 +106,22 @@ export function useStandardLoopCardController(loop: LoopCardData) {
       refetchParticipation(),
     ])
   }, [refetchBalance, refetchParticipation, refetchSettings])
+  const refreshAfterAction = useCallback(async () => {
+    setModalRefreshKey((key) => key + 1)
+    await Promise.allSettled([
+      refetchCurrentPeriod(),
+      refetchBalance(),
+      refetchParticipation(),
+    ])
+  }, [refetchBalance, refetchCurrentPeriod, refetchParticipation])
   const claim = useStandardLoopClaim({
     address: address ?? "0x",
     chainId: loop.chainId,
     currentPeriod: settings.data?.currentPeriod,
     eligibilityProvider: loop.eligibilityProvider,
     onClaimConfirmed: handleClaimConfirmed,
-    onConfirmed: refreshCardData,
+    onActionConfirmed: refreshLatestActivityAfterAction,
+    onConfirmed: refreshAfterAction,
     tokenDecimals: balance.data?.decimals,
     tokenSymbol: balance.data?.symbol,
   })
@@ -132,10 +136,10 @@ export function useStandardLoopCardController(loop: LoopCardData) {
     const data =
       settings.data && balance.data
         ? {
-            formattedBalance: trimFormattedBalance(
-              formatUnits(balance.data.value, balance.data.decimals),
-              1
-            ),
+            formattedBalance: formatTokenAmount(balance.data.value, {
+              decimals: balance.data.decimals,
+              ...TOKEN_AMOUNT_FORMATS.balance,
+            }),
             symbol: balance.data.symbol,
           }
         : undefined
@@ -169,17 +173,18 @@ export function useStandardLoopCardController(loop: LoopCardData) {
     if (settings.data && balance.data && participation.data) {
       const percent = Number(settings.data.percentPerPeriod)
       const distributionRate = percent === 0 ? "Infinite" : `${percent}%`
-      const distributedAmountValue = trimFormattedBalance(
-        formatUnits(
-          participation.data.totalPeriodPayout,
-          balance.data.decimals
-        ),
-        2
+      const distributedAmountValue = formatTokenAmount(
+        participation.data.totalPeriodPayout,
+        {
+          decimals: balance.data.decimals,
+          ...TOKEN_AMOUNT_FORMATS.distribution,
+        }
       )
-      const balanceDetail = `${trimFormattedBalance(
-        formatUnits(balance.data.value, balance.data.decimals),
-        2
-      )} ${balance.data.symbol}`
+      const balanceDetail = formatTokenAmount(balance.data.value, {
+        decimals: balance.data.decimals,
+        ...TOKEN_AMOUNT_FORMATS.distribution,
+        symbol: balance.data.symbol,
+      })
 
       data = {
         balanceDetail,
@@ -282,7 +287,14 @@ export function useStandardLoopCardController(loop: LoopCardData) {
     claim.status === "claimed"
       ? claim.lastClaimedAmount ?? claim.claimableAmount
       : claim.claimableAmount
-  const amountLabel = formatTokenAmount(currentAmount, balance.data)
+  const amountLabel =
+    balance.data && currentAmount > 0n
+      ? formatTokenAmount(currentAmount, {
+          decimals: balance.data.decimals,
+          ...TOKEN_AMOUNT_FORMATS.claim,
+          symbol: balance.data.symbol,
+        })
+      : undefined
   const actionStatus: LoopActionStatus = fundingUnavailable
     ? "unavailable"
     : claim.isPending
@@ -335,6 +347,15 @@ export function useStandardLoopCardController(loop: LoopCardData) {
                 !isAddress(address) ||
                 ["checking", "entered", "claimed"].includes(claim.status))),
           isPending: claim.isPending,
+          progress: claim.isPending
+            ? {
+                stage:
+                  claim.submissionStage !== "idle"
+                    ? claim.submissionStage
+                    : "confirming",
+                transactionUrl: claim.transactionUrl,
+              }
+            : undefined,
           presentation: fundingUnavailable
             ? "neutral"
             : getStandardLoopActionPresentation({
@@ -351,8 +372,29 @@ export function useStandardLoopCardController(loop: LoopCardData) {
           execute: hasClaimError ? claim.refetch : claim.execute,
         }
 
+  const dailyRewards = createLoopSectionState<DailyRewardEstimate>({
+    data:
+      settings.data && balance.data && participation.data
+        ? {
+            value: formatDailyRewardAmount({
+              totalPeriodPayout: participation.data.totalPeriodPayout,
+              periodLength: settings.data.periodLength,
+              decimals: balance.data.decimals,
+            }),
+            symbol: balance.data.symbol,
+          }
+        : undefined,
+    error:
+      configError ?? settings.error ?? balance.error ?? participation.error,
+    errorMessage: "Daily rewards could not be loaded",
+    isFetching:
+      settings.isFetching || balance.isFetching || participation.isFetching,
+    retry: retryDistribution,
+  })
+
   return {
     action,
+    dailyRewards,
     balance: balanceState,
     distribution: distributionState,
     loopers: loopersState,
