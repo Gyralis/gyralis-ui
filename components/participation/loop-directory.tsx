@@ -33,8 +33,9 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 
+import { LoopCardLayout } from "./loop-card-layout"
 import { LoopClaimPanel } from "./loop-claim-panel"
-import { LoopStreaks } from "./loop-streaks"
+import { LoopStreaks, seasonStreaksTitle } from "./loop-streaks"
 import { useParticipationSearch } from "./participation-shell"
 import { EmptyState, FilterTabs, PageIntro } from "./participation-ui"
 import { useSeason } from "./season-context"
@@ -96,62 +97,36 @@ export function LoopOpportunityCard({
     : `— ${rewardToken}`
 
   if (compact || large) {
-    const heading = (
-      <>
-        <div className="p-loop-art p-mini-loop-art">
-          <Image
-            src={loopArtwork(loop)}
-            alt=""
-            fill
-            sizes="(max-width: 640px) 90vw, 320px"
-            className={loopArtwork(loop).includes("images/") ? "is-orbit" : ""}
-          />
-        </div>
-        <span className="p-mini-loop-logo">
-          <Image src={loopLogo(loop)} alt="" width={36} height={36} />
-        </span>
-        <div className="p-mini-loop-body">
-          <h3>{loop.title}</h3>
-          {!large && (
-            <div
-              className="p-mini-loop-reward"
-              title={loop.enabled ? rewardDescription : undefined}
-            >
-              {loop.enabled ? (
-                <>
-                  {showRewardLabel && <span>Daily example / wallet</span>}
-                  <strong>{rewardAmount}</strong>
-                </>
-              ) : (
-                <span>{loop.statusLabel ?? "Inactive"}</span>
-              )}
-            </div>
-          )}
-        </div>
-      </>
+    const rewardContent = (
+      <div
+        className="p-mini-loop-reward"
+        title={loop.enabled ? rewardDescription : undefined}
+      >
+        {loop.enabled ? (
+          <>
+            {showRewardLabel && <span>Daily example / wallet</span>}
+            <strong>{rewardAmount}</strong>
+          </>
+        ) : (
+          <span>{loop.statusLabel ?? "Inactive"}</span>
+        )}
+      </div>
     )
     return (
-      <article
+      <LoopCardLayout
         id={large ? `loop-card-${loop.id}` : undefined}
-        className={`p-loop-card ${
-          large ? "p-loop-card-large" : "p-loop-card-compact"
-        } p-surface`}
-        data-magic-bento-card=""
+        title={loop.title}
+        artwork={loopArtwork(loop)}
+        logo={loopLogo(loop)}
+        compact={
+          large
+            ? undefined
+            : { href: `/loops#loop-card-${loop.id}`, reward: rewardContent }
+        }
+        help={<LoopAccessHelp loop={loop} />}
       >
-        {large ? (
-          <div className="p-mini-loop-link">{heading}</div>
-        ) : (
-          <Link
-            href={`/loops#loop-card-${loop.id}`}
-            className="p-mini-loop-link"
-            aria-label={`View ${loop.title}`}
-          >
-            {heading}
-          </Link>
-        )}
         {large && <LoopClaimPanel loop={loop} />}
-        <LoopAccessHelp loop={loop} />
-      </article>
+      </LoopCardLayout>
     )
   }
 
@@ -309,7 +284,7 @@ function LoopDirectoryContent() {
   const router = useRouter()
   const params = useSearchParams()
   const search = useParticipationSearch().toLowerCase()
-  const tab = params.get("view") === "streaks" ? "Season streaks" : "Claim"
+  const showStreaks = params.get("view") === "streaks"
   const cards = chainId === 1868 ? SoneiumLoopCardsData : LoopCardsData
   const filtered = cards.filter(
     (loop) =>
@@ -339,12 +314,12 @@ function LoopDirectoryContent() {
         </Link>
       </div>
       <FilterTabs
-        items={["Claim", "Season streaks"]}
-        value={tab}
+        items={["Claim", seasonStreaksTitle]}
+        value={showStreaks ? seasonStreaksTitle : "Claim"}
         onChange={(value) => {
           const next = new URLSearchParams(params.toString())
           next.delete("loop")
-          if (value === "Season streaks") next.set("view", "streaks")
+          if (value === seasonStreaksTitle) next.set("view", "streaks")
           else next.delete("view")
           router.replace(`/loops${next.size ? `?${next.toString()}` : ""}`, {
             scroll: false,
@@ -352,7 +327,7 @@ function LoopDirectoryContent() {
         }}
         label="Loop sections"
       />
-      {tab === "Season streaks" ? (
+      {showStreaks ? (
         <LoopStreaks />
       ) : (
         <>

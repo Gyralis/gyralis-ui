@@ -11,6 +11,7 @@ import MagicBento from "@/components/ui/magic-bento"
 
 import { useCardMotion } from "./card-motion-preview"
 import { LoopOpportunityCard } from "./loop-directory"
+import { LoopPractice } from "./loop-practice"
 import { useParticipationSearch } from "./participation-shell"
 import {
   EmptyState,
@@ -180,10 +181,12 @@ function DiscoverContent() {
   )
   const eco = ecosystems.filter((item) => matches(`${item.name} ${item.type}`))
   const showForYou = tab === "For You" && !search && !ecosystem
-  const showLoops = ["For You", "Loops"].includes(tab)
+  const showPractice = tab === "How Loops Work" && !search
+  const showLoops = tab === "For You" || (tab === "How Loops Work" && !!search)
   const showGames = ["For You", "Season Games"].includes(tab)
   const showEcosystems = ["For You", "Ecosystems"].includes(tab) && !ecosystem
   const noResults =
+    !showPractice &&
     !(showLoops && activeLoops.length) &&
     !(showGames && games.length) &&
     !(showEcosystems && eco.length)
@@ -191,7 +194,7 @@ function DiscoverContent() {
     <>
       <SeasonPreview pageHeader />
       <FilterTabs
-        items={["For You", "Loops", "Season Games", "Ecosystems"]}
+        items={["For You", "How Loops Work", "Season Games", "Ecosystems"]}
         value={tab}
         onChange={(value) => {
           setTab(value)
@@ -200,6 +203,7 @@ function DiscoverContent() {
         label="Discover categories"
       />
       {search && <p className="p-muted">Search results for “{inputSearch}”</p>}
+      {showPractice && <LoopPractice />}
       {ecosystem && (
         <div className="p-section-title">
           <h2>
@@ -222,7 +226,7 @@ function DiscoverContent() {
                 <LoopOpportunityCard
                   key={loop.id}
                   loop={loop}
-                  compact={tab === "Loops" || tab === "For You"}
+                  compact
                   showRewardLabel={tab !== "For You"}
                   demoStatus={
                     showForYou

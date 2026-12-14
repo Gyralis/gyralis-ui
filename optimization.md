@@ -18,6 +18,7 @@ One shared working file for agents and contributors. Organize reviews and follow
 
 Status: no separate page review completed in this pass.
 
+- On 2026-12-14, How Loops Work replaced the duplicate Loops tab. One Gyralis Loop shares the directory card layout and uses a local practice wallet with a paused clock. Visitors can register, advance, claim, miss a period, go back and restart. The eligibility hint explains RWAGMI setup. Practice does not update wallets, live activity or points. The For You shortcuts and live Loops page remain available.
 - The shared Season header is covered by GAMES-006.
 - On 2026-12-14, the Explore heading changed to “Gyralis Claiming Season”. Games and Profile keep their page titles. All three headers show January 2027 and omit the Registered and Early Bird badges.
 - Shared Season header consistency, 2026-11-23: Explore, Games and Profile now use the same artwork, layout, “SEASON 1: BETA EDITION” label, subtitle, prize-pool label and entry action. Only their titles differ: “Gyralis Season”, “Season Games” and “Your Season”. Header entries are hidden, and the start-date metric reads “December”. This is a presentation change; reference dates, registration rules and entry counts elsewhere are unchanged. Browser verification remains pending under the code-only preference.
