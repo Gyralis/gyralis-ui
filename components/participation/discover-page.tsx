@@ -218,9 +218,7 @@ function DiscoverContent() {
       )}
       {showLoops && activeLoops.length > 0 && (
         <section>
-          <SectionTitle
-            title={showForYou ? "Your active Loops" : "Explore Loops"}
-          />
+          <SectionTitle title={showForYou ? "Active Loops" : "Explore Loops"} />
           <MagicBento className="p-loop-grid">
             {(showForYou ? activeLoops.slice(0, 3) : activeLoops).map(
               (loop) => (

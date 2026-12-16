@@ -1,8 +1,9 @@
 import { Suspense } from "react"
 import Link from "next/link"
 import Image from "next/image"
-import { FaBolt, FaCheck, FaInfoCircle, FaTimes } from "react-icons/fa"
+import { FaBolt, FaCheck, FaTimes } from "react-icons/fa"
 import { FaFire } from "react-icons/fa6"
+import { LuInfo } from "react-icons/lu"
 import type { IconType } from "react-icons"
 
 import { scoringConfig } from "@/lib/scoring/config"
@@ -599,7 +600,7 @@ function ProfileHeader({ data }: { data: ProfilePageData }) {
                       aria-label="Profile update schedule"
                       className="ml-1 inline-flex size-4 items-center justify-center rounded-full align-middle text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary"
                     >
-                      <FaInfoCircle className="size-3" aria-hidden="true" />
+                      <LuInfo className="size-3" aria-hidden="true" />
                     </button>
                   </TooltipTrigger>
                   <TooltipContent>

@@ -7,6 +7,13 @@ import {
 } from "./season-games"
 
 export const earlyBirdBonus = 5
+export const guaranteedPrizePool = 100
+
+export function seasonPrizePool(entries: number) {
+  // Each retained entry contributes 1 USDC.
+  return Math.max(guaranteedPrizePool, entries)
+}
+
 export const seasonMilestones = [
   { streak: 3, points: 2 },
   { streak: 7, points: 5 },

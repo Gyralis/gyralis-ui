@@ -126,7 +126,7 @@ This is a conditional upper bound, not a prediction of actual issuance. Differen
 
 ### User's 250-entrant planning scenario
 
-The user confirmed that 250 entrants is a planning estimate, not a registration cap. Registration remains uncapped, and the entry-funded prize pool can grow above its $250 guarantee under the existing rules.
+The planning estimate is 250 entrants. Registration remains uncapped, and the entry-funded prize pool can grow above its $100 guarantee under the existing rules.
 
 At 250 retained entries paying 1 USDC each, the existing prize-pool formula produces a $250 USD-value pool. Under the approved top-15% rule, the planned paid-position count is ceil(250 × 0.15) = 38. The payout curve and treatment of tied cutoff groups remain separate unresolved decisions.
 

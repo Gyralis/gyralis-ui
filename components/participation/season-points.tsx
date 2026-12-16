@@ -14,6 +14,7 @@ import { useAccount } from "wagmi"
 
 import {
   canEnter,
+  guaranteedPrizePool,
   lateEntryClose,
   seasonMonth,
   seasonPhases,
@@ -23,6 +24,14 @@ import {
 import { useSeason } from "./season-context"
 import { SeasonEntryButton } from "./season-panels"
 import { SeasonPointsValue } from "./season-points-value"
+
+const shortSeasonMonth = new Date(seasonStart)
+  .toLocaleDateString("en-US", {
+    month: "short",
+    year: "2-digit",
+    timeZone: "UTC",
+  })
+  .replace(" ", " ’")
 
 function SeasonGuide() {
   return (
@@ -34,7 +43,7 @@ function SeasonGuide() {
       <dl className="p-sp-guide">
         <div>
           <dt className="p-sp-source-label">
-            <LuCheckCircle2 aria-hidden="true" /> Regular Loop claims
+            <LuCheckCircle2 aria-hidden="true" /> Season Loops claims
           </dt>
           <dd>
             <SeasonPointsValue value={1} showPlus size="sm" />
@@ -42,7 +51,7 @@ function SeasonGuide() {
         </div>
         <div>
           <dt className="p-sp-source-label">
-            <LuFlame aria-hidden="true" /> Season streaks
+            <LuFlame aria-hidden="true" /> Season Loops streaks
           </dt>
           <dd>Bonus SP</dd>
         </div>
@@ -111,7 +120,9 @@ function UpcomingSeason({ compact }: { compact: boolean }) {
     >
       <header className="p-sp-header">
         <p className="p-eyebrow">Season 1</p>
-        <time dateTime={seasonStart.slice(0, 7)}>{seasonMonth}</time>
+        <time dateTime={seasonStart.slice(0, 7)}>
+          {compact ? `Upcoming ${shortSeasonMonth}` : seasonMonth}
+        </time>
       </header>
       {state.phase === "announced" ? (
         <SeasonGuide />
@@ -155,7 +166,7 @@ function PublicSeasonInformation() {
       <dl>
         <div>
           <dt>Guaranteed prize pool</dt>
-          <dd>$250</dd>
+          <dd>${guaranteedPrizePool}</dd>
         </div>
         <div>
           <dt>Entries in preview</dt>

@@ -183,7 +183,13 @@ function GamesContent() {
           {selected && (
             <>
               <DialogHeader className="s-game-dialog-header">
-                <div className="s-game-dialog-art" aria-hidden="true">
+                {/* TODO(2027-01-01): Verify full-color banners when scoring opens
+                    during late registration. See docs/season-launch/games.md. */}
+                <div
+                  className="s-game-dialog-art"
+                  data-season-inactive={!canScore(state.phase) || undefined}
+                  aria-hidden="true"
+                >
                   <Image
                     src={selected.art}
                     fill

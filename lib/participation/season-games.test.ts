@@ -7,8 +7,21 @@ import {
   previewStandings,
   seasonPhases,
   seasonPreviewReducer,
+  seasonPrizePool,
   seasonWindow,
 } from "./season-preview"
+
+describe("Season prize pool", () => {
+  it.each([
+    [0, 100],
+    [99, 100],
+    [100, 100],
+    [101, 101],
+    [227, 227],
+  ])("sets the pool for %i entries to $%i", (entries, pool) => {
+    expect(seasonPrizePool(entries)).toBe(pool)
+  })
+})
 
 describe("Season preview stages", () => {
   it("keeps the announced Season free of personal activity and standings", () => {

@@ -1,10 +1,10 @@
 "use client"
 
-import type { CSSProperties } from "react"
+import { useState, type CSSProperties } from "react"
 import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
-import { LuCheckCircle2, LuRefreshCw } from "react-icons/lu"
+import { LuCheckCircle2, LuInfo, LuRefreshCw } from "react-icons/lu"
 import { isAddress } from "viem"
 import { useAccount } from "wagmi"
 
@@ -15,8 +15,44 @@ import {
   TOKEN_AMOUNT_FORMATS,
 } from "@/lib/utils/token-amount"
 import { InfoNotice } from "@/components/ui/info-notice"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 import { useCardMotion } from "./card-motion-preview"
+
+function ActivityWarning({ message }: { message: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <TooltipProvider delayDuration={150}>
+      <Tooltip open={open} onOpenChange={setOpen}>
+        <TooltipTrigger
+          type="button"
+          className="p-activity-info"
+          aria-label="Activity history may be incomplete"
+          onClick={(event) => {
+            // Keep the explanation open on tap as well as hover and focus.
+            event.preventDefault()
+            setOpen(true)
+          }}
+        >
+          <LuInfo aria-hidden="true" />
+        </TooltipTrigger>
+        <TooltipContent
+          side="top"
+          sideOffset={6}
+          collisionPadding={12}
+          className="max-w-64 text-left"
+        >
+          {message}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  )
+}
 
 export function LatestActivity() {
   const { address } = useAccount()
@@ -34,6 +70,13 @@ export function LatestActivity() {
   const items = visibleActivityItems(activity.data?.items ?? [])
   // Personal activity belongs to a connected wallet or an explicitly viewed profile.
   if (!wallet) return null
+  const unavailable = activity.data?.unavailableChains.join(" and ")
+  const warning = activity.isError
+    ? "Couldn’t refresh activity. Showing the last update."
+    : unavailable
+    ? `Activity on ${unavailable} may be incomplete. Confirmed registrations and claims can still appear.`
+    : null
+
   return (
     <section
       className="p-rail-activity p-latest-activity"
@@ -44,19 +87,20 @@ export function LatestActivity() {
       }
     >
       <div className="p-section-title">
-        <h2 id="latest-activity-title">Latest Activity</h2>
-        {wallet && (
-          <button
-            type="button"
-            className="p-icon-button"
-            aria-label="Refresh latest activity"
-            title="Refresh activity"
-            disabled={activity.isFetching}
-            onClick={() => void activity.refetch()}
-          >
-            <LuRefreshCw aria-hidden="true" />
-          </button>
-        )}
+        <div className="flex items-center">
+          <h2 id="latest-activity-title">Latest Activity</h2>
+          {activity.data && warning && <ActivityWarning message={warning} />}
+        </div>
+        <button
+          type="button"
+          className="p-icon-button"
+          aria-label="Refresh latest activity"
+          title="Refresh activity"
+          disabled={activity.isFetching}
+          onClick={() => void activity.refetch()}
+        >
+          <LuRefreshCw aria-hidden="true" />
+        </button>
       </div>
       <>
         {activity.isPending && (
@@ -64,24 +108,17 @@ export function LatestActivity() {
             Loading your activity…
           </p>
         )}
-        {activity.isError && (
+        {activity.isError && !activity.data && (
           <p className="p-activity-warning" role="status">
-            Couldn’t refresh activity.{" "}
-            {activity.data ? "Showing the last update." : "Try refreshing."}
+            Couldn’t load activity. Try refreshing.
           </p>
         )}
         {activity.data && (
           <>
-            {activity.data.unavailableChains.length > 0 && (
-              <p className="p-activity-warning" role="status">
-                {activity.data.unavailableChains.join(" and ")} activity is
-                temporarily unavailable.
-              </p>
-            )}
             {items.length === 0 ? (
               <InfoNotice>
-                {activity.data.unavailableChains.length
-                  ? "No recent activity found on the available chain."
+                {warning
+                  ? "No recent activity to show. Some history may be missing."
                   : "No recent activity. Your registrations and claims will appear here."}
               </InfoNotice>
             ) : (

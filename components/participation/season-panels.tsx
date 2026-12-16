@@ -18,9 +18,11 @@ import { seasonGames } from "@/lib/participation/season-games"
 import {
   canEnter,
   earlyBirdBonus,
+  guaranteedPrizePool,
   seasonMilestones,
   seasonMonth,
   seasonPhases,
+  seasonPrizePool,
   seasonStart,
   type SeasonPhase,
 } from "@/lib/participation/season-preview"
@@ -229,7 +231,9 @@ export function SeasonEntryButton() {
                 <li>Season: January 1–31, 2027 · UTC</li>
                 <li>Full entry-fee refund before January 1, 00:00 UTC</li>
                 <li>No withdrawal or refund after the Season begins</li>
-                <li>$250 guaranteed · top 15% paid, rounded up</li>
+                <li>
+                  ${guaranteedPrizePool} guaranteed · top 15% paid, rounded up
+                </li>
                 <li>Final payout table published after January 4, 00:00 UTC</li>
               </ul>
               <p className="p-caption">
@@ -353,11 +357,11 @@ export function SeasonHeader({
         <div className="s-hero-metrics">
           <div
             className="s-hero-metric"
-            aria-label="$250 guaranteed prize pool"
+            aria-label={`$${guaranteedPrizePool} guaranteed prize pool`}
           >
             <LuDollarSign className="s-hero-metric-icon" aria-hidden="true" />
             <span>
-              <strong>$250</strong>
+              <strong>${guaranteedPrizePool}</strong>
               <small>GTD Prize Pool</small>
             </span>
           </div>
@@ -422,6 +426,7 @@ function SeasonRuleSection({
 
 export function SeasonRules() {
   const { state, entries, pending, transact, rank } = useSeason()
+  const pool = seasonPrizePool(entries)
   const [open, setOpen] = useState(false)
   const inPaidPosition =
     state.registered && (rank ?? Infinity) <= Math.ceil(entries * 0.15)
@@ -475,9 +480,11 @@ export function SeasonRules() {
       </SeasonRuleSection>
       <SeasonRuleSection value="prizes" title="Prize Pool">
         <h2>
-          ${Math.max(250, entries)}{" "}
+          ${pool}{" "}
           <small>
-            {entries > 250 ? "USD · $250 guaranteed" : "USD guaranteed"}
+            {pool > guaranteedPrizePool
+              ? `USD · $${guaranteedPrizePool} guaranteed`
+              : "USD guaranteed"}
           </small>
         </h2>
         {state.phase !== "announced" && (

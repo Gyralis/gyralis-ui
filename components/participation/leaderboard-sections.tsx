@@ -5,6 +5,11 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { LuArrowRight, LuInfo, LuTrophy } from "react-icons/lu"
 
+import {
+  guaranteedPrizePool,
+  seasonPrizePool,
+} from "@/lib/participation/season-preview"
+
 import { FilterTabs, PageIntro } from "./participation-ui"
 import { useSeason } from "./season-context"
 import { SeasonScore } from "./season-panels"
@@ -97,7 +102,9 @@ function SeasonStandings() {
             ? "provisional paid places"
             : "paid places"}
         </span>
-        <span>${Math.max(250, entries)} pool · $250 guaranteed</span>
+        <span>
+          ${seasonPrizePool(entries)} pool · ${guaranteedPrizePool} guaranteed
+        </span>
         <Link className="p-text-link" href="/games?view=prizes">
           Prizes & Rules <LuArrowRight />
         </Link>

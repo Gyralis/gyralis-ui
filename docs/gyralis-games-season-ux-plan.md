@@ -144,10 +144,10 @@ Show Scheduled, Active, and Ended states. Active cards explain the eligible Loop
 
 ### Prize pool and paid positions
 
-- Guaranteed prize pool: **$250**.
+- Guaranteed prize pool: **$100**.
 - Planning estimate: **250 entrants**, with registration remaining uncapped.
-- Pool value equals the larger of **$250 or total retained entry fees**.
-- Examples: 180 entries produces a $250 pool; 320 entries produces a $320 pool.
+- Pool value equals the larger of **$100 or total retained entry fees**.
+- With 80 entries, the pool is $100. With 180 entries, the pool is $180.
 - Paid positions equal **15% of final entries, rounded up**.
 - Example: 227 entries produces 35 paid positions.
 - The entire pool is distributed across those positions using the approved payout structure.

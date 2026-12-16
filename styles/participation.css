@@ -1420,6 +1420,25 @@
   width: 30px;
   height: 30px;
 }
+.p-activity-info {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--p-text-muted);
+  cursor: help;
+}
+.p-activity-info svg {
+  width: 15px;
+  height: 15px;
+}
+.p-activity-info:is(:hover, :focus-visible, [data-state$="-open"]) {
+  background: #ffffff08;
+}
+.p-activity-info:focus-visible {
+  outline: 2px solid currentColor;
+}
 .p-latest-activity button:disabled {
   opacity: 0.5;
   cursor: wait;
@@ -3145,6 +3164,9 @@
   font-size: 12px;
   color: var(--p-text-muted);
 }
+.p-sp-upcoming.is-compact .p-eyebrow {
+  color: var(--p-text-muted);
+}
 .p-sp-upcoming .p-sp-welcome {
   gap: 5px;
   padding-bottom: 16px;
@@ -4630,6 +4652,9 @@
   object-fit: cover;
   object-position: center 46%;
   opacity: 0.85;
+}
+.s-game-dialog-art[data-season-inactive] img {
+  filter: saturate(0.55) brightness(0.82);
 }
 .p-requirements-dialog {
   --guide-padding: clamp(18px, 5vw, 26px);

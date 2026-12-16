@@ -1,6 +1,7 @@
 import Image from "next/image"
 import type { IconType } from "react-icons"
-import { FaChartLine, FaCoins, FaInfoCircle, FaUsers } from "react-icons/fa"
+import { FaChartLine, FaCoins, FaUsers } from "react-icons/fa"
+import { LuInfo } from "react-icons/lu"
 
 import { getDashboardPageData, type DashboardPageData } from "@/lib/dashboard"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -628,7 +629,7 @@ export default async function DashboardPage() {
             </div>
 
             <div className="flex gap-3 rounded-2xl border border-border/70 bg-muted/20 p-4 text-sm leading-6 text-muted-foreground">
-              <FaInfoCircle className="mt-1 size-4 shrink-0 text-primary" />
+              <LuInfo className="mt-1 size-4 shrink-0 text-primary" />
               <p>
                 Charts use the day each period ended, show the latest seven
                 completed dates from live indexed data, and compare the Gnosis
