@@ -324,6 +324,21 @@
   color: var(--p-text-primary);
   font-weight: 600;
 }
+.p-tab-count {
+  display: inline-grid;
+  place-items: center;
+  margin-left: 6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ffffff0e;
+  color: var(--p-text-muted);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+}
 .p-tabs button.is-active::after {
   content: "";
   display: block;
@@ -991,6 +1006,14 @@
   font-size: 12px;
   font-weight: 500;
 }
+.p-upcoming-loop-details {
+  margin-top: 12px;
+  text-align: left;
+}
+.p-upcoming-loop-details dd {
+  font-size: 15px;
+  color: #b6e7ca;
+}
 .p-loop-claim-action,
 .p-loop-claim-action .p-button {
   width: 100%;
@@ -1392,26 +1415,6 @@
 }
 .p-rail-activity {
   padding: 4px 0;
-}
-.p-daily-return {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 20px 0;
-  border-top: 1px solid #ffffff0d;
-  border-bottom: 1px solid #ffffff0d;
-}
-.p-daily-return > svg {
-  flex: none;
-  width: 32px;
-  height: 32px;
-  color: #1ce783;
-}
-.p-daily-return > p {
-  color: var(--p-text-muted);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.7;
 }
 .p-latest-activity .p-section-title {
   margin-bottom: 8px;

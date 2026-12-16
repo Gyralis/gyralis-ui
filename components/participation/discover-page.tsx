@@ -8,9 +8,11 @@ import { LuArrowRight, LuChevronLeft, LuChevronRight } from "react-icons/lu"
 
 import { gameView, seasonGames } from "@/lib/participation/season-games"
 import { canScore } from "@/lib/participation/season-preview"
+import { formatShortMonth } from "@/lib/utils/time"
 import MagicBento from "@/components/ui/magic-bento"
 
 import { useCardMotion } from "./card-motion-preview"
+import { LoopCardLayout } from "./loop-card-layout"
 import { LoopOpportunityCard } from "./loop-directory"
 import { LoopPractice } from "./loop-practice"
 import { useParticipationSearch } from "./participation-shell"
@@ -24,6 +26,45 @@ import { useSeason } from "./season-context"
 import { SeasonGameDescription, SeasonGameTitle } from "./season-game-labels"
 import { SeasonPointsValue } from "./season-points-value"
 import { SeasonPreview } from "./season-preview"
+
+// Announcements have no live contract, eligibility check or claim action.
+const upcomingLoops = [
+  {
+    title: "All Gardens Communities",
+    artwork: "/discover/gardens.png",
+    logo: "/gardens-logo.png",
+    rewards: "TBA",
+    releaseMonth: "2027-01",
+  },
+]
+
+function UpcomingLoopCard({ loop }: { loop: (typeof upcomingLoops)[number] }) {
+  return (
+    <LoopCardLayout
+      title={loop.title}
+      artwork={loop.artwork}
+      logo={loop.logo}
+      compact={{
+        reward: (
+          <dl className="p-loop-claim-metrics p-upcoming-loop-details">
+            <div>
+              <dt>Rewards</dt>
+              <dd>{loop.rewards}</dd>
+            </div>
+            <div>
+              <dt>Release date</dt>
+              <dd>
+                <time dateTime={loop.releaseMonth}>
+                  {formatShortMonth(loop.releaseMonth)}
+                </time>
+              </dd>
+            </div>
+          </dl>
+        ),
+      }}
+    />
+  )
+}
 
 const ecosystems = [
   {
@@ -177,6 +218,11 @@ function DiscoverContent() {
   const activeLoops = [...loops].sort(
     (a, b) => [3, 4, 6, 9].indexOf(a.id) - [3, 4, 6, 9].indexOf(b.id)
   )
+  const upcoming = upcomingLoops.filter((loop) =>
+    matches(
+      `Upcoming Loops ${loop.title} ${formatShortMonth(loop.releaseMonth)}`
+    )
+  )
   const games = seasonGames.filter((game) =>
     matches(`${game.title} ${game.type} ${game.description}`)
   )
@@ -184,18 +230,28 @@ function DiscoverContent() {
   const showForYou = tab === "For You" && !search && !ecosystem
   const showPractice = tab === "How Loops Work" && !search
   const showLoops = tab === "For You" || (tab === "How Loops Work" && !!search)
+  const showUpcoming =
+    tab === "Upcoming Loops" || (tab === "For You" && !!search)
   const showGames = ["For You", "Season Games"].includes(tab)
   const showEcosystems = ["For You", "Ecosystems"].includes(tab) && !ecosystem
   const noResults =
     !showPractice &&
     !(showLoops && activeLoops.length) &&
+    !(showUpcoming && upcoming.length) &&
     !(showGames && games.length) &&
     !(showEcosystems && eco.length)
   return (
     <>
       <SeasonPreview pageHeader />
       <FilterTabs
-        items={["For You", "How Loops Work", "Season Games", "Ecosystems"]}
+        items={[
+          "For You",
+          "How Loops Work",
+          "Upcoming Loops",
+          "Season Games",
+          "Ecosystems",
+        ]}
+        counts={{ "Upcoming Loops": upcomingLoops.length }}
         value={tab}
         onChange={(value) => {
           setTab(value)
@@ -238,6 +294,16 @@ function DiscoverContent() {
                 />
               )
             )}
+          </MagicBento>
+        </section>
+      )}
+      {showUpcoming && upcoming.length > 0 && (
+        <section>
+          <SectionTitle title="Upcoming Loops" />
+          <MagicBento className="p-loop-grid">
+            {upcoming.map((loop) => (
+              <UpcomingLoopCard key={loop.title} loop={loop} />
+            ))}
           </MagicBento>
         </section>
       )}
@@ -311,15 +377,22 @@ function DiscoverContent() {
           </MagicBento>
         </section>
       )}
-      {noResults && (
+      {noResults && tab === "Upcoming Loops" ? (
         <EmptyState
-          title="Nothing in this orbit yet"
-          description="Try a different category or search for a Loop, Season Game, or ecosystem."
-          onReset={() => {
-            setTab("For You")
-            setEcosystem(null)
-          }}
+          title="No matching upcoming Loops"
+          description="Try another Loop name or clear your search."
         />
+      ) : (
+        noResults && (
+          <EmptyState
+            title="Nothing in this orbit yet"
+            description="Try a different category or search for a Loop, Season Game, or ecosystem."
+            onReset={() => {
+              setTab("For You")
+              setEcosystem(null)
+            }}
+          />
+        )
       )}
     </>
   )

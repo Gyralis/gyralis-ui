@@ -2,7 +2,9 @@
 
 import { useEffect, useRef } from "react"
 import { motion, useIsPresent } from "framer-motion"
-import { LuFlame, LuPanelRightClose, LuPanelRightOpen } from "react-icons/lu"
+import { LuPanelRightClose, LuPanelRightOpen } from "react-icons/lu"
+
+import { LoopsMarkee } from "@/components/loops/loops-markee"
 
 import { useCardMotion } from "./card-motion-preview"
 import { LatestActivity } from "./latest-activity"
@@ -51,7 +53,7 @@ export function RightSide({ stacked = false }: { stacked?: boolean }) {
       id="participation-right-side"
       className="p-rail p-right-side"
       aria-hidden={!isPresent}
-      aria-label="Season 1 and latest activity"
+      aria-label="Season 1, Markee and latest activity"
       initial={
         motionEnabled
           ? {
@@ -84,13 +86,10 @@ export function RightSide({ stacked = false }: { stacked?: boolean }) {
     >
       <SeasonPoints compact />
       <section
-        className="p-daily-return"
-        aria-label="Daily participation reminder"
+        className="mb-1 mt-1.5 flex items-center justify-center pb-3"
+        aria-label="Markee Protocol preview"
       >
-        <LuFlame aria-hidden="true" />
-        <p>
-          Show up every day. Build your streak &amp; make every claim count.
-        </p>
+        <LoopsMarkee />
       </section>
       <LatestActivity />
     </motion.aside>

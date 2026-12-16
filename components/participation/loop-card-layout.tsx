@@ -25,8 +25,8 @@ export function LoopCardLayout({
   title: string
   artwork: string
   logo: string
-  help: ReactNode
-  compact?: { href: string; reward: ReactNode }
+  help?: ReactNode
+  compact?: { href?: string; reward: ReactNode }
   renderHint?: RenderHint
   children?: ReactNode
 }) {
@@ -59,7 +59,7 @@ export function LoopCardLayout({
       } p-surface`}
       data-magic-bento-card=""
     >
-      {compact ? (
+      {compact?.href ? (
         <Link
           href={compact.href}
           className="p-mini-loop-link"

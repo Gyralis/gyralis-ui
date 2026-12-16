@@ -20,18 +20,13 @@ import {
   seasonPhases,
   seasonStart,
 } from "@/lib/participation/season-preview"
+import { formatShortMonth } from "@/lib/utils/time"
 
 import { useSeason } from "./season-context"
 import { SeasonEntryButton } from "./season-panels"
 import { SeasonPointsValue } from "./season-points-value"
 
-const shortSeasonMonth = new Date(seasonStart)
-  .toLocaleDateString("en-US", {
-    month: "short",
-    year: "2-digit",
-    timeZone: "UTC",
-  })
-  .replace(" ", " ’")
+const shortSeasonMonth = formatShortMonth(seasonStart)
 
 function SeasonGuide() {
   return (
