@@ -43,7 +43,7 @@ type DashboardChartsProps = {
 type ChartDataRow = {
   label: string
   fullLabel: string
-  [key: string]: number | string
+  [key: string]: number | string | null
 }
 
 type TooltipEntry = {
@@ -81,7 +81,7 @@ function formatNumber(value: number) {
 }
 
 function formatPercent(value: number) {
-  return `${(Math.ceil(value * 10) / 10).toFixed(1)}%`
+  return `${value.toFixed(1)}%`
 }
 
 function formatToken(value: number, tokenSymbol?: string | null) {
@@ -101,40 +101,27 @@ function buildMetricRows(
     label: row.periodEndedShortLabel ?? `Period ${row.period}`,
     fullLabel: row.periodEndedLongLabel ?? `Period ${row.period}`,
     ...Object.fromEntries(
-      loops.map((loop) => [loop.loopKey, Number(row.values[loop.loopKey] ?? 0)])
+      loops.map((loop) => [loop.loopKey, row.values[loop.loopKey] ?? null])
     ),
   }))
 }
 
 function buildDistributionRows(
-  rows: DashboardDistributionByPeriodRow[],
-  loops: DashboardChartLoop[]
+  rows: DashboardDistributionByPeriodRow[]
 ): ChartDataRow[] {
   const grouped = new Map<number, ChartDataRow>()
-
   for (const row of rows) {
-    const existing = grouped.get(row.period) ?? {
+    const existing: ChartDataRow = grouped.get(row.period) ?? {
       label: row.periodEndedShortLabel ?? `Period ${row.period}`,
       fullLabel: row.periodEndedLongLabel ?? `Period ${row.period}`,
     }
-
-    existing[`${row.loopKey}Claimed`] = Number.parseFloat(row.claimedAmount ?? "0")
-    existing[`${row.loopKey}Unclaimed`] = Number.parseFloat(
-      row.unclaimedAmount ?? "0"
-    )
-
+    existing[`${row.loopKey}Claimed`] =
+      row.claimedAmount == null ? null : Number(row.claimedAmount)
+    existing[`${row.loopKey}Unclaimed`] =
+      row.unclaimedAmount == null ? null : Number(row.unclaimedAmount)
     grouped.set(row.period, existing)
   }
-
-  return Array.from(grouped.values()).map((row) => ({
-    ...row,
-    ...Object.fromEntries(
-      loops.flatMap((loop) => [
-        [`${loop.loopKey}Claimed`, Number(row[`${loop.loopKey}Claimed`] ?? 0)],
-        [`${loop.loopKey}Unclaimed`, Number(row[`${loop.loopKey}Unclaimed`] ?? 0)],
-      ])
-    ),
-  }))
+  return Array.from(grouped.values())
 }
 
 function ChartCard({
@@ -182,7 +169,8 @@ function CustomTooltip({
       <p className="mb-2 font-medium text-popover-foreground">{fullLabel}</p>
       <div className="space-y-1.5">
         {payload.map((entry) => {
-          const rawValue = Number(entry.value ?? 0)
+          if (entry.value == null) return null
+          const rawValue = Number(entry.value)
 
           return (
             <div
@@ -222,7 +210,7 @@ export function DashboardCharts({
   const claimsData = buildMetricRows(claimsByPeriod, loops)
   const claimRateData = buildMetricRows(claimRateByPeriod, loops)
   const cumulativeData = buildMetricRows(cumulativeUniqueUsersByPeriod, loops)
-  const distributionData = buildDistributionRows(distributionByPeriod, loops)
+  const distributionData = buildDistributionRows(distributionByPeriod)
 
   return (
     <div className="space-y-5">
@@ -309,8 +297,8 @@ export function DashboardCharts({
 
       <div className="grid gap-5 xl:grid-cols-2">
         <ChartCard
-          title="Claimed vs Unclaimed Amount"
-          description="Each ended date shows one stack per loop, split into claimed and unclaimed HNY so token flow is legible at a glance."
+          title="Claimed and estimated unclaimed HNY"
+          description="Unclaimed HNY is estimated from the payout per claim and the number of registered wallets."
         >
           <div className="h-[340px]">
             <ResponsiveContainer width="100%" height={340}>

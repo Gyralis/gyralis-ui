@@ -1,5 +1,7 @@
 import type { LoopContractType } from "@/lib/contracts/loop-contracts"
 
+import type { CommunityCoverage } from "./community"
+
 export type DashboardLoopKey =
   | "1hive"
   | "blockscout"
@@ -59,9 +61,11 @@ export interface DashboardLoopSummary {
 }
 
 export interface DashboardOverviewCards {
+  claimedHny: number | null
   globalUniqueRegisteredUsers: number
   globalUniqueClaimUsers: number
-  globalRegisteredButNeverClaimedUsers: number
+  globalRegisteredButNeverClaimedUsers: number | null
+  walletConversionPercent: number | null
   totalRegistrations: number
   totalClaims: number
   claimParticipationRatePercent: number | null
@@ -174,6 +178,7 @@ export interface DashboardTables {
 }
 
 export interface DashboardPageData {
+  coverage: CommunityCoverage
   generatedAt: string | null
   indexedBlocks: Array<{
     chainId: number

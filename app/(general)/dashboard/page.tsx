@@ -4,7 +4,9 @@ import { FaChartLine, FaCoins, FaUsers } from "react-icons/fa"
 import { LuInfo } from "react-icons/lu"
 
 import { getDashboardPageData, type DashboardPageData } from "@/lib/dashboard"
+import { coverageNote } from "@/lib/dashboard/community"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { InfoNotice } from "@/components/ui/info-notice"
 import { DashboardCharts } from "@/components/dashboard/dashboard-charts"
 import { DashboardSectionNav } from "@/components/dashboard/dashboard-section-nav"
 import { DashboardStatCard } from "@/components/dashboard/dashboard-stat-card"
@@ -39,7 +41,8 @@ type LoopRateStatCardProps = {
   value: number | null
 }
 
-export const revalidate = 300
+// Only the shared network snapshots are cached, never a second copy of the page.
+export const dynamic = "force-dynamic"
 
 const sectionItems = [
   { id: "overview", label: "Overview" },
@@ -76,7 +79,7 @@ function formatNumber(value: number) {
 
 function formatPercent(value: number | null) {
   if (value == null) return "N/A"
-  return `${(Math.ceil(value * 10) / 10).toFixed(1)}%`
+  return `${value.toFixed(1)}%`
 }
 
 function formatTokenAmount(
@@ -98,41 +101,52 @@ function formatTokenAmount(
   return symbol ? `${formattedValue} ${symbol}` : formattedValue
 }
 
-function formatTokenAmountParts(
-  value: string | null,
-  symbol?: string | null,
-  maxDecimals = 4
-) {
-  if (!value) {
-    return { value: "N/A", symbol: null }
-  }
-
-  const [integerPart, decimalPart = ""] = value.split(".")
-  const formattedInteger = new Intl.NumberFormat("en-US").format(
-    Number.parseInt(integerPart, 10)
+function TokenOverview({ data }: { data: DashboardPageData }) {
+  const single =
+    data.tokenSummaries.length === 1 ? data.tokenSummaries[0] : null
+  return (
+    <Card className="tamagotchi-card h-full p-0">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_18%,rgba(140,75,255,0.12),transparent_42%)]" />
+      <FaCoins
+        aria-hidden
+        className="pointer-events-none absolute right-6 top-6 size-20 text-secondary opacity-10"
+      />
+      <CardContent className="relative flex h-full flex-col gap-4 p-0">
+        <p className="text-2xl font-semibold tracking-tight text-card-foreground">
+          Token distribution
+        </p>
+        <dl className="grid flex-1 gap-2">
+          {data.tokenSummaries.map((token) => (
+            <div
+              key={token.tokenAddress ?? token.tokenSymbol}
+              className="flex flex-wrap items-center justify-between gap-x-4 rounded-xl border border-border/60 bg-muted/20 p-3"
+            >
+              <dt className="text-sm font-semibold">{token.tokenSymbol}</dt>
+              <dd className="ml-auto text-right tabular-nums">
+                <p className="font-semibold text-secondary">
+                  {token.tokenSymbol === "HNY" &&
+                  data.overview.claimedHny != null
+                    ? formatNumber(data.overview.claimedHny)
+                    : formatTokenAmount(token.totalClaimedAmount, null, 3)}{" "}
+                  claimed
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {formatTokenAmount(token.totalDistributedAmount, null, 3)}{" "}
+                  distributed (est.)
+                </p>
+              </dd>
+            </div>
+          ))}
+        </dl>
+        {single?.claimedAmountRatePercent != null && (
+          <p className="text-sm text-muted-foreground">
+            {formatPercent(single.claimedAmountRatePercent)} of estimated
+            distribution claimed
+          </p>
+        )}
+      </CardContent>
+    </Card>
   )
-  const trimmedDecimal = decimalPart.slice(0, maxDecimals).replace(/0+$/, "")
-
-  return {
-    value: trimmedDecimal
-      ? `${formattedInteger}.${trimmedDecimal}`
-      : formattedInteger,
-    symbol: symbol ?? null,
-  }
-}
-
-function formatTokenSummaryAmounts(
-  summaries: Array<{
-    tokenSymbol: string | null
-    totalDistributedAmount: string | null
-    totalClaimedAmount: string | null
-    totalUnclaimedAmount: string | null
-  }>,
-  key: "totalDistributedAmount" | "totalClaimedAmount" | "totalUnclaimedAmount"
-) {
-  return summaries
-    .map((summary) => formatTokenAmount(summary[key], summary.tokenSymbol, 2))
-    .join(" · ")
 }
 
 function OverviewStatGroup({
@@ -204,7 +218,7 @@ function OverviewStatGroup({
               </p>
             </div>
           ))}
-          {rate ? (
+          {rate?.value != null ? (
             <div className="space-y-3 pt-1">
               <div className="flex items-end justify-between gap-4">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
@@ -339,16 +353,7 @@ export default async function DashboardPage() {
       </main>
     )
   }
-  const activeTokenSummaries = data.tokenSummaries.filter(
-    (summary) => Number(summary.totalDistributedAmount ?? 0) > 0
-  )
-  const displayedTokenSummaries = activeTokenSummaries.length
-    ? activeTokenSummaries
-    : data.tokenSummaries
-  const tokenSummary =
-    displayedTokenSummaries.length === 1
-      ? displayedTokenSummaries[0]
-      : undefined
+  const note = coverageNote(data.coverage)
   const chartTokenSummary = data.tokenSummaries.find(
     (summary) => summary.tokenSymbol === "HNY"
   )
@@ -360,16 +365,6 @@ export default async function DashboardPage() {
         )}`
     )
     .join(" · ")
-  const totalDistributedOverview = tokenSummary
-    ? formatTokenAmountParts(
-        tokenSummary.totalDistributedAmount,
-        tokenSummary.tokenSymbol,
-        2
-      )
-    : {
-        value: "Mixed",
-        symbol: `${data.tokenSummaries.length} tokens`,
-      }
   return (
     <div className="relative min-h-screen overflow-hidden bg-background text-foreground">
       <div className="pointer-events-none absolute inset-0">
@@ -386,7 +381,7 @@ export default async function DashboardPage() {
               title: "Gyralis",
               version: "v2.1.0",
             }}
-            footerNote="Live indexed data, refreshed every five minutes."
+            footerNote="Indexed data checked every five minutes."
             footerTimestamp={indexedBlockLabel}
           />
         </div>
@@ -412,8 +407,8 @@ export default async function DashboardPage() {
               </h1>
               <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <p className="max-w-3xl text-base leading-7 text-slate-300 sm:text-xl sm:leading-8">
-                  Live loops analytics for tracking participation, claims, and
-                  token distribution across the Gyralis ecosystem.
+                  Loop analytics for tracking participation, claims, and token
+                  distribution across the Gyralis ecosystem.
                 </p>
                 <div className="inline-flex w-fit shrink-0 rounded-full bg-black/45 px-4 py-2 text-sm font-medium text-slate-200 ring-1 ring-white/10 backdrop-blur">
                   Indexed through {indexedBlockLabel}
@@ -423,6 +418,7 @@ export default async function DashboardPage() {
           </div>
         </header>
 
+        {note && <InfoNotice>{note}</InfoNotice>}
         <div className="space-y-12">
           <section id="overview" className="scroll-mt-24 space-y-5">
             <div className="space-y-2">
@@ -431,72 +427,35 @@ export default async function DashboardPage() {
 
             <div className="grid gap-4 lg:grid-cols-3">
               <OverviewStatGroup
-                title="Unique Registered Users"
+                title="Registered wallets"
                 tone="primary"
                 icon={FaUsers}
                 mainValue={formatNumber(
                   data.overview.globalUniqueRegisteredUsers
                 )}
                 rate={{
-                  label: "Registered Users Claimed",
-                  value: data.overview.claimParticipationRatePercent,
+                  label: "Registered wallets that claimed",
+                  value: data.overview.walletConversionPercent,
                 }}
                 substats={[
                   {
-                    label: "Unique Claim Users",
+                    label: "Unique claiming wallets",
                     value: formatNumber(data.overview.globalUniqueClaimUsers),
                     tone: "positive",
                   },
                   {
-                    label: "Registered But Never Claimed",
-                    value: formatNumber(
-                      data.overview.globalRegisteredButNeverClaimedUsers
-                    ),
+                    label: "Registered but never claimed",
+                    value:
+                      data.overview.globalRegisteredButNeverClaimedUsers == null
+                        ? "Unavailable"
+                        : formatNumber(
+                            data.overview.globalRegisteredButNeverClaimedUsers
+                          ),
                     tone: "muted",
                   },
                 ]}
               />
-              <OverviewStatGroup
-                title="Total Distributed"
-                tone="secondary"
-                icon={FaCoins}
-                mainValue={totalDistributedOverview.value}
-                mainSuffix={totalDistributedOverview.symbol}
-                rate={{
-                  label: "Distributed Tokens Claimed",
-                  value: data.overview.claimedAmountRatePercent,
-                }}
-                substats={[
-                  {
-                    label: "Total Claimed",
-                    value: tokenSummary
-                      ? formatTokenAmount(
-                          tokenSummary.totalClaimedAmount,
-                          tokenSummary.tokenSymbol,
-                          2
-                        )
-                      : formatTokenSummaryAmounts(
-                          displayedTokenSummaries,
-                          "totalClaimedAmount"
-                        ),
-                    tone: "positive",
-                  },
-                  {
-                    label: "Total Unclaimed",
-                    value: tokenSummary
-                      ? formatTokenAmount(
-                          tokenSummary.totalUnclaimedAmount,
-                          tokenSummary.tokenSymbol,
-                          2
-                        )
-                      : formatTokenSummaryAmounts(
-                          displayedTokenSummaries,
-                          "totalUnclaimedAmount"
-                        ),
-                    tone: "muted",
-                  },
-                ]}
-              />
+              <TokenOverview data={data} />
               <OverviewEngagementCard
                 totalRegistrations={formatNumber(
                   data.overview.totalRegistrations
@@ -576,10 +535,10 @@ export default async function DashboardPage() {
                               {loop.meta.tokenSymbol}
                             </span>
                           </div>
-                          <div className="mt-4 grid grid-cols-3 divide-x divide-border/60 rounded-2xl border border-border/60 bg-background/35">
+                          <div className="mt-4 grid divide-y divide-border/60 rounded-2xl border border-border/60 bg-background/35 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                             <div className="flex flex-col items-center justify-center px-3 py-4 text-center">
                               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                                Distributed
+                                Distributed (est.)
                               </p>
                               <p className="mt-1 text-lg font-semibold text-card-foreground">
                                 {formatTokenAmount(
@@ -603,7 +562,7 @@ export default async function DashboardPage() {
                             </div>
                             <div className="flex flex-col items-center justify-center px-3 py-4 text-center">
                               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                                Unclaimed
+                                Unclaimed (est.)
                               </p>
                               <p className="mt-1 text-lg font-semibold text-muted-foreground">
                                 {formatTokenAmount(
@@ -634,34 +593,40 @@ export default async function DashboardPage() {
                 Charts use the day each period ended, show the latest seven
                 completed dates from live indexed data, and compare the Gnosis
                 loops that share a period cadence and token. Loop cards and
-                headline claim counts include every configured chain.
+                headline claim counts include all available networks.
               </p>
             </div>
 
-            <DashboardCharts
-              loops={data.loopSummaries
-                .filter((loop) => loop.meta.chainName === "Gnosis")
-                .map((loop) => {
-                  const chartColors =
-                    loopChartColors[loop.loopKey] ?? fallbackLoopChartColors
+            {data.charts.periods.length ? (
+              <DashboardCharts
+                loops={data.loopSummaries
+                  .filter((loop) => loop.meta.chainName === "Gnosis")
+                  .map((loop) => {
+                    const chartColors =
+                      loopChartColors[loop.loopKey] ?? fallbackLoopChartColors
 
-                  return {
-                    loopKey: loop.loopKey,
-                    title: loop.meta.title,
-                    shortTitle: loop.meta.shortTitle,
-                    color: chartColors.color,
-                    softColor: chartColors.softColor,
-                  }
-                })}
-              tokenSymbol={chartTokenSummary?.tokenSymbol ?? null}
-              registrationsByPeriod={data.charts.registrationsByPeriod}
-              claimsByPeriod={data.charts.claimsByPeriod}
-              claimRateByPeriod={data.charts.claimRateByPeriod}
-              cumulativeUniqueUsersByPeriod={
-                data.charts.cumulativeUniqueUsersByPeriod
-              }
-              distributionByPeriod={data.charts.distributionByPeriod}
-            />
+                    return {
+                      loopKey: loop.loopKey,
+                      title: loop.meta.title,
+                      shortTitle: loop.meta.shortTitle,
+                      color: chartColors.color,
+                      softColor: chartColors.softColor,
+                    }
+                  })}
+                tokenSymbol={chartTokenSummary?.tokenSymbol ?? null}
+                registrationsByPeriod={data.charts.registrationsByPeriod}
+                claimsByPeriod={data.charts.claimsByPeriod}
+                claimRateByPeriod={data.charts.claimRateByPeriod}
+                cumulativeUniqueUsersByPeriod={
+                  data.charts.cumulativeUniqueUsersByPeriod
+                }
+                distributionByPeriod={data.charts.distributionByPeriod}
+              />
+            ) : (
+              <InfoNotice>
+                No completed Gnosis periods are available yet.
+              </InfoNotice>
+            )}
           </section>
 
           <section id="details" className="scroll-mt-24 space-y-5">
@@ -681,9 +646,9 @@ export default async function DashboardPage() {
                           "Registrations",
                           "Claims",
                           "Claim Rate",
-                          "Distributed",
+                          "Distributed (est.)",
                           "Claimed",
-                          "Unclaimed",
+                          "Unclaimed (est.)",
                           "New Users",
                         ].map((label) => (
                           <th

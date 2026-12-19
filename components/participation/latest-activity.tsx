@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type CSSProperties } from "react"
+import { useEffect, useState, type CSSProperties } from "react"
 import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
@@ -23,6 +23,24 @@ import {
 } from "@/components/ui/tooltip"
 
 import { useCardMotion } from "./card-motion-preview"
+
+const initialActivityCount = 5
+
+function relativeTime(date: Date, now: Date) {
+  const minutes = Math.floor((now.getTime() - date.getTime()) / 60000)
+  if (minutes < 1) return "Just now"
+  if (minutes < 60) return `${minutes} min ago`
+  const midnight = new Date(now)
+  midnight.setHours(0, 0, 0, 0)
+  if (date >= midnight) return `${Math.floor(minutes / 60)} hr ago`
+  midnight.setDate(midnight.getDate() - 1)
+  if (date >= midnight) return "Yesterday"
+  return date.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: date.getFullYear() === now.getFullYear() ? undefined : "numeric",
+  })
+}
 
 function ActivityWarning({ message }: { message: string }) {
   const [open, setOpen] = useState(false)
@@ -68,6 +86,16 @@ export function LatestActivity() {
   const activity = useQuery(latestActivityQueryOptions(wallet))
   const motion = useCardMotion()
   const items = visibleActivityItems(activity.data?.items ?? [])
+  const [expandedWallet, setExpandedWallet] = useState<string | null>(null)
+  const expanded = expandedWallet === wallet
+  const [now, setNow] = useState(() => new Date())
+  const hasItems = items.length > 0
+  useEffect(() => {
+    if (!hasItems) return
+    setNow(new Date())
+    const timer = window.setInterval(() => setNow(new Date()), 60000)
+    return () => window.clearInterval(timer)
+  }, [hasItems])
   // Personal activity belongs to a connected wallet or an explicitly viewed profile.
   if (!wallet) return null
   const unavailable = activity.data?.unavailableChains.join(" and ")
@@ -119,106 +147,120 @@ export function LatestActivity() {
               <InfoNotice>
                 {warning
                   ? "No recent activity to show. Some history may be missing."
-                  : "No recent activity. Your registrations and claims will appear here."}
+                  : "Your registrations and claims will appear here."}
               </InfoNotice>
             ) : (
               <>
-                <ul className="p-activity-list">
-                  {items.map((item, index) => (
-                    <li
-                      key={item.id}
-                      style={
-                        {
-                          "--activity-delay": `${Math.min(index, 6) * 45}ms`,
-                        } as CSSProperties
-                      }
-                      className={
-                        item.source === "receipt"
-                          ? "p-activity-new-claim"
-                          : undefined
-                      }
-                    >
-                      {item.source === "receipt" && (
-                        <span className="sr-only" role="status">
-                          {item.kind === "registration" ? (
-                            `Registration confirmed for ${item.loopName}.`
-                          ) : (
-                            <>
-                              Claim confirmed for {item.loopName}.{" "}
-                              {formatTokenAmount(
-                                item.amount,
-                                TOKEN_AMOUNT_FORMATS.claim
-                              )}{" "}
-                              {item.tokenSymbol} received.
-                            </>
-                          )}
-                        </span>
-                      )}
-                      <a
-                        className="p-latest-activity-row"
-                        href={item.transactionUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={
-                          item.kind === "registration"
-                            ? `${item.loopName}: registered. View transaction`
-                            : `${item.loopName}: claimed ${item.amount} ${item.tokenSymbol}. View transaction`
-                        }
-                      >
-                        <span
-                          className="p-activity-logo"
-                          data-activity-kind={item.kind}
+                <ul id="latest-activity-items" className="p-activity-list">
+                  {items
+                    .slice(0, expanded ? undefined : initialActivityCount)
+                    .map((item, index) => {
+                      const date = new Date(item.timestamp * 1000)
+                      const timestamp = date.toLocaleString()
+                      return (
+                        <li
+                          key={item.id}
+                          style={
+                            {
+                              "--activity-delay": `${
+                                Math.min(index, 6) * 45
+                              }ms`,
+                            } as CSSProperties
+                          }
+                          className={
+                            item.source === "receipt"
+                              ? "p-activity-new-claim"
+                              : undefined
+                          }
                         >
-                          <Image
-                            src={item.logoSrc}
-                            alt=""
-                            width={28}
-                            height={28}
-                          />
-                          <LuCheckCircle2 aria-hidden="true" />
-                        </span>
-                        <span className="p-activity-details">
-                          <strong title={item.loopName}>{item.loopName}</strong>
-                          <time
-                            dateTime={new Date(
-                              item.timestamp * 1000
-                            ).toISOString()}
+                          {item.source === "receipt" && (
+                            <span className="sr-only" role="status">
+                              {item.kind === "registration" ? (
+                                `Registration confirmed for ${item.loopName}.`
+                              ) : (
+                                <>
+                                  Claim confirmed for {item.loopName}.{" "}
+                                  {formatTokenAmount(
+                                    item.amount,
+                                    TOKEN_AMOUNT_FORMATS.claim
+                                  )}{" "}
+                                  {item.tokenSymbol} received.
+                                </>
+                              )}
+                            </span>
+                          )}
+                          <a
+                            className="p-latest-activity-row"
+                            href={item.transactionUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            aria-label={
+                              item.kind === "registration"
+                                ? `${item.loopName}: registered at ${timestamp}. View transaction`
+                                : `${item.loopName}: claimed ${item.amount} ${item.tokenSymbol} at ${timestamp}. View transaction`
+                            }
                           >
-                            {new Date(item.timestamp * 1000).toLocaleString(
-                              undefined,
-                              {
-                                month: "short",
-                                day: "numeric",
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              }
+                            <span
+                              className="p-activity-logo"
+                              data-activity-kind={item.kind}
+                            >
+                              <Image
+                                src={item.logoSrc}
+                                alt=""
+                                width={28}
+                                height={28}
+                              />
+                              <LuCheckCircle2 aria-hidden="true" />
+                            </span>
+                            <span className="p-activity-details">
+                              <strong title={item.loopName}>
+                                {item.loopName}
+                              </strong>
+                              <time
+                                dateTime={date.toISOString()}
+                                title={timestamp}
+                              >
+                                {relativeTime(date, now)}
+                              </time>
+                            </span>
+                            {item.kind === "registration" ? (
+                              <span className="p-activity-badge p-activity-registration">
+                                <span className="p-activity-badge-text">
+                                  Registered
+                                </span>
+                              </span>
+                            ) : (
+                              <span
+                                className="p-activity-badge p-activity-amount"
+                                title={`${item.amount} ${item.tokenSymbol}`}
+                              >
+                                <span className="p-activity-badge-text">
+                                  Claimed:{" "}
+                                  {formatTokenAmount(item.amount, {
+                                    ...TOKEN_AMOUNT_FORMATS.claim,
+                                  })}{" "}
+                                  {item.tokenSymbol}
+                                </span>
+                              </span>
                             )}
-                          </time>
-                        </span>
-                        {item.kind === "registration" ? (
-                          <span className="p-activity-badge p-activity-registration">
-                            <span className="p-activity-badge-text">
-                              Registered
-                            </span>
-                          </span>
-                        ) : (
-                          <span
-                            className="p-activity-badge p-activity-amount"
-                            title={`${item.amount} ${item.tokenSymbol}`}
-                          >
-                            <span className="p-activity-badge-text">
-                              Claimed:{" "}
-                              {formatTokenAmount(item.amount, {
-                                ...TOKEN_AMOUNT_FORMATS.claim,
-                              })}{" "}
-                              {item.tokenSymbol}
-                            </span>
-                          </span>
-                        )}
-                      </a>
-                    </li>
-                  ))}
+                          </a>
+                        </li>
+                      )
+                    })}
                 </ul>
+                {items.length > initialActivityCount && (
+                  <button
+                    type="button"
+                    className="p-text-link min-h-11"
+                    aria-controls="latest-activity-items"
+                    aria-expanded={expanded}
+                    onClick={() => setExpandedWallet(expanded ? null : wallet)}
+                  >
+                    {expanded
+                      ? "Show less"
+                      : `Show ${items.length - initialActivityCount} more`}
+                  </button>
+                )}
               </>
             )}
           </>

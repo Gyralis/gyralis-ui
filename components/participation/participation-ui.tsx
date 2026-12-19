@@ -103,7 +103,7 @@ export function ProgressBar({
       aria-label={label}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-valuenow={Math.round(progress)}
+      aria-valuenow={progress}
     >
       <span style={{ width: `${progress}%` }} />
     </div>

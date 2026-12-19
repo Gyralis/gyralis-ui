@@ -39,6 +39,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { InfoNotice } from "@/components/ui/info-notice"
 
 import { ProgressBar } from "./participation-ui"
 import { useSeason } from "./season-context"
@@ -232,7 +233,8 @@ export function SeasonEntryButton() {
                 <li>Full entry-fee refund before January 1, 00:00 UTC</li>
                 <li>No withdrawal or refund after the Season begins</li>
                 <li>
-                  ${guaranteedPrizePool} guaranteed · top 15% paid, rounded up
+                  Top participants will share the prize pool of at least $
+                  {guaranteedPrizePool}.
                 </li>
                 <li>Final payout table published after January 4, 00:00 UTC</li>
               </ul>
@@ -499,17 +501,12 @@ export function SeasonRules() {
             </span>
           </div>
         )}
-        <div className="s-callout">
-          <LuInfo aria-hidden="true" />
-          <p>
-            <strong>The top 15% of entrants share the prize pool.</strong> If
-            entry fees exceed the guarantee, the full amount goes into the pool.
-          </p>
-        </div>
-        <p className="p-caption">
-          Points determine rank. They do not convert directly into a fixed cash
-          value.
-        </p>
+        <InfoNotice className="w-full">
+          <strong className="block">
+            Top participants will share the prize pool.
+          </strong>
+          Your Season Points determine your rank, not a fixed cash value.
+        </InfoNotice>
       </SeasonRuleSection>
       <SeasonRuleSection value="points" title="How to Earn Season Points">
         <ol className="s-rule-list">

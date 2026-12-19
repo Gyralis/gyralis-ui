@@ -32,13 +32,12 @@ function SeasonGuide() {
   return (
     <>
       <div className="p-sp-welcome">
-        <h2>Get ready for the Season</h2>
-        <p>Discover how to earn Season Points.</p>
+        <h2>How to earn SP</h2>
       </div>
       <dl className="p-sp-guide">
         <div>
           <dt className="p-sp-source-label">
-            <LuCheckCircle2 aria-hidden="true" /> Season Loops claims
+            <LuCheckCircle2 aria-hidden="true" /> Loop claims
           </dt>
           <dd>
             <SeasonPointsValue value={1} showPlus size="sm" />
@@ -46,7 +45,7 @@ function SeasonGuide() {
         </div>
         <div>
           <dt className="p-sp-source-label">
-            <LuFlame aria-hidden="true" /> Season Loops streaks
+            <LuFlame aria-hidden="true" /> Season streaks
           </dt>
           <dd>Bonus SP</dd>
         </div>

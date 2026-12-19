@@ -32,6 +32,7 @@ describe("Latest Activity warnings", () => {
     vi.stubGlobal("React", React)
   })
   afterEach(() => {
+    vi.useRealTimers()
     vi.unstubAllGlobals()
     query.mockReset()
   })
@@ -50,6 +51,23 @@ describe("Latest Activity warnings", () => {
     expect(html.indexOf("p-activity-info")).toBeLessThan(
       html.indexOf("Refresh latest activity")
     )
+  })
+
+  it("shows five recent actions with relative and full timestamps", () => {
+    vi.useFakeTimers()
+    vi.setSystemTime((receipt.timestamp + 120) * 1000)
+    const items = Array.from({ length: 6 }, (_, i) => ({
+      ...receipt,
+      id: String(i),
+      loopName: `Loop ${i}`,
+    }))
+    query.mockReturnValue({ data: { items, unavailableChains: [] } })
+    const html = renderToStaticMarkup(<LatestActivity />)
+    expect(html.match(/<time /g)).toHaveLength(5)
+    expect(html).toContain("2 min ago")
+    expect(html).toContain(new Date(receipt.timestamp * 1000).toLocaleString())
+    expect(html).not.toContain("Loop 5")
+    expect(html).toContain("Show 1 more")
   })
 
   it("omits the icon when history is available", () => {

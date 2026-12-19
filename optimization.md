@@ -1,6 +1,6 @@
 # Gyralis optimization tracker
 
-Last updated: 2026-12-14
+Last updated: 2026-12-18
 
 One shared working file for agents and contributors. Organize reviews and follow-up work by page; keep shared-component findings with their owning page and cross-reference affected pages.
 
@@ -272,7 +272,17 @@ Additional probes reproduced GAMES-001, GAMES-002, GAMES-004, GAMES-005, and the
 
 ## Milestones — `/milestones`
 
-Status: not reviewed in this pass. Add page-specific findings here.
+Reviewed December 18, 2026 using source, local HTTP responses, query lifecycle tests and static rendering. Dashboard and Milestones use the same network snapshots. See DASH-003 for the remaining Base limitation.
+
+- [x] **MILES-001 — Clarify who counts toward Community.** Completed December 18, 2026.
+  - The [Community card](lib/participation/milestones.ts) now reads “1K registered wallets” and displays the exact count against 1,000. A claim is optional. The [shared calculation](lib/dashboard/community.ts) counts a wallet once across Loops and chains.
+  - Tests cover repeat registrations, registered-only wallets, the 999 to 1,000 transition and the accessible progress value.
+
+- [x] **MILES-002 — Avoid redundant requests and preserve the card layout while loading.** Implemented and verified in code December 18, 2026.
+  - The [shared query](lib/participation/milestones-query.ts) uses the time remaining in the server’s five-minute snapshot. Navigation can reuse an unfinished request. An expired response gets a 30-second delay while the server revalidates. Manual refresh remains available.
+  - The [page](components/participation/milestones-page.tsx) reserves the refresh area and the same three responsive card positions during initial loading. A failed refresh retains the prior totals, network coverage and retry control.
+  - [Query tests](lib/participation/milestones-query.test.ts) verified zero additional requests on a fresh return or focus, one at expiry, one per manual refresh, one shared request across a quick return and recovery after failure. [Rendering tests](components/participation/milestones-page.test.tsx) confirmed the three placeholders without fabricated progress.
+  - [ ] Future visual check on mobile. Compare the loading and loaded layouts at narrow widths with the coverage notice visible. Browser inspection remains pending under the code-only preference.
 
 ## Leaderboard — `/leaderboard`
 
@@ -284,7 +294,31 @@ Status: not reviewed in this pass. Add page-specific findings here.
 
 ## Dashboard — `/dashboard`
 
-Status: not reviewed in this pass. Preserve this as the existing analytics destination.
+Reviewed December 18, 2026. Dashboard remains the analytics destination.
+
+- [x] **DASH-001 — Separate wallet conversion from the overall claim rate.** Completed December 18, 2026.
+  - Both overview cards previously used the event ratio. The [wallet calculation](lib/dashboard/community.ts) now measures the intersection of registered and claiming wallets over the registered set. The [overview](app/(general)/dashboard/page.tsx) omits conversion when only aggregate counts are available. Overall Claim Rate continues to use claims divided by registrations.
+  - Tests cover repeated and unmatched wallets, empty registration sets and missing wallet history.
+
+- [x] **DASH-002 — Exclude open periods from completed-period charts.** Completed December 18, 2026.
+  - [Period selection](lib/dashboard/completed-periods.ts) compares closure times against the indexed snapshot and uses shared closed Gnosis periods. All-time totals still include current activity.
+  - Tests cover staggered closes, missing periods and unchanged activity across a period boundary. The local Dashboard response contained periods 220 through 226 while 227 was open.
+
+- [ ] **DASH-003 — Restore live Base indexing and verify deployment recovery.**
+  - The configured Base index reported a missing deployment on December 18. The [network reader](lib/dashboard/network-cache.ts) reuses successful Data Cache snapshots, including membership, across server instances. A cold cache with no Base index can use [archived public aggregates](lib/dashboard/base-archive.json) for the original roster, including 2,746 Base claims. These aggregates have no wallet list. The global count of 241 registered wallets is dated November 30 and conversion is unavailable in this state.
+  - Tests cover a cold outage, retained snapshots, cross-network overlap and recovery. Verify a working production Base deployment and fresh deduplicated counts before closing.
+
+- [x] **DASH-004 — Reduce work on cache refresh.** Completed December 18, 2026.
+  - The [event reader](lib/dashboard/event-history.ts) reuses validated block checkpoints. New events update wallet totals and first registration periods. The [loader](lib/dashboard/get-dashboard-data.ts) checks the prior hash and deployment, verifies event counts and payouts and rebuilds when needed.
+  - A simulated refresh requested zero event pages when unchanged and one page for one new claim. Tests confirmed parity with a full rebuild, concurrent request sharing and protection against a regressing index. Cold starts without a checkpoint still read full histories.
+
+- [x] **DASH-005 — Make token totals comparable.** Completed December 18, 2026.
+  - The [overview](app/(general)/dashboard/page.tsx) uses per-token amounts and marks estimated distribution. The aggregate rate only appears for a single token with a computable rate. The summary API also suppresses the combined token symbol for mixed units.
+  - The local Dashboard response showed the per-token overview and the same claimed HNY as Milestones. Production performance and responsive appearance remain unverified.
+
+### Verification for both pages
+
+On December 18, both local pages and summary APIs returned HTTP 200. A shared snapshot showed 18,957 claims, 241 registered wallets and 418.384 HNY claimed. All 28 focused tests, TypeScript and targeted ESLint passed. No browser or production checks were performed.
 
 ## Shared shell and right side
 

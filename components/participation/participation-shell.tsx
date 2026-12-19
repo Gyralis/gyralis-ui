@@ -30,7 +30,7 @@ import { MdOutlineGames } from "react-icons/md"
 import { WalletConnect } from "@/components/blockchain/wallet-connect"
 
 import { useCardMotion } from "./card-motion-preview"
-import { RightSide, RightSideToggle } from "./right-side"
+import { RightSide, RightSideToggle, SeasonSummary } from "./right-side"
 
 const SearchContext = createContext("")
 export const useParticipationSearch = () => useContext(SearchContext)
@@ -54,9 +54,10 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
   const router = useRouter()
   const [search, setSearch] = useState("")
   const [menuOpen, setMenuOpen] = useState(false)
-  const [rightSideOpen, setRightSideOpen] = useState(true)
-  const [rightSideExiting, setRightSideExiting] = useState(false)
   const [rightSideStacked, setRightSideStacked] = useState(false)
+  const [panelOpen, setPanelOpen] = useState({ desktop: true, stacked: false })
+  const layout = rightSideStacked ? "stacked" : "desktop"
+  const rightSideOpen = panelOpen[layout]
   const { mode, reducedMotion } = useCardMotion()
   const rightSideMotion = mode !== "off" && !reducedMotion
   const input = useRef<HTMLInputElement>(null)
@@ -64,14 +65,32 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     const media = window.matchMedia("(max-width: 1250px)")
     const update = () => setRightSideStacked(media.matches)
+    try {
+      setPanelOpen({
+        desktop:
+          window.localStorage.getItem("gyralis:right-side:desktop") !==
+          "closed",
+        stacked:
+          window.localStorage.getItem("gyralis:right-side:stacked") === "open",
+      })
+    } catch {
+      // Storage may be blocked. Keep in-memory preferences for this visit.
+    }
     update()
     media.addEventListener("change", update)
     return () => media.removeEventListener("change", update)
   }, [])
 
   function toggleRightSide() {
-    setRightSideExiting(rightSideOpen && rightSideMotion)
-    setRightSideOpen(!rightSideOpen)
+    setPanelOpen({ ...panelOpen, [layout]: !rightSideOpen })
+    try {
+      window.localStorage.setItem(
+        `gyralis:right-side:${layout}`,
+        rightSideOpen ? "closed" : "open"
+      )
+    } catch {
+      // The toggle still works without persistent storage.
+    }
   }
 
   useEffect(() => {
@@ -209,9 +228,7 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
           </header>
           <div
             className={`p-app-grid ${
-              rightSideOpen || (rightSideExiting && rightSideStacked)
-                ? "is-right-side-open"
-                : ""
+              rightSideOpen ? "is-right-side-open" : ""
             }`}
             data-right-side-motion={rightSideMotion ? "" : undefined}
             onTransitionEnd={(event) => {
@@ -222,17 +239,23 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
                 window.dispatchEvent(new Event("gyralis:layout-change"))
             }}
           >
-            <main id="participation-content" className="p-page">
-              {children}
-            </main>
+            <SeasonSummary
+              open={panelOpen.stacked}
+              onToggle={toggleRightSide}
+            />
             <AnimatePresence
               initial={false}
-              onExitComplete={() => setRightSideExiting(false)}
+              onExitComplete={() =>
+                window.dispatchEvent(new Event("gyralis:layout-change"))
+              }
             >
               {rightSideOpen && (
                 <RightSide key="right-side" stacked={rightSideStacked} />
               )}
             </AnimatePresence>
+            <main id="participation-content" className="p-page">
+              {children}
+            </main>
           </div>
         </div>
         <nav className="p-bottom-nav" aria-label="Mobile navigation">
