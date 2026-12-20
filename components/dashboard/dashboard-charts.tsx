@@ -14,8 +14,6 @@ import {
   YAxis,
 } from "recharts"
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { cn } from "@/lib/utils"
 import type {
   DashboardDistributionByPeriodRow,
   DashboardLoopKey,
@@ -126,28 +124,16 @@ function buildDistributionRows(
 
 function ChartCard({
   title,
-  description,
   children,
-  className,
 }: {
   title: string
-  description: string
   children: ReactNode
-  className?: string
 }) {
   return (
-    <Card
-      className={cn(
-        "rounded-[26px] border border-border/70 bg-card/80 shadow-[0_30px_80px_-56px_hsl(var(--foreground)/0.2)] backdrop-blur-xl",
-        className
-      )}
-    >
-      <CardHeader className="space-y-2 border-b border-border/70 bg-muted/20">
-        <CardTitle className="text-xl text-card-foreground">{title}</CardTitle>
-        <p className="text-sm leading-6 text-muted-foreground">{description}</p>
-      </CardHeader>
-      <CardContent className="p-6">{children}</CardContent>
-    </Card>
+    <article className="dashboard-chart p-surface">
+      <h3>{title}</h3>
+      {children}
+    </article>
   )
 }
 
@@ -213,19 +199,27 @@ export function DashboardCharts({
   const distributionData = buildDistributionRows(distributionByPeriod)
 
   return (
-    <div className="space-y-5">
-      <div className="grid gap-5 xl:grid-cols-2">
-        <ChartCard
-          title="Registrations by Ended Date"
-          description="Grouped bars make it easy to compare participation volume across loops in the current seven-date window."
-        >
-          <div className="h-[320px]">
-            <ResponsiveContainer width="100%" height={320}>
-              <BarChart data={registrationsData} barGap={10}>
+    <div className="dashboard-charts">
+      <div className="dashboard-chart-row">
+        <ChartCard title="Registrations">
+          <div className="h-[270px]">
+            <ResponsiveContainer
+              width="100%"
+              height="100%"
+              minWidth={0}
+              debounce={50}
+            >
+              <BarChart data={registrationsData} barGap={4}>
                 <CartesianGrid stroke={chartGridColor} vertical={false} />
-                <XAxis dataKey="label" tick={{ fill: axisColor, fontSize: 12 }} axisLine={false} tickLine={false} />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fill: axisColor, fontSize: 11 }}
+                  axisLine={false}
+                  tickLine={false}
+                />
                 <YAxis
-                  tick={{ fill: axisColor, fontSize: 12 }}
+                  width={42}
+                  tick={{ fill: axisColor, fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(value) => formatCompactNumber(Number(value))}
@@ -238,9 +232,12 @@ export function DashboardCharts({
                     />
                   }
                 />
-                <Legend wrapperStyle={{ color: "hsl(var(--muted-foreground))" }} />
+                <Legend
+                  wrapperStyle={{ color: "hsl(var(--muted-foreground))" }}
+                />
                 {loops.map((loop) => (
                   <Bar
+                    isAnimationActive={false}
                     key={loop.loopKey}
                     dataKey={loop.loopKey}
                     name={loop.shortTitle}
@@ -254,17 +251,25 @@ export function DashboardCharts({
           </div>
         </ChartCard>
 
-        <ChartCard
-          title="Claims by Ended Date"
-          description="Claim activity over the same ended-date window, so the user can contrast registration interest with actual redemptions."
-        >
-          <div className="h-[320px]">
-            <ResponsiveContainer width="100%" height={320}>
+        <ChartCard title="Claims">
+          <div className="h-[270px]">
+            <ResponsiveContainer
+              width="100%"
+              height="100%"
+              minWidth={0}
+              debounce={50}
+            >
               <LineChart data={claimsData}>
                 <CartesianGrid stroke={chartGridColor} vertical={false} />
-                <XAxis dataKey="label" tick={{ fill: axisColor, fontSize: 12 }} axisLine={false} tickLine={false} />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fill: axisColor, fontSize: 11 }}
+                  axisLine={false}
+                  tickLine={false}
+                />
                 <YAxis
-                  tick={{ fill: axisColor, fontSize: 12 }}
+                  width={42}
+                  tick={{ fill: axisColor, fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(value) => formatCompactNumber(Number(value))}
@@ -276,9 +281,12 @@ export function DashboardCharts({
                     />
                   }
                 />
-                <Legend wrapperStyle={{ color: "hsl(var(--muted-foreground))" }} />
+                <Legend
+                  wrapperStyle={{ color: "hsl(var(--muted-foreground))" }}
+                />
                 {loops.map((loop) => (
                   <Line
+                    isAnimationActive={false}
                     key={loop.loopKey}
                     type="monotone"
                     dataKey={loop.loopKey}
@@ -295,18 +303,26 @@ export function DashboardCharts({
         </ChartCard>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-2">
-        <ChartCard
-          title="Claimed and estimated unclaimed HNY"
-          description="Unclaimed HNY is estimated from the payout per claim and the number of registered wallets."
-        >
-          <div className="h-[340px]">
-            <ResponsiveContainer width="100%" height={340}>
-              <BarChart data={distributionData} barGap={18}>
+      <div className="dashboard-chart-row">
+        <ChartCard title="Claimed and estimated unclaimed HNY">
+          <div className="h-[270px]">
+            <ResponsiveContainer
+              width="100%"
+              height="100%"
+              minWidth={0}
+              debounce={50}
+            >
+              <BarChart data={distributionData} barGap={4}>
                 <CartesianGrid stroke={chartGridColor} vertical={false} />
-                <XAxis dataKey="label" tick={{ fill: axisColor, fontSize: 12 }} axisLine={false} tickLine={false} />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fill: axisColor, fontSize: 11 }}
+                  axisLine={false}
+                  tickLine={false}
+                />
                 <YAxis
-                  tick={{ fill: axisColor, fontSize: 12 }}
+                  width={42}
+                  tick={{ fill: axisColor, fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(value) => formatCompactNumber(Number(value))}
@@ -316,13 +332,18 @@ export function DashboardCharts({
                   content={
                     <CustomTooltip
                       tokenSymbol={tokenSymbol}
-                      valueFormatter={(value, symbol) => formatToken(value, symbol)}
+                      valueFormatter={(value, symbol) =>
+                        formatToken(value, symbol)
+                      }
                     />
                   }
                 />
-                <Legend wrapperStyle={{ color: "hsl(var(--muted-foreground))" }} />
+                <Legend
+                  wrapperStyle={{ color: "hsl(var(--muted-foreground))" }}
+                />
                 {loops.map((loop) => (
                   <Bar
+                    isAnimationActive={false}
                     key={`${loop.loopKey}-claimed`}
                     dataKey={`${loop.loopKey}Claimed`}
                     name={`${loop.shortTitle} Claimed`}
@@ -334,6 +355,7 @@ export function DashboardCharts({
                 ))}
                 {loops.map((loop) => (
                   <Bar
+                    isAnimationActive={false}
                     key={`${loop.loopKey}-unclaimed`}
                     dataKey={`${loop.loopKey}Unclaimed`}
                     name={`${loop.shortTitle} Unclaimed`}
@@ -348,17 +370,25 @@ export function DashboardCharts({
           </div>
         </ChartCard>
 
-        <ChartCard
-          title="Claim Rate by Ended Date"
-          description="The percent of registrations that turned into claims in each ended period, compared side by side across loops."
-        >
-          <div className="h-[340px]">
-            <ResponsiveContainer width="100%" height={340}>
+        <ChartCard title="Claim rate">
+          <div className="h-[270px]">
+            <ResponsiveContainer
+              width="100%"
+              height="100%"
+              minWidth={0}
+              debounce={50}
+            >
               <LineChart data={claimRateData}>
                 <CartesianGrid stroke={chartGridColor} vertical={false} />
-                <XAxis dataKey="label" tick={{ fill: axisColor, fontSize: 12 }} axisLine={false} tickLine={false} />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fill: axisColor, fontSize: 11 }}
+                  axisLine={false}
+                  tickLine={false}
+                />
                 <YAxis
-                  tick={{ fill: axisColor, fontSize: 12 }}
+                  width={42}
+                  tick={{ fill: axisColor, fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
                   domain={[0, 100]}
@@ -371,9 +401,12 @@ export function DashboardCharts({
                     />
                   }
                 />
-                <Legend wrapperStyle={{ color: "hsl(var(--muted-foreground))" }} />
+                <Legend
+                  wrapperStyle={{ color: "hsl(var(--muted-foreground))" }}
+                />
                 {loops.map((loop) => (
                   <Line
+                    isAnimationActive={false}
                     key={loop.loopKey}
                     type="monotone"
                     dataKey={loop.loopKey}
@@ -390,17 +423,25 @@ export function DashboardCharts({
         </ChartCard>
       </div>
 
-      <ChartCard
-        title="Cumulative Unique Users"
-        description="This growth curve keeps the all-time participation story visible even while the dashboard only renders the latest seven ended dates."
-      >
-        <div className="h-[360px]">
-          <ResponsiveContainer width="100%" height={360}>
+      <ChartCard title="Cumulative registered wallets">
+        <div className="h-[270px]">
+          <ResponsiveContainer
+            width="100%"
+            height="100%"
+            minWidth={0}
+            debounce={50}
+          >
             <LineChart data={cumulativeData}>
               <CartesianGrid stroke={chartGridColor} vertical={false} />
-              <XAxis dataKey="label" tick={{ fill: axisColor, fontSize: 12 }} axisLine={false} tickLine={false} />
+              <XAxis
+                dataKey="label"
+                tick={{ fill: axisColor, fontSize: 11 }}
+                axisLine={false}
+                tickLine={false}
+              />
               <YAxis
-                tick={{ fill: axisColor, fontSize: 12 }}
+                width={42}
+                tick={{ fill: axisColor, fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
                 tickFormatter={(value) => formatCompactNumber(Number(value))}
@@ -412,9 +453,12 @@ export function DashboardCharts({
                   />
                 }
               />
-              <Legend wrapperStyle={{ color: "hsl(var(--muted-foreground))" }} />
+              <Legend
+                wrapperStyle={{ color: "hsl(var(--muted-foreground))" }}
+              />
               {loops.map((loop) => (
                 <Line
+                  isAnimationActive={false}
                   key={loop.loopKey}
                   type="monotone"
                   dataKey={loop.loopKey}

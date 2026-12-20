@@ -297,7 +297,7 @@ Status: not reviewed in this pass. Add page-specific findings here.
 Reviewed December 18, 2026. Dashboard remains the analytics destination.
 
 - [x] **DASH-001 — Separate wallet conversion from the overall claim rate.** Completed December 18, 2026.
-  - Both overview cards previously used the event ratio. The [wallet calculation](lib/dashboard/community.ts) now measures the intersection of registered and claiming wallets over the registered set. The [overview](app/(general)/dashboard/page.tsx) omits conversion when only aggregate counts are available. Overall Claim Rate continues to use claims divided by registrations.
+  - Both overview cards previously used the event ratio. The [wallet calculation](lib/dashboard/community.ts) now measures the intersection of registered and claiming wallets over the registered set. The [overview](app/(general)/(participation)/dashboard/page.tsx) omits conversion when only aggregate counts are available. Overall Claim Rate continues to use claims divided by registrations.
   - Tests cover repeated and unmatched wallets, empty registration sets and missing wallet history.
 
 - [x] **DASH-002 — Exclude open periods from completed-period charts.** Completed December 18, 2026.
@@ -313,7 +313,7 @@ Reviewed December 18, 2026. Dashboard remains the analytics destination.
   - A simulated refresh requested zero event pages when unchanged and one page for one new claim. Tests confirmed parity with a full rebuild, concurrent request sharing and protection against a regressing index. Cold starts without a checkpoint still read full histories.
 
 - [x] **DASH-005 — Make token totals comparable.** Completed December 18, 2026.
-  - The [overview](app/(general)/dashboard/page.tsx) uses per-token amounts and marks estimated distribution. The aggregate rate only appears for a single token with a computable rate. The summary API also suppresses the combined token symbol for mixed units.
+  - The [overview](app/(general)/(participation)/dashboard/page.tsx) uses per-token amounts and marks estimated distribution. The aggregate rate only appears for a single token with a computable rate. The summary API also suppresses the combined token symbol for mixed units.
   - The local Dashboard response showed the per-token overview and the same claimed HNY as Milestones. Production performance and responsive appearance remain unverified.
 
 ### Verification for both pages

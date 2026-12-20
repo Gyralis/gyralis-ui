@@ -24,6 +24,7 @@
 }
 .participation-app {
   --p-sidebar-width: 220px;
+  --p-topbar-height: 76px;
   --p-content-gutter: 24px;
   min-height: 100vh;
   font-size: 14px;
@@ -149,7 +150,8 @@
   color: var(--p-text-primary);
   background: #ffffff05;
 }
-.p-sidebar nav a[aria-current] {
+.p-sidebar nav a[aria-current],
+.p-sidebar-footer a[aria-current] {
   color: #1ce783;
   border-left-color: #1ce783;
   background: #10251f;
@@ -174,7 +176,7 @@
   overflow-x: clip;
 }
 .p-topbar {
-  min-height: 76px;
+  min-height: var(--p-topbar-height);
   padding: 14px 24px;
   display: flex;
   align-items: center;
@@ -2685,6 +2687,19 @@
     margin-left: 0;
   }
 }
+@media (min-width: 641px) and (max-width: 900px) {
+  .p-sidebar-footer {
+    display: grid;
+  }
+  .p-sidebar-footer a:not(.p-dashboard-link),
+  .p-dashboard-link span {
+    display: none;
+  }
+  .p-sidebar-footer .p-dashboard-link {
+    justify-content: center;
+    padding: 0;
+  }
+}
 @media (max-width: 640px) {
   .p-season-hero.is-page-header {
     min-height: 380px;
@@ -2706,6 +2721,7 @@
   }
   .participation-app {
     --p-sidebar-width: 0px;
+    --p-topbar-height: 66px;
     --p-content-gutter: 18px;
   }
   .p-app-grid > .p-right-side {
@@ -2746,7 +2762,6 @@
   .p-topbar {
     padding: 12px 14px;
     gap: 8px;
-    min-height: 66px;
   }
   .p-menu-button {
     display: inline-flex;

@@ -165,9 +165,14 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className="p-sidebar-footer">
-            <Link href="/dashboard">
+            <Link
+              href="/dashboard"
+              aria-current={pathname === "/dashboard" ? "page" : undefined}
+              aria-label="Dashboard"
+              className="p-dashboard-link"
+            >
               <LuLayoutDashboard aria-hidden="true" />
-              Dashboard
+              <span>Dashboard</span>
             </Link>
             <a
               href="https://github.com/orgs/Gyralis/repositories"

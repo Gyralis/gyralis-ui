@@ -5,6 +5,7 @@ export const participationRoutes = [
   "/milestones",
   "/leaderboard",
   "/profile",
+  "/dashboard",
 ] as const
 
 export function isParticipationRoute(pathname: string) {
