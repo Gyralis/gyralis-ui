@@ -438,7 +438,10 @@ export function SeasonGameDetails({ game }: { game: SeasonGame }) {
           ))}
         </ul>
       </section>
-      {game.id === "weekend" && <WeekendParticipation />}
+      {/* TODO: In January 2027, verify the Weekend Loop schedule and registration
+          and claim windows before restoring this section.
+          {game.id === "weekend" && <WeekendParticipation />}
+      */}
     </div>
   )
 }

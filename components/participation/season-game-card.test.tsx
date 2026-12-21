@@ -47,6 +47,25 @@ describe("Season Games cards", () => {
     expect(html).toContain(">Season Games</button>")
   })
 
+  it("shows the upcoming Gardens Loop on both the race card and dialog", () => {
+    phase = "prizes"
+    selectedGame = "race"
+    const html = renderToStaticMarkup(<GamesPage />)
+    expect(
+      html.match(/aria-label="Racing Loop: All Gardens Communities"/g)
+    ).toHaveLength(2)
+    expect(html.match(/10 claims in the upcoming <span/g)).toHaveLength(2)
+    expect(html).toContain(
+      "10 claims in the upcoming All Gardens Communities Loop"
+    )
+    expect(html.match(/Gardens Race · 0 \/ 10 claims/g)).toHaveLength(2)
+    expect(html).toContain(
+      "10 different periods of the All Gardens Communities Loop"
+    )
+    expect(html).not.toContain("Racing Loop: 1Hive Gardens")
+    expect(html).not.toContain("Target reached · results pending")
+  })
+
   const stages = [
     ["announced", true],
     ["registration", true],
@@ -84,6 +103,16 @@ describe("Season Games cards", () => {
       expect(banner?.includes("data-season-inactive")).toBe(muted)
     }
   )
+
+  it("keeps the Weekend Ritual timeline and rules without the schedule below them", () => {
+    phase = "live"
+    const game = seasonGames.find((item) => item.id === "weekend")!
+    const html = renderToStaticMarkup(<SeasonGameDetails game={game} />)
+    expect(html).toContain("Season weekend claims")
+    expect(html).toContain("How to")
+    expect(html).not.toContain("s-weekend-participation")
+    expect(html).not.toContain("Preview weekend states")
+  })
 
   it("keeps the inactive styling off the modal content", () => {
     for (const game of seasonGames) {

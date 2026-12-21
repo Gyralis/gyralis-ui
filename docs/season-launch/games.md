@@ -23,7 +23,7 @@ The cards and modal banners follow `canScore(phase)`. The modal applies the filt
 - [ ] **All Season Long** — Check all 31 periods. A missed period ends eligibility for this bonus. Weekend claims do not fill attendance pills.
 - [ ] **The Rule of 3** — Replace the example roster with the published regular Season Loops. Verify three qualifying claims per Loop earn +9 SP once.
 - [ ] **Weekend Ritual** — Confirm whether January 2–3 is excluded. The preview starts January 9 and shows four weekends, while the description says every weekend. Match the timeline and registration windows to the dedicated Loop.
-- [ ] **Claim Race** — Verify the approved Gardens Loop ID. The preview reserves +10 SP for the first ten qualifying finishers. Keep awards pending until winner ordering, ties and late-entry handling are approved.
+- [ ] **Claim Race** — Set `claimRace.loopId` to the verified All Gardens Communities Loop ID when published. Confirm that 1Hive Gardens claims leave progress unchanged. The preview reserves +10 SP for the first ten qualifying finishers. Keep awards pending until winner ordering, ties and late-entry handling are approved.
 
 ## Automated checks
 

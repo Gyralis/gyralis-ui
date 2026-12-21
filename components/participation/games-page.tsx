@@ -4,7 +4,6 @@ import { Suspense, useRef } from "react"
 import Image from "next/image"
 import { useRouter, useSearchParams } from "next/navigation"
 import { LuArrowRight, LuInfo, LuX } from "react-icons/lu"
-import { MdOutlineGames } from "react-icons/md"
 
 import { seasonGames } from "@/lib/participation/season-games"
 import { canEnter, canScore } from "@/lib/participation/season-preview"
@@ -82,15 +81,9 @@ function GamesContent() {
       {tab === "Season Games" && (
         <>
           <div className="s-games-intro" id="season-games">
-            <div>
-              <p className="p-eyebrow">
-                <MdOutlineGames aria-hidden="true" />
-                Season Games
-              </p>
-              <div className="s-games-intro-copy">
-                <h2>Take your claims further.</h2>
-                <p>Complete Season Games to earn extra Season points.</p>
-              </div>
+            <div className="s-games-intro-copy">
+              <h2>Take your claims further.</h2>
+              <p>Complete Season Games to earn extra Season points.</p>
             </div>
           </div>
           {!state.registered && state.phase !== "announced" && (

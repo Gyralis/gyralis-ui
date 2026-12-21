@@ -1419,6 +1419,9 @@
   padding: 4px 0;
 }
 .p-latest-activity .p-section-title {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 0;
   margin-bottom: 8px;
 }
 .p-activity-info {
@@ -3816,6 +3819,8 @@
   font-size: 12px;
   color: var(--p-text-muted);
   font-weight: 400;
+  letter-spacing: normal;
+  word-spacing: 0.2em;
 }
 .s-panel > p:not(.p-eyebrow) {
   font-size: 12px;

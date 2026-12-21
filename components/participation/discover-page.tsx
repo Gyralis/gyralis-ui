@@ -4,6 +4,7 @@ import { Suspense, useEffect, useRef, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { LoopCardsData } from "@/data/loops-data"
+import { upcomingGardensLoop } from "@/data/upcoming-loops"
 import { LuArrowRight, LuChevronLeft, LuChevronRight } from "react-icons/lu"
 
 import { gameView, seasonGames } from "@/lib/participation/season-games"
@@ -27,16 +28,7 @@ import { SeasonGameDescription, SeasonGameTitle } from "./season-game-labels"
 import { SeasonPointsValue } from "./season-points-value"
 import { SeasonPreview } from "./season-preview"
 
-// Announcements have no live contract, eligibility check or claim action.
-const upcomingLoops = [
-  {
-    title: "All Gardens Communities",
-    artwork: "/discover/gardens.png",
-    logo: "/gardens-logo.png",
-    rewards: "TBA",
-    releaseMonth: "2027-01",
-  },
-]
+const upcomingLoops = [upcomingGardensLoop]
 
 function UpcomingLoopCard({ loop }: { loop: (typeof upcomingLoops)[number] }) {
   return (

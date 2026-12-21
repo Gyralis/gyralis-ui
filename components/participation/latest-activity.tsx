@@ -115,10 +115,8 @@ export function LatestActivity() {
       }
     >
       <div className="p-section-title">
-        <div className="flex items-center">
-          <h2 id="latest-activity-title">Latest Activity</h2>
-          {hasItems && warning && <ActivityWarning message={warning} />}
-        </div>
+        <h2 id="latest-activity-title">Latest Activity</h2>
+        {hasItems && warning && <ActivityWarning message={warning} />}
       </div>
       <>
         {activity.isPending && (

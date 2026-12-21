@@ -37,6 +37,8 @@ describe("Upcoming Loops in Explore", () => {
     const html = renderToStaticMarkup(<DiscoverPage />)
     expect(html).toContain("<h2>Upcoming Loops</h2>")
     expect(html).toContain("<h3>All Gardens Communities</h3>")
+    expect(html).toContain('href="/games?game=race"')
+    expect(html).toContain('aria-label="Racing Loop: All Gardens Communities"')
     expect(html).toContain("<dt>Rewards</dt><dd>TBA</dd>")
     expect(html).toContain('<time dateTime="2027-01">Jan ’27</time>')
     expect(html).not.toContain("/loops#loop-card-")

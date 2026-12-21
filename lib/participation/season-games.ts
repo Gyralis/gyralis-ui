@@ -1,11 +1,14 @@
+import { upcomingGardensLoop } from "@/data/upcoming-loops"
+
 import type { PreviewState } from "./season-preview"
 
 export const seasonDayCount = 31
 
-// The Gardens directory ID is a preview reference, not the new Base deployment.
 export const claimRace = {
   name: "Gardens Race",
-  loopId: 3,
+  loop: upcomingGardensLoop,
+  // Configure the new deployment once published. Existing 1Hive claims are separate.
+  loopId: null as number | null,
   target: 10,
   winners: 10,
 } as const
@@ -48,17 +51,16 @@ export const seasonGames = [
     id: "explorer",
     title: "The Rule of 3",
     type: "Exploration",
-    description:
-      "Claim at least 3 times from each regular Season Loop. No streak required.",
+    description: "Claim 3 times from each regular Season Loop.",
     target: 5,
     unit: "Loops completed",
     bonus: 9,
     art: "/games/rule-of-three.png",
-    how: "Make three qualifying claims in each required regular Season Loop, in separate claim periods. Gaps are allowed; extra claims in one Loop cannot replace another Loop’s claims.",
-    win: "Every required regular Season Loop reaches at least 3 / 3 qualifying claims.",
+    how: "Claim in 3 different periods per Loop. No streak required.",
+    win: "Earn +9 SP once all required claims are confirmed.",
     rules: [
-      "The required regular Season Loop roster is fixed before the Season. The displayed Loops are examples until that list is published. Weekend Loop claims do not count.",
-      "Season Points (SP) are credited after every required regular Season Loop reaches three confirmed claims.",
+      "Weekend Loops don’t count.",
+      "Earn +9 SP once all required claims are confirmed.",
     ],
   },
   {
@@ -83,14 +85,13 @@ export const seasonGames = [
     id: "race",
     title: "Claim Race",
     type: claimRace.name,
-    description:
-      "Be one of the first 10 to reach 10 claims in the Gardens Loop. No streak required.",
+    description: `Be one of the first ${claimRace.winners} to reach ${claimRace.target} claims in the upcoming ${claimRace.loop.title} Loop. No streak required.`,
     target: claimRace.target,
     unit: "claims",
     bonus: 10,
     art: "/games/race-finish.png",
-    how: "For Gardens Race, each eligible Gardens Loop period counts once. Claims from other Loops and streak bonuses do not advance the race.",
-    win: "Be among the first 10 Season entrants to reach 10 qualifying Gardens claims. Reaching the target alone does not confirm a winning place.",
+    how: `Claim once in each of ${claimRace.target} different periods of the ${claimRace.loop.title} Loop. Claims in other Loops and streak bonuses do not count.`,
+    win: `Be among the first ${claimRace.winners} Season entrants to reach ${claimRace.target} qualifying claims in the ${claimRace.loop.title} Loop. Reaching the target alone does not confirm a winning place.`,
     rules: [
       "The first 10 qualifying Season entrants win. Reaching 10 claims alone does not confirm a winning place.",
       "Winner ordering, ties, late entries and reward timing are still pending. The Season Points (SP) reward stays reserved; no race SP are credited in this preview.",
@@ -143,8 +144,10 @@ export function participatingPeriods(state: PreviewState) {
 }
 
 export function seasonGameProgress(id: string, state: PreviewState) {
-  if (id === "race")
+  if (id === "race") {
+    if (claimRace.loopId == null) return 0
     return state.loops.find((loop) => loop.id === claimRace.loopId)?.claims ?? 0
+  }
   if (id === "weekend")
     return state.weekends.filter((weekend) => weekend.claimed).length
   if (id === "explorer")
