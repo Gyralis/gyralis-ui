@@ -1,8 +1,9 @@
 import { Suspense } from "react"
 import Link from "next/link"
 import Image from "next/image"
-import { FaBolt, FaCheck, FaInfoCircle, FaTimes } from "react-icons/fa"
+import { FaBolt, FaCheck, FaTimes } from "react-icons/fa"
 import { FaFire } from "react-icons/fa6"
+import { LuInfo } from "react-icons/lu"
 import type { IconType } from "react-icons"
 
 import { scoringConfig } from "@/lib/scoring/config"
@@ -14,6 +15,7 @@ import { cn } from "@/lib/utils"
 import {
   getAchievementLoopStatuses,
   getNextStreakMilestone,
+  groupProfileLoops,
   type AchievementLoopStatus,
 } from "@/lib/profile/profile-opportunities"
 import { Badge } from "@/components/ui/badge"
@@ -449,7 +451,7 @@ function AchievementLoopBonusList({
                 )}
               >
                 {loop.title}
-                {!loop.active ? " · Inactive" : ""}
+                {loop.archived ? " · Archived" : ""}
               </span>
             </div>
             <span
@@ -599,7 +601,7 @@ function ProfileHeader({ data }: { data: ProfilePageData }) {
                       aria-label="Profile update schedule"
                       className="ml-1 inline-flex size-4 items-center justify-center rounded-full align-middle text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary"
                     >
-                      <FaInfoCircle className="size-3" aria-hidden="true" />
+                      <LuInfo className="size-3" aria-hidden="true" />
                     </button>
                   </TooltipTrigger>
                   <TooltipContent>
@@ -662,8 +664,9 @@ function ProfileHeaderStat({
   )
 }
 
-function LoopActivityTable({ loops }: { loops: ProfileLoopStats[] }) {
+export function LoopActivityTable({ loops }: { loops: ProfileLoopStats[] }) {
   const totals = getLoopTotals(loops)
+  const { active, archived, other } = groupProfileLoops(loops)
 
   return (
     <TooltipProvider>
@@ -683,9 +686,11 @@ function LoopActivityTable({ loops }: { loops: ProfileLoopStats[] }) {
           </div>
 
           <div>
-            {loops.map((loop) => (
+            {active.map((loop) => (
               <LoopActivityRow key={loop.id} loop={loop} />
             ))}
+            <LoopHistoryGroup title="Archived Loops" loops={archived} />
+            <LoopHistoryGroup title="Other recorded activity" loops={other} />
           </div>
 
           <div className="grid grid-cols-[minmax(0,1fr)_90px_90px_220px_96px] items-center gap-4 px-3 py-3.5">
@@ -717,6 +722,27 @@ function LoopActivityTable({ loops }: { loops: ProfileLoopStats[] }) {
         </div>
       </div>
     </TooltipProvider>
+  )
+}
+
+function LoopHistoryGroup({
+  title,
+  loops,
+}: {
+  title: string
+  loops: ProfileLoopStats[]
+}) {
+  if (!loops.length) return null
+  const totals = getLoopTotals(loops)
+  return (
+    <details className="border-b border-border/70 bg-muted/20">
+      <summary className="cursor-pointer p-3 text-xs font-semibold text-muted-foreground hover:text-foreground">
+        {title} ({loops.length}) · {formatNumber(totals.totalPoints)} GP
+      </summary>
+      {loops.map((loop) => (
+        <LoopActivityRow key={loop.id} loop={loop} />
+      ))}
+    </details>
   )
 }
 
@@ -772,12 +798,18 @@ function LoopActivityRow({ loop }: { loop: ProfileLoopStats }) {
                 ) : null}
               </div>
               <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                Sponsored by {loop.metadata.sponsorName}
+                {loop.metadata.sponsorName
+                  ? `Sponsored by ${loop.metadata.sponsorName}`
+                  : loop.metadata.chainName}
               </p>
             </div>
           </div>
 
-          <StreakValue value={loop.currentStreak} />
+          {loop.metadata.enabled ? (
+            <StreakValue value={loop.currentStreak} />
+          ) : (
+            <span className="text-right text-sm text-muted-foreground">—</span>
+          )}
           <TableValue
             value={`+${formatNumber(loop.totalClaims)}`}
             suffix="GP"

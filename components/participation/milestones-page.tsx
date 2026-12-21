@@ -1,147 +1,216 @@
 "use client"
 
-import { useState } from "react"
-import Image from "next/image"
-import Link from "next/link"
-import { demoMilestones } from "@/data/participation-demo"
-import { LuArrowRight, LuCheck, LuTrophy } from "react-icons/lu"
-
+import { useQuery } from "@tanstack/react-query"
+import { motion } from "framer-motion"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import MagicBento from "@/components/ui/magic-bento"
+  LuCheck,
+  LuCoins,
+  LuLayers,
+  LuRefreshCw,
+  LuUsers,
+} from "react-icons/lu"
 
-import { CardMotionPreview } from "./card-motion-preview"
-import { FilterTabs, PageIntro, ProgressBar } from "./participation-ui"
+import { coverageNote } from "@/lib/dashboard/community"
+import {
+  formatCount as fmt,
+  milestones,
+  type Milestone,
+  type MilestoneData,
+} from "@/lib/participation/milestones"
+import { milestonesQuery } from "@/lib/participation/milestones-query"
+import { InfoNotice } from "@/components/ui/info-notice"
+
+import { useCardMotion } from "./card-motion-preview"
+import { PageIntro, ProgressBar } from "./participation-ui"
+
+const categories = {
+  claims: { label: "Claim together", Icon: LuLayers },
+  loopers: { label: "Community", Icon: LuUsers },
+  hny: { label: "Distribution", Icon: LuCoins },
+}
+
+function Count({ value }: { value: number }) {
+  const { mode, reducedMotion } = useCardMotion()
+  return (
+    <motion.strong
+      key={value}
+      initial={mode === "off" || reducedMotion ? false : { opacity: 0, y: 5 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.32 }}
+    >
+      {fmt(value)}
+    </motion.strong>
+  )
+}
+
+function Meter({ item }: { item: Milestone }) {
+  if (item.percent === null || item.current === null)
+    return <span>HNY data unavailable</span>
+  return (
+    <div className="ms-meter">
+      <ProgressBar value={item.percent} label={item.title} />
+      <span>{item.percent}% complete</span>
+      <span>
+        {item.status === "Completed"
+          ? "Goal reached"
+          : fmt(Number((item.target - item.current).toFixed(3))) + " to go"}
+      </span>
+    </div>
+  )
+}
+
+function Goal({ item }: { item: Milestone }) {
+  const { Icon, label } = categories[item.key]
+  return (
+    <article className="ms-goal p-surface" data-metric={item.key}>
+      <span className="ms-label">{label}</span>
+      <span className="ms-emblem">
+        <Icon aria-hidden />
+      </span>
+      <h2 className="ms-goal-title">
+        {item.featured && "Road to "}
+        {item.title}
+      </h2>
+      <span className="ms-number">
+        {item.current !== null && (
+          <>
+            <Count value={item.current} /> / {fmt(item.target)}
+            {item.key === "hny" && " HNY"}
+          </>
+        )}
+      </span>
+      <Meter item={item} />
+    </article>
+  )
+}
+
+export function MilestoneSpotlight({ data }: { data: MilestoneData }) {
+  const all = milestones(data)
+  const cards = all.filter((item) => item.key !== "claims" || item.featured)
+  const timeline = all.filter((item) => item.key === "claims" && !item.featured)
+  return (
+    <>
+      <div className="p-milestones-grid">
+        {cards.map((item) => (
+          <Goal key={item.id} item={item} />
+        ))}
+      </div>
+      <section className="ms-history">
+        <h2>Other claim milestones</h2>
+        <ol>
+          {timeline.map((item) => (
+            <li key={item.id} className="ms-step" data-status={item.status}>
+              <span className="ms-node">
+                {item.status === "Completed" && <LuCheck aria-hidden />}
+              </span>
+              <strong>{item.title}</strong>
+              <span>{item.status}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </>
+  )
+}
+
+function MilestonesLoading() {
+  return (
+    <div className="p-milestones-grid" role="status">
+      <span className="sr-only">Loading community progress…</span>
+      {(["claims", "loopers", "hny"] as const).map((key) => {
+        const { Icon, label } = categories[key]
+        return (
+          <div
+            key={key}
+            aria-hidden
+            className="ms-goal p-surface"
+            data-metric={key}
+          >
+            <span className="ms-label">{label}</span>
+            <span className="ms-emblem">
+              <Icon />
+            </span>
+            <span className="ms-goal-title">
+              <span className="ms-placeholder w-40" />
+            </span>
+            <span className="ms-number">
+              <strong>
+                <span className="ms-placeholder w-32" />
+              </strong>
+            </span>
+            <div className="ms-meter">
+              <div className="p-progress" />
+              <span className="ms-placeholder w-24" />
+              <span className="ms-placeholder w-16" />
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
 
 export function MilestonesPage() {
-  const [tab, setTab] = useState("In progress")
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const selected = demoMilestones.find((item) => item.id === selectedId)
-  const items = demoMilestones.filter((item) =>
-    tab === "In progress"
-      ? item.status === "Active"
-      : tab === "Completed"
-      ? item.status === "Completed"
-      : item.status === "Upcoming"
-  )
+  const query = useQuery(milestonesQuery)
+  const data = query.data
+  const note = data && coverageNote(data)
   return (
     <>
       <PageIntro
         title="Milestones"
-        description="Track the collective progress of the Gyralis ecosystem."
-      />
-      <CardMotionPreview />
-      <MagicBento>
-        <section
-          className="p-milestone-hero p-surface"
-          data-magic-bento-card=""
-        >
-          <Image src="/images/img_1.png" width={360} height={360} alt="" />
-          <div>
-            <p className="p-eyebrow">LOOP TOGETHER</p>
-            <h2>Road to 25K claims</h2>
-            <p>Every return moves the whole ecosystem forward.</p>
-            <div className="p-milestone-total">
-              <strong>22,481</strong>
-              <span>/ 25,000 claims</span>
-            </div>
-            <ProgressBar
-              value={(22481 / 25000) * 100}
-              label="25K claims milestone"
-            />
-            <div className="p-section-title">
-              <span>89.9% complete</span>
-              <span>2,519 claims to go</span>
-            </div>
+        description="Track community progress across Loop claims, registered wallets, and HNY rewards."
+        action={
+          data ? (
             <button
               type="button"
-              className="p-button"
-              onClick={() => setSelectedId("25k")}
+              className="p-text-link ms-refresh min-h-11"
+              aria-label="Refresh milestone totals"
+              disabled={query.isFetching}
+              onClick={() => void query.refetch()}
             >
-              View milestone <LuArrowRight />
+              {query.isFetching
+                ? "Checking…"
+                : (note ? "Last check " : "Updated ") +
+                  new Date(data.checkedAt).toLocaleString(undefined, {
+                    month: "short",
+                    day: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
+              <LuRefreshCw aria-hidden />
             </button>
-          </div>
-        </section>
-      </MagicBento>
-      <FilterTabs
-        items={["In progress", "Completed", "Upcoming"]}
-        value={tab}
-        onChange={setTab}
-        label="Milestone status"
-      />
-      <MagicBento className="p-milestones-grid">
-        {items.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className="p-milestone-card p-surface"
-            data-magic-bento-card=""
-            onClick={() => setSelectedId(item.id)}
-          >
-            <div className="p-section-title">
-              <span className="p-icon">
-                {item.status === "Completed" ? <LuCheck /> : <LuTrophy />}
-              </span>
-              <span className="p-small-label">{item.status}</span>
-            </div>
-            <h2>{item.title}</h2>
-            <p>{item.unlock}</p>
-            <ProgressBar
-              value={(item.current / item.target) * 100}
-              label={`${item.title} progress`}
-            />
-            <div className="p-section-title">
-              <span>
-                {item.current.toLocaleString()} / {item.target.toLocaleString()}
-              </span>
-              <strong>{Math.round((item.current / item.target) * 100)}%</strong>
-            </div>
-            <span className="p-text-link">
-              View milestone <LuArrowRight />
+          ) : query.isPending ? (
+            <span
+              aria-hidden
+              className="ms-refresh inline-flex min-h-11 items-center text-xs"
+            >
+              <span className="ms-placeholder w-40" />
             </span>
+          ) : null
+        }
+      />
+      {query.isPending && <MilestonesLoading />}
+      {query.isError && (
+        <InfoNotice>
+          {data
+            ? "Showing the last available totals."
+            : "Claim totals are temporarily unavailable."}{" "}
+          <button
+            disabled={query.isFetching}
+            className="underline"
+            type="button"
+            onClick={() => void query.refetch()}
+          >
+            {query.isFetching ? "Checking…" : "Try again"}
           </button>
-        ))}
-      </MagicBento>
-      <Dialog
-        open={Boolean(selected)}
-        onOpenChange={(open) => {
-          if (!open) setSelectedId(null)
-        }}
-      >
-        <DialogContent className="participation-theme participation-dialog dark">
-          <DialogHeader>
-            <p className="p-eyebrow">Collective progress</p>
-            <DialogTitle>{selected?.title}</DialogTitle>
-            <DialogDescription>{selected?.unlock}</DialogDescription>
-          </DialogHeader>
-          {selected && (
-            <>
-              <p className="p-large-number">
-                {selected.current.toLocaleString()}{" "}
-                <span>
-                  / {selected.target.toLocaleString()} {selected.unit}
-                </span>
-              </p>
-              <ProgressBar
-                value={(selected.current / selected.target) * 100}
-                label="Milestone progress"
-              />
-              <p className="p-muted">
-                This is a preview of collective ecosystem progress. No reward
-                unlock or distribution is triggered by these sample totals.
-              </p>
-              <Link href="/loops" className="p-button">
-                Explore participating Loops <LuArrowRight />
-              </Link>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+        </InfoNotice>
+      )}
+      {data && (
+        <>
+          {note && <InfoNotice>{note}</InfoNotice>}
+          <MilestoneSpotlight data={data} />
+        </>
+      )}
     </>
   )
 }

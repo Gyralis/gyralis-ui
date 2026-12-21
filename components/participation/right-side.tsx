@@ -2,19 +2,63 @@
 
 import { useEffect, useRef } from "react"
 import { motion, useIsPresent } from "framer-motion"
-import { LuFlame, LuPanelRightClose, LuPanelRightOpen } from "react-icons/lu"
+import {
+  LuChevronDown,
+  LuPanelRightClose,
+  LuPanelRightOpen,
+} from "react-icons/lu"
+import { useAccount } from "wagmi"
+
+import { seasonPhases, seasonStart } from "@/lib/participation/season-preview"
+import { formatShortMonth } from "@/lib/utils/time"
+import { LoopsMarkee } from "@/components/loops/loops-markee"
 
 import { useCardMotion } from "./card-motion-preview"
 import { LatestActivity } from "./latest-activity"
+import { useSeason } from "./season-context"
 import { SeasonPoints } from "./season-points"
+import { SeasonPointsValue } from "./season-points-value"
 
-export function RightSideToggle({
-  open,
-  onToggle,
-}: {
-  open: boolean
-  onToggle: () => void
-}) {
+type ToggleProps = { open: boolean; onToggle: () => void }
+
+export function SeasonSummary({ open, onToggle }: ToggleProps) {
+  const { state, score, rank, entries } = useSeason()
+  const { isConnected } = useAccount()
+  const showScore =
+    isConnected &&
+    state.registered &&
+    state.phase !== "announced" &&
+    state.phase !== "registration"
+  return (
+    <button
+      type="button"
+      className="p-season-summary p-surface"
+      aria-expanded={open}
+      aria-controls="participation-right-side"
+      onClick={onToggle}
+    >
+      {showScore ? (
+        <>
+          <SeasonPointsValue as="span" value={score.total} />
+          <span>Preview</span>
+          <span>{rank == null ? "Unranked" : `Rank ${rank}/${entries}`}</span>
+        </>
+      ) : (
+        <>
+          <strong>Season 1</strong>
+          <span>
+            {state.phase === "announced"
+              ? `Upcoming ${formatShortMonth(seasonStart)}`
+              : seasonPhases[state.phase].label}
+          </span>
+        </>
+      )}
+      <LuChevronDown aria-hidden="true" />
+    </button>
+  )
+}
+
+export function RightSideToggle({ open, onToggle }: ToggleProps) {
   return (
     <button
       type="button"
@@ -48,10 +92,11 @@ export function RightSide({ stacked = false }: { stacked?: boolean }) {
   return (
     <motion.aside
       ref={panel}
+      data-stacked={stacked || undefined}
       id="participation-right-side"
       className="p-rail p-right-side"
       aria-hidden={!isPresent}
-      aria-label="Right side: Season 01 and latest claims"
+      aria-label="Season 1, Markee and latest activity"
       initial={
         motionEnabled
           ? {
@@ -84,11 +129,10 @@ export function RightSide({ stacked = false }: { stacked?: boolean }) {
     >
       <SeasonPoints compact />
       <section
-        className="p-daily-return"
-        aria-label="Daily participation reminder"
+        className="mb-1 mt-1.5 flex items-center justify-center pb-3"
+        aria-label="Markee Protocol preview"
       >
-        <LuFlame aria-hidden="true" />
-        <p>Show up every day. Build your streak &amp; make every claim count.</p>
+        <LoopsMarkee />
       </section>
       <LatestActivity />
     </motion.aside>

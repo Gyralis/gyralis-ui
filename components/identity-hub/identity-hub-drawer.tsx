@@ -21,6 +21,7 @@ import {
   Sheet,
   SheetClose,
   SheetContent,
+  SheetDescription,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
@@ -170,7 +171,7 @@ const IdentityHubMethodCard = ({
           <div className="mx-4 border-t border-border/50" />
           <div className="flex min-h-[72px] items-center justify-between gap-4 bg-background/90 px-4 py-4">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Last submitted
+              Last updated
             </p>
             {method.status === "loading" ? (
               <Skeleton className="h-5 w-32" />
@@ -208,9 +209,11 @@ const IdentityHubMethodCard = ({
 export const IdentityHubDrawer = ({
   className,
   compact = false,
+  trigger = "score",
 }: {
   className?: string
   compact?: boolean
+  trigger?: "score" | "text"
 }) => {
   const { address } = useAccount()
   const [open, setOpen] = useState(false)
@@ -222,7 +225,7 @@ export const IdentityHubDrawer = ({
   const drawerWidth = guideOpen ? 800 : 500
 
   const scoreQuery = useGetScore({
-    enabled: Boolean(address),
+    enabled: Boolean(address) && (trigger === "score" || open),
   })
   const refetchScore = scoreQuery.refetch
   const { submitPassport, isLoading: isSubmittingPassport } =
@@ -422,43 +425,57 @@ export const IdentityHubDrawer = ({
         setOpen(nextOpen)
       }}
     >
-      <SheetTrigger asChild>
-        <button
-          aria-label="Open GyraHub"
-          className={cn(
-            "inline-flex shrink-0 items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold shadow-sm backdrop-blur transition-colors",
-            hasTriggerScore
-              ? "bg-background/70 text-foreground hover:bg-accent/60 dark:bg-white/[0.05] dark:hover:bg-white/[0.08]"
-              : triggerNeedsAttention
-              ? "bg-amber-50 text-amber-900 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-200 dark:hover:bg-amber-950"
-              : "bg-background/70 hover:bg-accent/60 hover:text-accent-foreground dark:bg-white/[0.04] dark:hover:bg-white/[0.07]",
-            compact ? "h-10 text-xs" : "h-10",
-            className
-          )}
-        >
-          <PiFingerprintLight
+      {trigger === "text" ? (
+        <SheetTrigger className={className}>Open GyraHub</SheetTrigger>
+      ) : (
+        <SheetTrigger asChild>
+          <button
+            aria-label="Open GyraHub"
             className={cn(
-              "size-4",
-              triggerNeedsAttention ? "text-amber-600" : "text-primary"
+              "inline-flex shrink-0 items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold shadow-sm backdrop-blur transition-colors",
+              hasTriggerScore
+                ? "bg-background/70 text-foreground hover:bg-accent/60 dark:bg-white/[0.05] dark:hover:bg-white/[0.08]"
+                : triggerNeedsAttention
+                ? "bg-amber-50 text-amber-900 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-200 dark:hover:bg-amber-950"
+                : "bg-background/70 hover:bg-accent/60 hover:text-accent-foreground dark:bg-white/[0.04] dark:hover:bg-white/[0.07]",
+              compact ? "h-10 text-xs" : "h-10",
+              className
             )}
-          />
-          {!hasTriggerScore && <span className={compact ? "hidden sm:inline" : undefined}>GyraHub</span>}
-          {address && scoreQuery.isLoading && (
-            <HiArrowPath className="size-4 animate-spin text-muted-foreground" />
-          )}
-          {hasTriggerScore && (
-            <span className="text-xs font-bold tabular-nums text-foreground">
-              {triggerScoreValue.toFixed(2)}
-            </span>
-          )}
-          {triggerNeedsAttention && (
-            <span className={`${compact ? "hidden sm:inline-flex" : "inline-flex"} items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800 dark:bg-amber-900 dark:text-amber-200`}>
-              <HiExclamationTriangle className="size-3.5" />
-              <span className={compact ? "hidden sm:inline" : undefined}>Check</span>
-            </span>
-          )}
-        </button>
-      </SheetTrigger>
+          >
+            <PiFingerprintLight
+              className={cn(
+                "size-4",
+                triggerNeedsAttention ? "text-amber-600" : "text-primary"
+              )}
+            />
+            {!hasTriggerScore && (
+              <span className={compact ? "hidden sm:inline" : undefined}>
+                GyraHub
+              </span>
+            )}
+            {address && scoreQuery.isLoading && (
+              <HiArrowPath className="size-4 animate-spin text-muted-foreground" />
+            )}
+            {hasTriggerScore && (
+              <span className="text-xs font-bold tabular-nums text-foreground">
+                {triggerScoreValue.toFixed(2)}
+              </span>
+            )}
+            {triggerNeedsAttention && (
+              <span
+                className={`${
+                  compact ? "hidden sm:inline-flex" : "inline-flex"
+                } items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800 dark:bg-amber-900 dark:text-amber-200`}
+              >
+                <HiExclamationTriangle className="size-3.5" />
+                <span className={compact ? "hidden sm:inline" : undefined}>
+                  Check
+                </span>
+              </span>
+            )}
+          </button>
+        </SheetTrigger>
+      )}
       <SheetContent
         side={sheetSide}
         className="!overflow-hidden !p-0 transition-[width,max-width] duration-300 ease-out"
@@ -489,10 +506,10 @@ export const IdentityHubDrawer = ({
                         <PiFingerprintLight className="size-6 shrink-0" />
                         <span>GyraHub</span>
                       </SheetTitle>
-                      <p className="mt-1 text-sm text-muted-foreground text-left">
+                      <SheetDescription className="mt-1 text-left">
                         Your identity checkpoint for submission and score
                         updates
-                      </p>
+                      </SheetDescription>
                     </div>
                   </div>
                   <button

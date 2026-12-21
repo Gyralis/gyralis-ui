@@ -14,10 +14,16 @@ import {
   LuTrophy,
 } from "react-icons/lu"
 
+import { seasonGames } from "@/lib/participation/season-games"
 import {
   canEnter,
+  earlyBirdBonus,
+  guaranteedPrizePool,
   seasonMilestones,
+  seasonMonth,
   seasonPhases,
+  seasonPrizePool,
+  seasonStart,
   type SeasonPhase,
 } from "@/lib/participation/season-preview"
 import {
@@ -33,6 +39,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { InfoNotice } from "@/components/ui/info-notice"
 
 import { ProgressBar } from "./participation-ui"
 import { useSeason } from "./season-context"
@@ -88,7 +95,7 @@ export function SeasonControls() {
             </select>
           </label>
         )}
-        {!canEnter(state.phase) && (
+        {state.phase !== "announced" && !canEnter(state.phase) && (
           <label className="s-checkbox">
             <input
               type="checkbox"
@@ -166,18 +173,9 @@ export function SeasonEntryButton() {
         >
           Enter Season · 1 USDC <LuArrowRight />
         </button>
-      ) : state.registered ? (
-        <span className="s-entry-confirmed">
-          <LuCheck /> Registered{" "}
-          {state.earlyBird && (
-            <span className="s-pill">
-              <LuAward /> Early Bird
-            </span>
-          )}
-        </span>
-      ) : (
+      ) : !state.registered ? (
         <span className="s-muted">Season registration is closed</span>
-      )}
+      ) : null}
       <Dialog
         open={Boolean(dialog)}
         onOpenChange={(open) => {
@@ -214,8 +212,8 @@ export function SeasonEntryButton() {
                 {isRefund
                   ? "You can enter again before registration closes. Network fees are not refunded."
                   : state.phase === "late"
-                  ? "Your eligible claims and streaks since December 1 are included. Progress in Season Games updates automatically."
-                  : "Your Early Bird badge is ready. Come back December 1 to start your daily routine."}
+                  ? "Your eligible claims and streaks since January 1 are included. Progress in Season Games updates automatically."
+                  : `Keep your entry until January 1 to earn the Early Bird badge and +${earlyBirdBonus} SP.`}
               </p>
               <button className="p-button" onClick={() => setDialog(null)}>
                 Continue <LuArrowRight />
@@ -231,13 +229,14 @@ export function SeasonEntryButton() {
                 <strong>1 USDC</strong>
               </div>
               <ul className="s-entry-terms">
-                <li>Season: December 1–31, 2026 · UTC</li>
-                <li>Full entry-fee refund before December 1, 00:00 UTC</li>
+                <li>Season: January 1–31, 2027 · UTC</li>
+                <li>Full entry-fee refund before January 1, 00:00 UTC</li>
                 <li>No withdrawal or refund after the Season begins</li>
-                <li>$250 guaranteed · top 15% paid, rounded up</li>
                 <li>
-                  Final payout table published after December 4, 00:00 UTC
+                  Top participants will share the prize pool of at least $
+                  {guaranteedPrizePool}.
                 </li>
+                <li>Final payout table published after January 4, 00:00 UTC</li>
               </ul>
               <p className="p-caption">
                 {entries} entries currently. Entry does not grant individual
@@ -334,12 +333,13 @@ export function SeasonEntryButton() {
 
 export function SeasonHeader({
   pageHeader = false,
-  title = "Gyralis Season",
+  title = "Gyralis Claiming Season",
 }: {
   pageHeader?: boolean
   title?: string
 }) {
   const Heading = pageHeader ? "h1" : "h2"
+  const { state } = useSeason()
   return (
     <header className="s-season-header p-surface is-prominent">
       <div className="s-season-header-copy">
@@ -348,18 +348,22 @@ export function SeasonHeader({
         </div>
         <div className="s-header-eyebrow">
           <span className="p-eyebrow">SEASON 1: BETA EDITION</span>
-          <span className="s-pill is-green">Season Announced</span>
+          <span className="s-pill is-green">
+            {state.phase === "announced"
+              ? "Season Announced"
+              : seasonPhases[state.phase].label}
+          </span>
         </div>
         <Heading>{title}</Heading>
         <p>One participation layer. Many ways to earn.</p>
         <div className="s-hero-metrics">
           <div
             className="s-hero-metric"
-            aria-label="$250 guaranteed prize pool"
+            aria-label={`$${guaranteedPrizePool} guaranteed prize pool`}
           >
             <LuDollarSign className="s-hero-metric-icon" aria-hidden="true" />
             <span>
-              <strong>$250</strong>
+              <strong>${guaranteedPrizePool}</strong>
               <small>GTD Prize Pool</small>
             </span>
           </div>
@@ -367,15 +371,17 @@ export function SeasonHeader({
             <LuCalendarDays className="s-hero-metric-icon" aria-hidden="true" />
             <span>
               <strong>
-                <time dateTime="2026-12">December</time>
+                <time dateTime={seasonStart.slice(0, 7)}>{seasonMonth}</time>
               </strong>
               <small>Starts</small>
             </span>
           </div>
         </div>
-        <div className="s-header-actions">
-          <SeasonEntryButton />
-        </div>
+        {state.phase !== "announced" && (
+          <div className="s-header-actions">
+            <SeasonEntryButton />
+          </div>
+        )}
       </div>
       <div className="s-season-visual" aria-hidden="true">
         <Image
@@ -402,7 +408,7 @@ function SeasonRuleSection({
 }: {
   value: string
   title: string
-  summary: string
+  summary?: string
   children: ReactNode
 }) {
   return (
@@ -410,7 +416,7 @@ function SeasonRuleSection({
       <AccordionTrigger className="s-rule-trigger">
         <span>
           <strong>{title}</strong>
-          <span>{summary}</span>
+          {summary && <span className="s-rule-summary">{summary}</span>}
         </span>
       </AccordionTrigger>
       <AccordionContent className="s-rule-content">
@@ -422,10 +428,11 @@ function SeasonRuleSection({
 
 export function SeasonRules() {
   const { state, entries, pending, transact, rank } = useSeason()
+  const pool = seasonPrizePool(entries)
   const [open, setOpen] = useState(false)
   const inPaidPosition =
     state.registered && (rank ?? Infinity) <= Math.ceil(entries * 0.15)
-  const published = !["registration", "late"].includes(state.phase)
+  const published = state.phase !== "announced" && !canEnter(state.phase)
   return (
     <Accordion
       type="multiple"
@@ -435,29 +442,29 @@ export function SeasonRules() {
       <SeasonRuleSection
         value="calendar"
         title="Season Calendar"
-        summary="Dec 1–31 · Registration opens Nov 24"
+        summary="Jan 1–31 · Registration opens Dec 25"
       >
         <div className="s-timeline">
           {[
             [
-              "Nov 24",
+              "Dec 25",
               "Registration opens",
               "1 USDC entry. Full entry-fee refunds before the start.",
             ],
             [
-              "Dec 1",
+              "Jan 1",
               "Season starts",
               "Entries lock. Late registration continues with backdated activity.",
             ],
             [
-              "Dec 4",
+              "Jan 4",
               "Late entry closes",
               "Final entries, pool and payout structure can be published.",
             ],
             [
-              "Jan 1",
+              "Feb 1",
               "Scoring ends",
-              "Includes all of December 31. Results enter review.",
+              "Includes all of January 31. Results enter review.",
             ],
             [
               "After review",
@@ -473,126 +480,116 @@ export function SeasonRules() {
           ))}
         </div>
       </SeasonRuleSection>
-      <SeasonRuleSection
-        value="prizes"
-        title="Prize Pool"
-        summary={`$${Math.max(
-          250,
-          entries
-        )} pool · $250 guaranteed · Top 15% paid`}
-      >
+      <SeasonRuleSection value="prizes" title="Prize Pool">
         <h2>
-          ${Math.max(250, entries)} <small>USD value</small>
+          ${pool}{" "}
+          <small>
+            {pool > guaranteedPrizePool
+              ? `USD · $${guaranteedPrizePool} guaranteed`
+              : "USD guaranteed"}
+          </small>
         </h2>
-        <p>
-          $250 guaranteed. If entry fees exceed $250, the full entry-fee pool is
-          distributed.
-        </p>
-        <div className="s-prize-facts">
-          <span>
-            <strong>{entries}</strong>{" "}
-            {published ? "entries" : "current entries"}
-          </span>
-          <span>
-            <strong>{Math.ceil(entries * 0.15)}</strong>{" "}
-            {published ? "paid places" : "provisional paid places"}
-          </span>
-        </div>
-        <div className="s-callout">
-          <LuInfo />
-          <p>
-            <strong>Payout table pending</strong>
-            <br />
-            The full rank-to-prize table is published after late registration
-            closes. Payout percentages and the prize asset are awaiting
-            approval.
-          </p>
-        </div>
-        <p className="p-caption">
-          Points determine rank. They do not convert directly into a fixed cash
-          value.
-        </p>
+        {state.phase !== "announced" && (
+          <div className="s-prize-facts">
+            <span>
+              <strong>{entries}</strong>{" "}
+              {published ? "entries" : "current entries"}
+            </span>
+            <span>
+              <strong>{Math.ceil(entries * 0.15)}</strong>{" "}
+              {published ? "paid places" : "provisional paid places"}
+            </span>
+          </div>
+        )}
+        <InfoNotice className="w-full">
+          <strong className="block">
+            Top participants will share the prize pool.
+          </strong>
+          Your Season Points determine your rank, not a fixed cash value.
+        </InfoNotice>
       </SeasonRuleSection>
-      <SeasonRuleSection
-        value="points"
-        title="How to Earn Season Points"
-        summary="Claims + Loop streaks + Season Games"
-      >
+      <SeasonRuleSection value="points" title="How to Earn Season Points">
         <ol className="s-rule-list">
           <li>
             <strong>
               Claim daily ·{" "}
-              <SeasonPointsValue as="span" value={1} size="sm" showPlus />
+              <span className="s-rule-points">
+                <SeasonPointsValue as="span" value={1} size="sm" showPlus /> per
+                claim
+              </span>
             </strong>
             <span>
-              One eligible claim per daily period in each regular Season Loop.
+              Claim once per day in each regular Season Loop you qualify for.
             </span>
           </li>
           <li>
-            <strong>Build a streak in each Loop</strong>
+            <strong>Build Season streaks</strong>
             <span>
-              {seasonMilestones.map((milestone, index) => (
+              Claim on consecutive days in the same regular Season Loop. Each
+              Loop’s Season streak starts at zero, separate from your all-time
+              streak. Earn each bonus once per Loop per Season.
+            </span>
+            <div className="s-rule-milestones">
+              {seasonMilestones.map((milestone) => (
                 <span key={milestone.streak}>
-                  {index > 0 && " · "}
                   {milestone.streak} days{" "}
                   <SeasonPointsValue
                     as="span"
                     value={milestone.points}
-                    size="xs"
+                    size="sm"
                     showPlus
                   />
                 </span>
               ))}
-              . Each milestone once per Loop per Season.
-            </span>
+            </div>
           </li>
           <li>
-            <strong>Complete Season Games</strong>
-            <span>
-              Half Season In{" "}
-              <SeasonPointsValue as="span" value={15} size="xs" showPlus />, All
-              Season Long{" "}
-              <SeasonPointsValue as="span" value={30} size="xs" showPlus /> and
-              The Rule of 3{" "}
-              <SeasonPointsValue as="span" value={9} size="xs" showPlus /> add
-              to the same game-bonus total. Half Season In and All Season Long
-              stack. Claim Race starts with Gardens Race: the first 10 to reach
-              10 Gardens claims. No streak required. Its{" "}
-              <SeasonPointsValue as="span" value={10} size="xs" showPlus />{" "}
-              reward remains reserved until winner confirmation rules are
-              finalized.
-            </span>
+            <strong>
+              Complete Season Games for{" "}
+              <span className="s-rule-points">extra bonus points</span>
+            </strong>
+            <span>{seasonGames.map((game) => game.title).join(" · ")}</span>
           </li>
         </ol>
-        <p className="p-caption">
-          Weekend Ritual: register each Saturday and claim Sunday for{" "}
-          <SeasonPointsValue as="span" value={3} size="xs" showPlus /> extra.
-          Four opportunities, up to{" "}
-          <SeasonPointsValue as="span" value={12} size="xs" /> extra. No regular
-          streak bonus. Only this dedicated Loop counts for its weekend reward.
-        </p>
       </SeasonRuleSection>
       <SeasonRuleSection
         value="participation"
         title="Participation Rules"
-        summary="Entry, missed periods and rewards"
+        summary="Entry, Season streaks and rankings"
       >
         <div className="s-callout">
           <LuAward />
           <p>
-            <strong>Early Bird badge</strong>
+            <strong>
+              Early Bird badge ·{" "}
+              <span className="s-rule-points">
+                <SeasonPointsValue
+                  as="span"
+                  value={earlyBirdBonus}
+                  size="sm"
+                  showPlus
+                />{" "}
+                bonus
+              </span>
+            </strong>
             <br />
-            Register before December 1 and retain your entry at the start. No
-            extra SP.
+            Register before January 1 and keep your entry until the Season
+            starts to earn this one-time bonus.
           </p>
         </div>
         <p>
-          Late entrants receive eligible activity from December 1. Limited-place
+          Late entrants receive eligible activity from January 1. Limited-place
           game qualification remains provisional until late registration closes.
         </p>
         <p>
-          Miss a daily period and that Loop’s current streak resets. Points
-          already earned stay yours. All-time progression is separate.
+          Season streaks are tracked separately for each regular Season Loop.
+          Missing a day resets only that Loop’s Season streak. You keep the SP
+          you’ve earned.
+        </p>
+        <p>
+          Season streak bonuses count only toward your{" "}
+          <span className="s-rule-points">Season Points (SP)</span>. The
+          All-Time leaderboard ranks players separately by GP.
         </p>
         <p>
           Loop claim rewards remain yours even if you finish outside paid

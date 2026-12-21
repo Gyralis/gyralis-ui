@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import type { LoopEligibilityProvider } from "@/data/loops-data"
+import { useQueryClient } from "@tanstack/react-query"
 import { isAddress, parseAbi, zeroAddress, type Address } from "viem"
 import {
   useAccount,
@@ -19,6 +20,7 @@ import {
   getLoopContractAbi,
   loopContractMethods,
 } from "@/lib/contracts/loop-contracts"
+import { useRequirementsAction } from "@/lib/hooks/loops/use-loop-requirements"
 import { isWalletRejection } from "@/lib/loops/claim-errors"
 import type { LoopActionConfirmation } from "@/lib/loops/loop-action-confirmation"
 import { getSavedRwagmiToken } from "@/lib/loops/rwagmi-token-store"
@@ -35,7 +37,10 @@ import {
 } from "@/lib/transaction-toast-messages"
 import { useToast } from "@/components/ui/use-toast"
 
-import { useStandardLoopWalletRegistration } from "./use-standard-loop-wallet-registration"
+import {
+  cacheConfirmedRegistration,
+  useStandardLoopWalletRegistration,
+} from "./use-standard-loop-wallet-registration"
 
 const ELIGIBILITY_ENDPOINTS: Record<LoopEligibilityProvider, string> = {
   gardens: "/api/gardens",
@@ -101,7 +106,8 @@ export function useStandardLoopClaim({
   tokenDecimals,
   tokenSymbol,
 }: UseStandardLoopClaimParams) {
-  const [hasEnteredNextPeriod, setHasEnteredNextPeriod] = useState(false)
+  const queryClient = useQueryClient()
+  const [rwagmiEntryScope, setRwagmiEntryScope] = useState<string>()
   const [lastClaimedAmount, setLastClaimedAmount] = useState<bigint>()
   const [pendingAction, setPendingAction] = useState<PendingAction>("enter")
   const [submissionStage, setSubmissionStage] =
@@ -115,6 +121,7 @@ export function useStandardLoopClaim({
   const hasConfirmedClaim = confirmedClaimScope === claimScope
   const currentChainId = useChainId()
   const { toast } = useToast()
+  const requirements = useRequirementsAction(chainId, address)
   const { writeContractAsync } = useWriteContract()
   const abi = useMemo(() => getLoopContractAbi(chainId, "loop"), [chainId])
   const validAddress = isAddress(address)
@@ -181,8 +188,7 @@ export function useStandardLoopClaim({
     claimerStatus != null &&
     !claimerStatusQuery.error &&
     !isRegistered &&
-    !hasClaimed &&
-    !hasEnteredNextPeriod
+    !hasClaimed
   const registration = useStandardLoopWalletRegistration({
     address,
     chainId,
@@ -263,10 +269,10 @@ export function useStandardLoopClaim({
   const isClaimable = usesUserPhase
     ? !hasClaimed && userPhase === StandardLoopPhase.Claimable
     : isRegistered && !hasClaimed && claimableAmount > 0n
-  const registeredForNextPeriod =
-    hasEnteredNextPeriod ||
-    (!usesUserPhase && registration.registeredForNextPeriod) ||
-    (usesUserPhase && userPhase === StandardLoopPhase.Cooldown)
+  const registeredForNextPeriod = usesUserPhase
+    ? rwagmiEntryScope === claimScope ||
+      userPhase === StandardLoopPhase.Cooldown
+    : registration.registeredForNextPeriod
   const isEntered =
     (registeredForNextPeriod && (!usesUserPhase || claimerStatus != null)) ||
     (isRegistered && !hasClaimed && !isClaimable)
@@ -299,7 +305,7 @@ export function useStandardLoopClaim({
   const receiptLogs = receipt.data?.logs
 
   useEffect(() => {
-    setHasEnteredNextPeriod(false)
+    setRwagmiEntryScope(undefined)
     setLastClaimedAmount(undefined)
     setPendingAction("enter")
     setSubmissionStage("idle")
@@ -333,6 +339,15 @@ export function useStandardLoopClaim({
       return
     }
 
+    const registrationConfirmed =
+      usesUserPhase ||
+      cacheConfirmedRegistration(
+        queryClient,
+        { address, chainId, currentPeriod, user: connectedAccount },
+        { status: receiptStatus, logs: receiptLogs }
+      )
+    if (usesUserPhase) setRwagmiEntryScope(claimScope)
+
     void onActionConfirmed?.({
       action: confirmedAction,
       chainId,
@@ -350,7 +365,6 @@ export function useStandardLoopClaim({
       })
     }
 
-    setHasEnteredNextPeriod(true)
     if (confirmedAction === "claim") {
       setLastClaimedAmount(claimedAmount)
       // A successful receipt proves the claim even if the RPC's next read lags.
@@ -366,8 +380,12 @@ export function useStandardLoopClaim({
               decimals: tokenDecimals,
               symbol: tokenSymbol,
             })
-          : "Entered the Loop",
-      description: "You’re registered for the next claim period.",
+          : registrationConfirmed
+          ? "Entered the Loop"
+          : "Transaction confirmed",
+      description: registrationConfirmed
+        ? "You’re registered for the next claim period."
+        : "Registration for the next claim period is still unverified.",
       type: "success",
       link: transactionUrl
         ? { href: transactionUrl, label: BLOCKSCOUT_TRANSACTION_LABEL }
@@ -383,13 +401,17 @@ export function useStandardLoopClaim({
       })
     })
   }, [
+    address,
     chainId,
     claimScope,
     claimableAmount,
+    connectedAccount,
+    currentPeriod,
     onConfirmed,
     onClaimConfirmed,
     onActionConfirmed,
     pendingAction,
+    queryClient,
     refreshAccountState,
     receipt.isSuccess,
     receiptStatus,
@@ -400,6 +422,7 @@ export function useStandardLoopClaim({
     tokenSymbol,
     transactionUrl,
     txHash,
+    usesUserPhase,
   ])
 
   useEffect(() => {
@@ -439,7 +462,9 @@ export function useStandardLoopClaim({
     if (eligibilityProvider === "rwagmi" && !rwagmiToken) {
       toast({
         title: "Add your RWAGMI token",
-        description: "Use Add token on the Loop card before registering.",
+        description:
+          "Select Set up RWAGMI on the Loop card before registering.",
+        link: requirements,
         type: "info",
       })
       return
@@ -484,6 +509,7 @@ export function useStandardLoopClaim({
           toast({
             title: "Passport score too low",
             description: getPassportScoreRequiredMessage(payload.error),
+            link: requirements,
             type: "warning",
           })
           return
@@ -493,6 +519,7 @@ export function useStandardLoopClaim({
           const remaining = payload.claimsRemaining
           toast({
             title: "More claims required",
+            link: requirements,
             description:
               typeof remaining === "number"
                 ? `${remaining} more ${
@@ -504,12 +531,21 @@ export function useStandardLoopClaim({
           return
         }
 
-        if (payload.code === PROVIDER_ELIGIBILITY_REQUIRED_CODE) {
+        if (
+          payload.code === PROVIDER_ELIGIBILITY_REQUIRED_CODE ||
+          payload.code === "TOKEN_NOT_FOUND"
+        ) {
           toast({
             title: "Not eligible yet",
-            description: getProviderEligibilityMessage(eligibilityProvider),
+            description:
+              payload.code === "TOKEN_NOT_FOUND"
+                ? "Check that the token address matches your RWAGMI launch."
+                : getProviderEligibilityMessage(eligibilityProvider),
             type: "warning",
-            link: { href: "/eligibilities", label: "How to enter" },
+            link: requirements ?? {
+              href: "/eligibilities",
+              label: "How to enter",
+            },
           })
           return
         }

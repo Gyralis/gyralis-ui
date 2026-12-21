@@ -1,15 +1,21 @@
 "use client"
 
-import { Suspense, useEffect, useState } from "react"
+import { Suspense, useEffect, useRef, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { LoopCardsData } from "@/data/loops-data"
-import { LuArrowRight } from "react-icons/lu"
+import { upcomingGardensLoop } from "@/data/upcoming-loops"
+import { LuArrowRight, LuChevronLeft, LuChevronRight } from "react-icons/lu"
 
 import { gameView, seasonGames } from "@/lib/participation/season-games"
+import { canScore } from "@/lib/participation/season-preview"
+import { formatShortMonth } from "@/lib/utils/time"
 import MagicBento from "@/components/ui/magic-bento"
 
+import { useCardMotion } from "./card-motion-preview"
+import { LoopCardLayout } from "./loop-card-layout"
 import { LoopOpportunityCard } from "./loop-directory"
+import { LoopPractice } from "./loop-practice"
 import { useParticipationSearch } from "./participation-shell"
 import {
   EmptyState,
@@ -21,6 +27,36 @@ import { useSeason } from "./season-context"
 import { SeasonGameDescription, SeasonGameTitle } from "./season-game-labels"
 import { SeasonPointsValue } from "./season-points-value"
 import { SeasonPreview } from "./season-preview"
+
+const upcomingLoops = [upcomingGardensLoop]
+
+function UpcomingLoopCard({ loop }: { loop: (typeof upcomingLoops)[number] }) {
+  return (
+    <LoopCardLayout
+      title={loop.title}
+      artwork={loop.artwork}
+      logo={loop.logo}
+      compact={{
+        reward: (
+          <dl className="p-loop-claim-metrics p-upcoming-loop-details">
+            <div>
+              <dt>Rewards</dt>
+              <dd>{loop.rewards}</dd>
+            </div>
+            <div>
+              <dt>Release date</dt>
+              <dd>
+                <time dateTime={loop.releaseMonth}>
+                  {formatShortMonth(loop.releaseMonth)}
+                </time>
+              </dd>
+            </div>
+          </dl>
+        ),
+      }}
+    />
+  )
+}
 
 const ecosystems = [
   {
@@ -53,7 +89,103 @@ const ecosystems = [
     type: "Protocol",
     match: "True Loopers",
   },
+  {
+    name: "RWAGMI",
+    image: "/rwagmi-logo.png",
+    type: "Protocol",
+    match: "RWAGMI",
+  },
 ]
+
+function EcosystemCarousel({
+  items,
+  onSelect,
+}: {
+  items: typeof ecosystems
+  onSelect: (match: string) => void
+}) {
+  const viewport = useRef<HTMLDivElement>(null)
+  const [canGoBack, setCanGoBack] = useState(false)
+  const [canGoForward, setCanGoForward] = useState(false)
+  const { mode, reducedMotion } = useCardMotion()
+
+  useEffect(() => {
+    const row = viewport.current
+    if (!row) return
+    const updateArrows = () => {
+      setCanGoBack(row.scrollLeft > 1)
+      setCanGoForward(row.scrollWidth - row.clientWidth - row.scrollLeft > 1)
+    }
+    row.scrollLeft = 0
+    updateArrows()
+    const observer = new ResizeObserver(updateArrows)
+    observer.observe(row)
+    row.addEventListener("scroll", updateArrows, { passive: true })
+    return () => {
+      row.removeEventListener("scroll", updateArrows)
+      observer.disconnect()
+    }
+  }, [items.length])
+
+  function move(direction: -1 | 1) {
+    const row = viewport.current
+    // The second card starts one full card width plus the grid gap from zero.
+    const step = row?.querySelector<HTMLElement>(
+      ".p-ecosystem:nth-child(2)"
+    )?.offsetLeft
+    if (!row || !step) return
+    row.scrollBy({
+      left: direction * step,
+      behavior: reducedMotion || mode === "off" ? "auto" : "smooth",
+    })
+  }
+
+  return (
+    <section className="p-ecosystems" aria-label="Explore ecosystems">
+      <SectionTitle title="Explore ecosystems" />
+      <div className="p-ecosystem-carousel">
+        <button
+          type="button"
+          className="p-ecosystem-arrow"
+          aria-label="Previous ecosystem"
+          disabled={!canGoBack}
+          onClick={() => move(-1)}
+        >
+          <LuChevronLeft aria-hidden="true" />
+        </button>
+        <div className="p-ecosystem-viewport" ref={viewport}>
+          <MagicBento className="p-ecosystem-grid">
+            {items.map((item) => (
+              <button
+                type="button"
+                key={item.name}
+                className="p-ecosystem p-surface"
+                data-magic-bento-card=""
+                onClick={() => onSelect(item.match)}
+              >
+                <Image src={item.image} width={34} height={34} alt="" />
+                <span>
+                  <strong>{item.name}</strong>
+                  <small>{item.type}</small>
+                </span>
+                <LuArrowRight />
+              </button>
+            ))}
+          </MagicBento>
+        </div>
+        <button
+          type="button"
+          className="p-ecosystem-arrow"
+          aria-label="Next ecosystem"
+          disabled={!canGoForward}
+          onClick={() => move(1)}
+        >
+          <LuChevronRight aria-hidden="true" />
+        </button>
+      </div>
+    </section>
+  )
+}
 
 function DiscoverContent() {
   const { state } = useSeason()
@@ -78,23 +210,40 @@ function DiscoverContent() {
   const activeLoops = [...loops].sort(
     (a, b) => [3, 4, 6, 9].indexOf(a.id) - [3, 4, 6, 9].indexOf(b.id)
   )
+  const upcoming = upcomingLoops.filter((loop) =>
+    matches(
+      `Upcoming Loops ${loop.title} ${formatShortMonth(loop.releaseMonth)}`
+    )
+  )
   const games = seasonGames.filter((game) =>
     matches(`${game.title} ${game.type} ${game.description}`)
   )
   const eco = ecosystems.filter((item) => matches(`${item.name} ${item.type}`))
   const showForYou = tab === "For You" && !search && !ecosystem
-  const showLoops = ["For You", "Loops"].includes(tab)
+  const showPractice = tab === "How Loops Work" && !search
+  const showLoops = tab === "For You" || (tab === "How Loops Work" && !!search)
+  const showUpcoming =
+    tab === "Upcoming Loops" || (tab === "For You" && !!search)
   const showGames = ["For You", "Season Games"].includes(tab)
   const showEcosystems = ["For You", "Ecosystems"].includes(tab) && !ecosystem
   const noResults =
+    !showPractice &&
     !(showLoops && activeLoops.length) &&
+    !(showUpcoming && upcoming.length) &&
     !(showGames && games.length) &&
     !(showEcosystems && eco.length)
   return (
     <>
-      <SeasonPreview pageHeader title="Gyralis Season" />
+      <SeasonPreview pageHeader />
       <FilterTabs
-        items={["For You", "Loops", "Season Games", "Ecosystems"]}
+        items={[
+          "For You",
+          "How Loops Work",
+          "Upcoming Loops",
+          "Season Games",
+          "Ecosystems",
+        ]}
+        counts={{ "Upcoming Loops": upcomingLoops.length }}
         value={tab}
         onChange={(value) => {
           setTab(value)
@@ -103,6 +252,7 @@ function DiscoverContent() {
         label="Discover categories"
       />
       {search && <p className="p-muted">Search results for “{inputSearch}”</p>}
+      {showPractice && <LoopPractice />}
       {ecosystem && (
         <div className="p-section-title">
           <h2>
@@ -116,16 +266,15 @@ function DiscoverContent() {
       )}
       {showLoops && activeLoops.length > 0 && (
         <section>
-          <SectionTitle
-            title={showForYou ? "Your active Loops" : "Explore Loops"}
-          />
+          <SectionTitle title={showForYou ? "Active Loops" : "Explore Loops"} />
           <MagicBento className="p-loop-grid">
             {(showForYou ? activeLoops.slice(0, 3) : activeLoops).map(
               (loop) => (
                 <LoopOpportunityCard
                   key={loop.id}
                   loop={loop}
-                  compact={tab === "Loops" || tab === "For You"}
+                  compact
+                  showRewardLabel={tab !== "For You"}
                   demoStatus={
                     showForYou
                       ? state.loops.find((item) => item.id === loop.id)
@@ -140,38 +289,28 @@ function DiscoverContent() {
           </MagicBento>
         </section>
       )}
-      {showEcosystems && eco.length > 0 && (
+      {showUpcoming && upcoming.length > 0 && (
         <section>
-          <SectionTitle title="Explore ecosystems" />
-          <MagicBento className="p-ecosystem-grid">
-            {eco.map((item) => (
-              <button
-                type="button"
-                key={item.name}
-                className="p-ecosystem p-surface"
-                data-magic-bento-card=""
-                onClick={() => {
-                  setEcosystem(item.match)
-                  setTab("For You")
-                }}
-              >
-                <Image src={item.image} width={34} height={34} alt="" />
-                <span>
-                  <strong>{item.name}</strong>
-                  <small>{item.type}</small>
-                </span>
-                <LuArrowRight />
-              </button>
+          <SectionTitle title="Upcoming Loops" />
+          <MagicBento className="p-loop-grid">
+            {upcoming.map((loop) => (
+              <UpcomingLoopCard key={loop.title} loop={loop} />
             ))}
           </MagicBento>
         </section>
       )}
+      {showEcosystems && eco.length > 0 && (
+        <EcosystemCarousel
+          items={eco}
+          onSelect={(match) => {
+            setEcosystem(match)
+            setTab("For You")
+          }}
+        />
+      )}
       {showGames && games.length > 0 && (
         <section>
-          <SectionTitle
-            title="Go further this Season"
-            subtitle="Complete Season Games. Earn extra SP."
-          />
+          <SectionTitle title="Go further this upcoming Season." />
           <MagicBento className="p-featured-grid">
             {games
               .slice(0, tab === "Season Games" ? games.length : 2)
@@ -181,6 +320,7 @@ function DiscoverContent() {
                   <Link
                     className="p-featured-card p-surface"
                     data-magic-bento-card=""
+                    data-season-inactive={!canScore(state.phase) || undefined}
                     key={game.id}
                     href={`/games?game=${game.id}`}
                   >
@@ -229,15 +369,22 @@ function DiscoverContent() {
           </MagicBento>
         </section>
       )}
-      {noResults && (
+      {noResults && tab === "Upcoming Loops" ? (
         <EmptyState
-          title="Nothing in this orbit yet"
-          description="Try a different category or search for a Loop, Season Game, or ecosystem."
-          onReset={() => {
-            setTab("For You")
-            setEcosystem(null)
-          }}
+          title="No matching upcoming Loops"
+          description="Try another Loop name or clear your search."
         />
+      ) : (
+        noResults && (
+          <EmptyState
+            title="Nothing in this orbit yet"
+            description="Try a different category or search for a Loop, Season Game, or ecosystem."
+            onReset={() => {
+              setTab("For You")
+              setEcosystem(null)
+            }}
+          />
+        )
       )}
     </>
   )

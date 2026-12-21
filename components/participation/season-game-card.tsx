@@ -18,7 +18,11 @@ import {
   weekendView,
   type SeasonGame,
 } from "@/lib/participation/season-games"
-import { canScore } from "@/lib/participation/season-preview"
+import {
+  canScore,
+  scoringEnd,
+  seasonStart,
+} from "@/lib/participation/season-preview"
 import {
   Tooltip,
   TooltipContent,
@@ -38,11 +42,14 @@ export function SeasonGameCard({
   game: SeasonGame
   onOpen: (trigger: HTMLButtonElement) => void
 }) {
+  const { state } = useSeason()
+  const inactive = !canScore(state.phase)
   const isRace = game.id === "race"
   return (
     <article
       className={`s-game-card p-surface ${isRace ? "s-game-card-race" : ""}`}
       data-magic-bento-card=""
+      data-season-inactive={inactive || undefined}
     >
       <div className="s-game-card-art" aria-hidden="true">
         <Image
@@ -69,7 +76,9 @@ export function SeasonGameCard({
           type="button"
           onClick={(event) => onOpen(event.currentTarget)}
           aria-haspopup="dialog"
-          aria-label={`How ${game.title} works`}
+          aria-label={`How ${game.title} works${
+            inactive ? ". Season scoring is inactive." : ""
+          }`}
         >
           <span className="s-game-open-arrow" aria-hidden="true">
             <LuArrowRight />
@@ -185,12 +194,13 @@ function WeekendTimeline({
   return (
     <div className="s-weekend-timeline">
       <span className="sr-only">
-        The line tracks time through December. Checkmarks show claimed weekends.
+        The line tracks time through the Season. Checkmarks show claimed
+        weekends.
       </span>
       <div className="s-weekend-timeline-track" aria-hidden="true">
         <span style={{ transform: `scaleX(${timeline.progress / 100})` }} />
       </div>
-      <ol aria-label="December weekend claims">
+      <ol aria-label="Season weekend claims">
         {timeline.stops.map((weekend) => {
           const date = new Date(weekend.claimAt).toLocaleDateString("en-US", {
             month: "short",
@@ -336,7 +346,7 @@ function SeasonDayPills({
           const day = index + 1
           const filled = countedDays.includes(day)
           const missed = missedDays.includes(day)
-          const date = `Dec. ${day}`
+          const date = `Jan. ${day}`
           const status = filled
             ? "Claimed"
             : missed
@@ -428,7 +438,10 @@ export function SeasonGameDetails({ game }: { game: SeasonGame }) {
           ))}
         </ul>
       </section>
-      {game.id === "weekend" && <WeekendParticipation />}
+      {/* TODO: In January 2027, verify the Weekend Loop schedule and registration
+          and claim windows before restoring this section.
+          {game.id === "weekend" && <WeekendParticipation />}
+      */}
     </div>
   )
 }
@@ -542,7 +555,7 @@ function WeekendParticipation() {
               dispatch({ type: "weekend-clock", time: event.target.value })
             }
           >
-            <option value="2026-11-27T12:00:00Z">Before first weekend</option>
+            <option value={seasonStart}>Before first weekend</option>
             {weekendSchedule.flatMap((weekend) => [
               <option
                 key={`r${weekend.id}`}
@@ -557,10 +570,10 @@ function WeekendParticipation() {
                 Weekend {weekend.id} · Sunday claim
               </option>,
             ])}
-            <option value="2026-12-31T12:00:00Z">After final weekend</option>
+            <option value={scoringEnd}>After final weekend</option>
             {![
-              "2026-11-27T12:00:00Z",
-              "2026-12-31T12:00:00Z",
+              seasonStart,
+              scoringEnd,
               ...weekendSchedule.flatMap((weekend) => [
                 weekend.registerAt.replace("00:00:00Z", "12:00:00Z"),
                 weekend.claimAt.replace("00:00:00Z", "12:00:00Z"),

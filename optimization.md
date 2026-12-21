@@ -1,6 +1,6 @@
 # Gyralis optimization tracker
 
-Last updated: 2026-11-25
+Last updated: 2026-12-21
 
 One shared working file for agents and contributors. Organize reviews and follow-up work by page; keep shared-component findings with their owning page and cross-reference affected pages.
 
@@ -18,14 +18,20 @@ One shared working file for agents and contributors. Organize reviews and follow
 
 Status: no separate page review completed in this pass.
 
+- On 2026-12-14, How Loops Work replaced the duplicate Loops tab. One Gyralis Loop shares the directory card layout and uses a local practice wallet with a paused clock. Visitors can register, advance, claim, miss a period, go back and restart. The eligibility hint explains RWAGMI setup. Practice does not update wallets, live activity or points. The For You shortcuts and live Loops page remain available.
 - The shared Season header is covered by GAMES-006.
+- On 2026-12-14, the Explore heading changed to “Gyralis Claiming Season”. Games and Profile keep their page titles. All three headers show January 2027 and omit the Registered and Early Bird badges.
 - Shared Season header consistency, 2026-11-23: Explore, Games and Profile now use the same artwork, layout, “SEASON 1: BETA EDITION” label, subtitle, prize-pool label and entry action. Only their titles differ: “Gyralis Season”, “Season Games” and “Your Season”. Header entries are hidden, and the start-date metric reads “December”. This is a presentation change; reference dates, registration rules and entry counts elsewhere are unchanged. Browser verification remains pending under the code-only preference.
 - Opening a game from Explore is covered by GAMES-009.
 - Add Explore-specific findings here when the page is reviewed.
 
 ## Loops — `/loops`
 
-Status: no separate page review completed in this pass.
+Reviewed December 19, 2026. The review covered Loop data, registration checks and the handoff to Dashboard and Milestones. Browser interactions and real wallet transactions remain untested.
+
+- On 2026-12-14, Season claiming streaks began using the configured scoring window to skip wallet requests outside an active Season. The tab immediately displays the shared InfoNotice for both connected and disconnected visitors. Changing tabs updates the URL locally. The live streak table remains available during an active Season.
+
+- On 2026-12-14, the help icon on Loops and Explore began opening a guide for the selected Loop. **Loop requirements** above the directory compares active Loops in tabs. Eligibility warnings open the relevant guide, and connected wallets can complete RWAGMI token setup in the same dialog. The guide reads the server’s Passport threshold. Registration and claim checks are unchanged. React rendering tests cover the guide content and notification action. Mobile layout and keyboard focus still need browser verification.
 
 Season streak layout refinement, 2026-11-19: aligned the daily streak graph and its column heading to the right of their shared column. Extra row space now sits between the left Loop metadata and the graph, instead of after the graph. Loop metadata shows only the logo and title; community and chain text are removed. Streak points remain at the right edge. The existing graph width limit, 20-pill navigation and horizontally scrollable narrow-screen layout are preserved. Presentation-only changes; browser verification remains pending.
 
@@ -41,9 +47,37 @@ Earned streak annotations, 2026-11-19: achieved milestone pills show their recor
 
 - The mismatch between the active Loop roster and Games fixtures is covered by GAMES-007.
 - Live Loop claims versus Games preview progress is covered by GAMES-011.
-- Add Loops and My Streaks findings here when those flows are reviewed.
+
+### Registration and claim data
+
+- [x] **LOOPS-001 — Keep a confirmed registration visible while the index catches up.** Implemented and verified in code December 21, 2026.
+  - Previously, returning to a Loop could show the entry action again while the index lagged. The [claim hook](lib/hooks/loops/standard/use-standard-loop-claim.ts) now verifies a matching Register event from a successful receipt and updates the [wallet query](lib/hooks/loops/standard/use-standard-loop-wallet-registration.ts) for that chain, Loop, wallet and target period. Older reads are cancelled and forced refreshes reuse the confirmed result. RWAGMI keeps its contract phase check.
+  - [Seven regression tests](lib/hooks/loops/standard/use-standard-loop-wallet-registration.test.ts) cover cached and delayed negatives, remounting and the countdown label, scope changes, reverts, unrelated logs and the three event layouts shared with Latest Activity. All 112 tests passed. Browser interactions and real transactions remain untested.
+  - The confirmation lives in the in-memory query cache. After a full reload or cache eviction, the existing registration lookup still depends on index freshness.
+
+- [ ] **LOOPS-002 — Recover when the clock reaches zero before the chain advances.** High priority.
+  - The [countdown](components/participation/loop-claim-panel.tsx) marks a boundary refreshed before the read succeeds. The [controller](components/loops/standard-loop/use-standard-loop-card-controller.ts) refreshes settings and the previous period's participation together. If the RPC returns the old period, the same boundary cannot trigger another refresh while mounted.
+  - Retry only the current period with bounded backoff, then load participation using the new period key. Offer a retry after repeated failures.
+  - Simulate a slow chain returning period 228 twice before 229. Confirm the action updates without reloading, no new data is stored under 228 and retries stop on unmount.
+
+- [ ] **LOOPS-003 — Avoid unused Gnosis totals requests after a claim.**
+  - The [standard controller](components/loops/standard-loop/use-standard-loop-card-controller.ts) starts [up to five requests](lib/hooks/app/use-refresh-total-claims-after-claim.ts) to `/api/loops/claims-total` after a confirmed Gnosis claim. The current [directory](components/participation/loop-directory.tsx) does not mount the old 10K banner or inactive-card reader. [Milestones](lib/participation/milestones-query.ts) uses a separate cross-chain snapshot.
+  - Gate this reconciliation on a consumer of the Gnosis counter. Keep receipt handling, profile sync and Latest Activity independent.
+  - Verify zero legacy total requests from the current directory, one profile sync per confirmed transaction and unchanged cross-chain counts after indexing.
+
+- [ ] **LOOPS-004 — Align Soneium test cards with registration support.**
+  - The [directory roster](lib/loops/loop-requirements.ts) exposes two enabled standard Loops on chain 1868. Neither resolves in the [registration sources](lib/loops/registration-sources.ts). A wallet with neither current registration nor claim can reach this unsupported lookup and receive a 503.
+  - Provide a verified next-period read for these Loops or explicitly show the unsupported state before requesting it. Verify both hourly and daily test cards with new and already registered wallets.
 
 ## Games — `/games`
+
+On 2026-12-14, Games adopted the shared **Gyralis Claiming Season** header. The **Season Games** tab keeps its name. Cards on Games and Explore use muted artwork and rewards outside the scoring window. Each game still opens its full-color details. Rendering tests cover the Games header, all six Season phases and the modal triggers. Visual review remains pending.
+
+On 2026-12-14, collapsed Prizes & Rules cards show only the title and chevron. Participation Rules clarifies that missing a day resets only the affected Loop’s Season streak. Season streak bonuses count toward Season SP, while the All-Time leaderboard ranks players by GP.
+
+On 2026-12-14, Participation Rules added a one-time **+5 SP** Early Bird bonus for entries retained through kickoff. Preview scores and standings account for the bonus separately from claims, streaks and games. Late entries and withdrawals do not qualify.
+
+On 2026-12-14, Prizes & Rules was shortened. Prize Pool shows the guarantee once and explains the top 15% payout. How to Earn Season Points lists daily claims, Season streaks and Season Games. Each regular Loop starts a fresh streak each Season. Green highlights identify SP rewards, and the games list uses the current game titles.
 
 Reward copy clarification, 2026-11-25: game details explicitly identify rewards as Season Points (SP), including confirmed completion, per-Sunday rewards and the reserved race reward. Amounts, qualification and credit timing are unchanged.
 
@@ -173,12 +207,10 @@ Prizes & Rules layout update, 2026-11-16: all cards stack in one full-width colu
 
 Approved UI update, 2026-11-16: removed the visible “How it works” footer and its spacing from every game card. The named native button now covers the card without affecting its height; the hover/focus arrow, keyboard opening, focus outline, and foreground Loop/date controls are preserved. Browser interaction verification remains pending.
 
-- [ ] **GAMES-006 — Make the Season header reflect the current phase.**
+- [x] **GAMES-006 — Make the Season header reflect the current phase.**
 
-  - Classification: confirmed display bug.
-  - Current behavior: the header always says `Season Announced`, including during live play, review, and prizes.
-  - Proposed change: derive the status from the existing Season phase.
-  - Acceptance: each phase has an accurate label on Games and Explore without changing the approved titles or Explore metric layout.
+  - On 2026-12-14, the header began using the shared preview phase. The announcement no longer shows a closed registration message.
+  - Static React rendering verified all six phases across Explore, Games and Profile. Browser layout verification remains pending.
   - Evidence: [SeasonHeader](components/participation/season-panels.tsx).
 
 - [ ] **GAMES-007 — Make sample progress and Loop availability internally consistent.**
@@ -260,7 +292,17 @@ Additional probes reproduced GAMES-001, GAMES-002, GAMES-004, GAMES-005, and the
 
 ## Milestones — `/milestones`
 
-Status: not reviewed in this pass. Add page-specific findings here.
+Reviewed December 18, 2026 using source, local HTTP responses, query lifecycle tests and static rendering. Dashboard and Milestones use the same network snapshots. See DASH-003 for the remaining Base limitation.
+
+- [x] **MILES-001 — Clarify who counts toward Community.** Completed December 18, 2026.
+  - The [Community card](lib/participation/milestones.ts) now reads “1K registered wallets” and displays the exact count against 1,000. A claim is optional. The [shared calculation](lib/dashboard/community.ts) counts a wallet once across Loops and chains.
+  - Tests cover repeat registrations, registered-only wallets, the 999 to 1,000 transition and the accessible progress value.
+
+- [x] **MILES-002 — Avoid redundant requests and preserve the card layout while loading.** Implemented and verified in code December 18, 2026.
+  - The [shared query](lib/participation/milestones-query.ts) uses the time remaining in the server’s five-minute snapshot. Navigation can reuse an unfinished request. An expired response gets a 30-second delay while the server revalidates. Manual refresh remains available.
+  - The [page](components/participation/milestones-page.tsx) reserves the refresh area and the same three responsive card positions during initial loading. A failed refresh retains the prior totals, network coverage and retry control.
+  - [Query tests](lib/participation/milestones-query.test.ts) verified zero additional requests on a fresh return or focus, one at expiry, one per manual refresh, one shared request across a quick return and recovery after failure. [Rendering tests](components/participation/milestones-page.test.tsx) confirmed the three placeholders without fabricated progress.
+  - [ ] Future visual check on mobile. Compare the loading and loaded layouts at narrow widths with the coverage notice visible. Browser inspection remains pending under the code-only preference.
 
 ## Leaderboard — `/leaderboard`
 
@@ -272,9 +314,78 @@ Status: not reviewed in this pass. Add page-specific findings here.
 
 ## Dashboard — `/dashboard`
 
-Status: not reviewed in this pass. Preserve this as the existing analytics destination.
+Reviewed December 18, 2026. Dashboard remains the analytics destination.
+
+- [x] **DASH-001 — Separate wallet conversion from the overall claim rate.** Completed December 18, 2026.
+  - Both overview cards previously used the event ratio. The [wallet calculation](lib/dashboard/community.ts) now measures the intersection of registered and claiming wallets over the registered set. The [overview](app/(general)/(participation)/dashboard/page.tsx) omits conversion when only aggregate counts are available. Overall Claim Rate continues to use claims divided by registrations.
+  - Tests cover repeated and unmatched wallets, empty registration sets and missing wallet history.
+
+- [x] **DASH-002 — Exclude open periods from completed-period charts.** Completed December 18, 2026.
+  - [Period selection](lib/dashboard/completed-periods.ts) compares closure times against the indexed snapshot and uses shared closed Gnosis periods. All-time totals still include current activity.
+  - Tests cover staggered closes, missing periods and unchanged activity across a period boundary. The local Dashboard response contained periods 220 through 226 while 227 was open.
+
+- [ ] **DASH-003 — Restore live Base indexing and verify deployment recovery.**
+  - The configured Base index reported a missing deployment on December 18. The [network reader](lib/dashboard/network-cache.ts) reuses successful Data Cache snapshots, including membership, across server instances. A cold cache with no Base index can use [archived public aggregates](lib/dashboard/base-archive.json) for the original roster, including 2,746 Base claims. These aggregates have no wallet list. The global count of 241 registered wallets is dated November 30 and conversion is unavailable in this state.
+  - Rechecked December 19. The public Base endpoint returned HTTP 200 with a missing-deployment GraphQL error. The local summary and Milestones responses both used the November 30 fallback. This affects historical totals and the 1K wallet goal. RWAGMI's live card reads its user phase directly from the contract.
+  - Tests cover a cold outage, retained snapshots, cross-network overlap and recovery. Verify a working production Base deployment and fresh deduplicated counts before closing.
+
+- [x] **DASH-004 — Reduce work on cache refresh.** Completed December 18, 2026.
+  - The [event reader](lib/dashboard/event-history.ts) reuses validated block checkpoints. New events update wallet totals and first registration periods. The [loader](lib/dashboard/get-dashboard-data.ts) checks the prior hash and deployment, verifies event counts and payouts and rebuilds when needed.
+  - A simulated refresh requested zero event pages when unchanged and one page for one new claim. Tests confirmed parity with a full rebuild, concurrent request sharing and protection against a regressing index. Cold starts without a checkpoint still read full histories.
+
+- [x] **DASH-005 — Make token totals comparable.** Completed December 18, 2026.
+  - The [overview](app/(general)/(participation)/dashboard/page.tsx) uses per-token amounts and marks estimated distribution. The aggregate rate only appears for a single token with a computable rate. The summary API also suppresses the combined token symbol for mixed units.
+  - The local Dashboard response showed the per-token overview and the same claimed HNY as Milestones. Production performance and responsive appearance remain unverified.
+
+### Loop Activity data review — December 19, 2026
+
+- [ ] **DASH-006 — Explain which registrations are included in the claim rate.** Metric decision.
+  - The [loader](lib/dashboard/get-dashboard-data.ts) divides all claims by all registrations. At Gnosis block 49,878,913, period 228 was open. Period 229 already had 7 Gardens and 11 Blockscout registrations. Those 18 registrations count before anyone can claim against them.
+  - The two Gnosis Loops together measured 89.50% across all events and 89.80% for completed periods only. Keep the agreed all-time ratio and explain its scope. A completed-period metric would need a separate decision.
+  - Verify that the overview and Loop rows describe the same formula, completed-period charts exclude open and future windows, and advance registrations remain in registration totals.
+
+- [ ] **DASH-007 — Preserve verified chart history during a schedule outage.** High priority.
+  - In a simulated refresh, one failed Gardens schedule read set the [schedule](lib/dashboard/get-dashboard-data.ts) to zero. Missing end times removed every Gardens period from the [shared comparison](lib/dashboard/completed-periods.ts). The chart fell from seven periods to zero while the claim count stayed correct.
+  - Retain verified closed periods for the same deployment and Loop. Flag unavailable timing for newer periods and avoid caching empty history as a successful schedule refresh.
+  - Test one failed schedule, cold start without prior dates and recovery. Keep the last verified comparison visible and never infer closure from wall time alone.
+
+- [ ] **DASH-008 — Detect a stalled index even when requests succeed.**
+  - The [coverage check](lib/dashboard/get-dashboard-data.ts) uses request time. A simulation returned the same indexed block ten minutes later and refreshed `checkedAt` with no stale network warning. The [single-Loop API](app/api/loops/history/[loopKey]/route.ts) also reports the last event date without the summary's network coverage.
+  - Track indexed block time separately from last check and last event. Expose per-network freshness in summary and Loop responses. Reuse the same coverage on Milestones.
+  - Test an old block with a successful response, a quiet Loop on an advancing index, an archive fallback and recovery.
+
+- [ ] **DASH-009 — Bound retries and share token metadata.**
+  - A simulated timeout fetching one new Gardens claim made the [event reader](lib/dashboard/event-history.ts) request full histories of 5,370 registrations and 4,846 claims. A successful unchanged refresh also made eight contract reads across the two Gnosis Loops, including two identical HNY symbol and decimal pairs.
+  - Keep verified history on transient network errors and rate limits. Reserve rebuilds for invalid checkpoints, deployment changes or reconciliation failures. Share token metadata by chain and address during a refresh.
+  - Verify zero full-history requests on timeout, parity after a legitimate rebuild and at most one symbol and decimals pair per token.
+
+- [ ] **DASH-010 — Page through long Loop histories.** Future scaling risk.
+  - The [Dashboard query](lib/dashboard/get-dashboard-data.ts) takes the first 1,000 periods in ascending order. Later periods would drop out of charts and estimated distribution while the aggregate claim counter keeps advancing. The inspected Gnosis summaries each contained 227 period rows.
+  - Page at the same indexed block and verify a 1,001-period fixture against a full calculation, including the most recent seven closed periods.
+
+### Verification for both pages
+
+On December 19, local Dashboard summary, Milestones and all five Loop history routes returned HTTP 200. The shared snapshot included 19,016 claims, 21,387 registrations and 418.409 HNY claimed. The global totals combine Gnosis block 49,878,913 with November 30 Base data. The two inactive Loops remain part of historical totals.
+
+| Loop | Network | Claims | Registrations |
+| --- | --- | ---: | ---: |
+| 1Hive Gardens | Gnosis | 4,845 | 5,370 |
+| Blockscout Merits | Gnosis | 11,425 | 12,809 |
+| RWAGMI Token Launcher | Base archive | 1,787 | 1,977 |
+| True Loopers | Base archive | 682 | 866 |
+| Markee Gardens | Base archive | 277 | 365 |
+
+All 47 focused tests passed across nine files. Separate in-memory checks reproduced the delayed negative registration, schedule outage, stalled block and full-history retry. These checks used simulated dependencies. No browser or wallet transaction testing was performed.
+
+On December 18, both local pages and summary APIs returned HTTP 200. A shared snapshot showed 18,957 claims, 241 registered wallets and 418.384 HNY claimed. All 28 focused tests, TypeScript and targeted ESLint passed. No browser or production checks were performed.
 
 ## Shared shell and right side
+
+On 2026-12-14, the Season card began showing an earning guide and an Explore Season Games link before registration. During registration it shows the fee, deadlines and entry action. Confirmed entrants get a countdown and can manage their entry until kickoff. Once scoring opens, the existing wallet and entry checks control the personal points and rank display. The daily reminder and Latest Activity stay below the card.
+
+The preview uses December 25 for registration, January 1, 2027 for kickoff, January 4 for late entry closing and February 1 for review. These are UTC preview boundaries. Weekend Ritual keeps four example Sundays after late registration, January 10, 17, 24 and 31. The live configuration is unchanged. Games preview controls can simulate each stage. The countdown follows the chosen clock across navigation and right-side toggles.
+
+All 27 focused tests passed, including registration and kickoff boundaries. Static rendering covered both wallet states, the guide, entry, countdown, withdrawal and live scores. TypeScript and targeted ESLint passed. Browser verification remains pending under the code-only preference.
 
 Season point typography, 2026-11-19: added the shared `SeasonPointsValue` component. Its default output is a paragraph with the formatted value in foreground text and an inline `SP` span in smaller muted text. It accepts `value`, `size` (`xs`, `sm`, `md`, `lg`, `xl`, `hero`) and optional `showPlus`. `as="span"` supports inline prose and buttons without invalid nested paragraphs. Number formatting uses en-US grouping and up to two fractional digits; unknown values display a dash, and negative values never get a double sign.
 

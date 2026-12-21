@@ -2,10 +2,8 @@
 
 import { Suspense, useRef } from "react"
 import Image from "next/image"
-import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { LuArrowRight, LuCalendarCheck, LuInfo, LuX } from "react-icons/lu"
-import { MdOutlineGames } from "react-icons/md"
+import { LuArrowRight, LuInfo, LuX } from "react-icons/lu"
 
 import { seasonGames } from "@/lib/participation/season-games"
 import { canEnter, canScore } from "@/lib/participation/season-preview"
@@ -23,7 +21,7 @@ import { EmptyState, FilterTabs } from "./participation-ui"
 import { useSeason } from "./season-context"
 import { SeasonGameCard, SeasonGameDetails } from "./season-game-card"
 import { SeasonGameTitle } from "./season-game-labels"
-import { SeasonControls, SeasonHeader, SeasonRules } from "./season-panels"
+import { SeasonHeader, SeasonRules } from "./season-panels"
 
 function GamesContent() {
   const router = useRouter()
@@ -53,10 +51,6 @@ function GamesContent() {
     if (id) router.push(destination, { scroll: false })
     else router.replace(destination, { scroll: false })
   }
-  const readyCount =
-    state.registered && canScore(state.phase)
-      ? state.loops.filter((loop) => !loop.claimedToday).length
-      : 0
   const games = seasonGames.filter((game) =>
     `${game.title} ${game.type} ${game.description} ${game.how}`
       .toLowerCase()
@@ -64,14 +58,14 @@ function GamesContent() {
   )
   return (
     <>
-      <SeasonHeader pageHeader title="Season Games" />
+      <SeasonHeader pageHeader />
       <FilterTabs
         items={["Season Games", "Prizes & Rules"]}
         value={tab}
         onChange={changeTab}
         label="Season sections"
       />
-      <SeasonControls />
+      {/* <SeasonControls /> */}
       {state.message && !selected && (
         <div className="s-status" role="status">
           <LuInfo aria-hidden="true" />
@@ -86,19 +80,13 @@ function GamesContent() {
       )}
       {tab === "Season Games" && (
         <>
-          <div className="s-games-intro">
-            <div>
-              <p className="p-eyebrow">
-                <MdOutlineGames aria-hidden="true" />
-                Season Games
-              </p>
-              <div className="s-games-intro-copy">
-                <h2>Take your claims further.</h2>
-                <p>Complete Season Games to earn extra Season points.</p>
-              </div>
+          <div className="s-games-intro" id="season-games">
+            <div className="s-games-intro-copy">
+              <h2>Take your claims further.</h2>
+              <p>Complete Season Games to earn extra Season points.</p>
             </div>
           </div>
-          {!state.registered && (
+          {!state.registered && state.phase !== "announced" && (
             <div className="s-callout">
               <LuInfo aria-hidden="true" />
               <p>
@@ -138,26 +126,6 @@ function GamesContent() {
               description="Try another Season Game name, objective or participation type."
             />
           )}
-          <Link
-            className="s-streaks-shortcut p-surface"
-            href="/loops?view=streaks"
-          >
-            <LuCalendarCheck aria-hidden="true" />
-            <span>
-              <strong>
-                {readyCount > 0
-                  ? `${readyCount} Loop claims available in preview`
-                  : "Keep your regular Loop participation going"}
-              </strong>
-              <small>
-                Independent Loop streaks and milestone bonuses live in My
-                Streaks.
-              </small>
-            </span>
-            <span>
-              My Streaks <LuArrowRight aria-hidden="true" />
-            </span>
-          </Link>
         </>
       )}
       {tab === "Prizes & Rules" && <SeasonRules />}
@@ -183,7 +151,13 @@ function GamesContent() {
           {selected && (
             <>
               <DialogHeader className="s-game-dialog-header">
-                <div className="s-game-dialog-art" aria-hidden="true">
+                {/* TODO(2027-01-01): Verify full-color banners when scoring opens
+                    during late registration. See docs/season-launch/games.md. */}
+                <div
+                  className="s-game-dialog-art"
+                  data-season-inactive={!canScore(state.phase) || undefined}
+                  aria-hidden="true"
+                >
                   <Image
                     src={selected.art}
                     fill

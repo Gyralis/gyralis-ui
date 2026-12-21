@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import type { LoopCardData } from "@/data/loops-data"
 import { useConnectModal } from "@rainbow-me/rainbowkit"
-import { LuCheck, LuWallet } from "react-icons/lu"
+import { LuWallet } from "react-icons/lu"
 import { useAccount } from "wagmi"
 
 import type { DailyRewardEstimate } from "@/lib/loops/daily-reward"
@@ -18,6 +18,15 @@ import type {
 import type { LoopersViewData } from "@/components/loops/sections/loopers-section"
 import { useStandardLoopCardController } from "@/components/loops/standard-loop/use-standard-loop-card-controller"
 import { useSuperLoopCardController } from "@/components/loops/super-loop/use-super-loop-card-controller"
+
+import {
+  claimConfirmationMs,
+  ClaimedLoopAction,
+  LoopClaimLayout,
+  LoopCountdownAction,
+} from "./loop-card-layout"
+
+export { ClaimedLoopAction, LoopCountdownAction }
 
 export function LoopClaimPanel({ loop }: { loop: LoopCardData }) {
   if (!loop.enabled) {
@@ -105,125 +114,41 @@ export function ClaimPanelView({
     )
 
   return (
-    <div className="p-loop-claim-panel">
-      <dl className="p-loop-claim-metrics">
-        <div title="Estimated total rewards for this Loop over 24 hours, shared across its participants. The claim button shows your individual claimable payout.">
-          <dt>Daily rewards</dt>
-          <dd aria-busy={dailyRewards.status === "loading"}>
-            {reward ? (
-              <>
-                {reward.value !== "0" &&
-                reward.value !== "0.00" &&
-                reward.value !== "—"
-                  ? "≈ "
-                  : ""}
-                {reward.value} <span>{reward.symbol}</span>
-              </>
-            ) : (
-              "—"
-            )}
-          </dd>
-          <MetricRetry state={dailyRewards} label="daily rewards" />
-        </div>
-        <div title="Registered Loopers in the current contract period.">
-          <dt>Loopers</dt>
-          <dd aria-busy={loopers.status === "loading"}>
-            {participation?.registeredCount.toLocaleString("en-US") ?? "—"}
-          </dd>
-          <MetricRetry state={loopers} label="Loopers" />
-        </div>
-      </dl>
-      <div className="p-loop-claim-action">
-        {!isConnected ? (
-          <button
-            type="button"
-            className="p-button"
-            onClick={openConnectModal}
-            disabled={!openConnectModal}
-          >
-            <LuWallet aria-hidden="true" /> Connect wallet
-          </button>
-        ) : loop.eligibilityProvider === "rwagmi" ? (
-          <RwagmiTokenEligibility
-            compact
-            variant="action"
-            actionPending={action.isPending}
-            preserveAction={[
-              "claimed",
-              "entered",
-              "active",
-              "unavailable",
-            ].includes(action.status)}
-          >
-            {claimAction}
-          </RwagmiTokenEligibility>
-        ) : (
-          claimAction
-        )}
-      </div>
-    </div>
-  )
-}
-
-export function LoopCountdownAction({
-  timing,
-  label,
-}: {
-  timing?: string
-  label: string
-}) {
-  const updating = timing === "00:00:00"
-  return (
-    <div className="p-loop-claim-complete p-loop-claim-waiting">
-      <span className="p-loop-claim-waiting-detail">
-        {updating ? (
-          "Updating Loop…"
-        ) : !timing ? (
-          "Checking time…"
-        ) : (
-          <>
-            {label === "Accumulation starts in" ? "Starts in:" : "Claim in:"}{" "}
-            <span role="timer" aria-live="off">
-              {timing}
-            </span>
-          </>
-        )}
-      </span>
-    </div>
-  )
-}
-
-export function ClaimedLoopAction({
-  timing,
-  justClaimed,
-  nextPeriod = false,
-}: {
-  timing?: string
-  justClaimed: boolean
-  nextPeriod?: boolean
-}) {
-  const showConfirmation = justClaimed || !timing
-  const label = showConfirmation
-    ? "Claimed"
-    : timing === "00:00:00"
-    ? "Updating Loop…"
-    : nextPeriod
-    ? "Next period in:"
-    : "Next claim in:"
-
-  return (
-    <div className="p-loop-claim-complete">
-      <span className="sr-only" role="status">
-        Claim confirmed.
-      </span>
-      {showConfirmation && <LuCheck aria-hidden="true" />}
-      <span>{label}</span>
-      {!showConfirmation && timing !== "00:00:00" && (
-        <span role="timer" aria-live="off">
-          {timing}
-        </span>
+    <LoopClaimLayout
+      reward={reward}
+      registeredCount={participation?.registeredCount}
+      rewardLoading={dailyRewards.status === "loading"}
+      loopersLoading={loopers.status === "loading"}
+      rewardRetry={<MetricRetry state={dailyRewards} label="daily rewards" />}
+      loopersRetry={<MetricRetry state={loopers} label="Loopers" />}
+    >
+      {!isConnected ? (
+        <button
+          type="button"
+          className="p-button"
+          onClick={openConnectModal}
+          disabled={!openConnectModal}
+        >
+          <LuWallet aria-hidden="true" /> Connect wallet
+        </button>
+      ) : loop.eligibilityProvider === "rwagmi" ? (
+        <RwagmiTokenEligibility
+          compact
+          variant="action"
+          actionPending={action.isPending}
+          preserveAction={[
+            "claimed",
+            "entered",
+            "active",
+            "unavailable",
+          ].includes(action.status)}
+        >
+          {claimAction}
+        </RwagmiTokenEligibility>
+      ) : (
+        claimAction
       )}
-    </div>
+    </LoopClaimLayout>
   )
 }
 
@@ -238,7 +163,7 @@ function useClaimConfirmation(status: LoopActionViewModel["status"]) {
     previousStatus.current = status
     setJustClaimed(confirmedNow)
     if (!confirmedNow) return
-    const timer = setTimeout(() => setJustClaimed(false), 2400)
+    const timer = setTimeout(() => setJustClaimed(false), claimConfirmationMs)
     return () => clearTimeout(timer)
   }, [status])
 

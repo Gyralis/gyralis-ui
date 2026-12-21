@@ -33,7 +33,7 @@ All challenges contribute to the same Season score. Their different mechanics do
 
 ### Core explanation
 
-**Season points = claim points + Loop streak bonuses + game bonuses.**
+**Season points = claim points + Season streak bonuses + game bonuses + any Early Bird bonus.**
 
 Daily participation must remain the main activity. Season Games challenges should enrich that routine without making players learn every game before they can participate.
 
@@ -41,7 +41,7 @@ Daily participation must remain the main activity. Season Games challenges shoul
 
 - A new visitor can identify the entry fee, dates, guarantee, registration deadline, and earning model before paying.
 - A registered player can immediately find their next available claim and next streak bonus.
-- Every displayed Season total reconciles with its claim, streak, and game components.
+- Every displayed Season total includes any earned Early Bird bonus alongside claims, streaks and games.
 - Players understand that live standings and paid positions can change until results are finalized.
 - Players outside paid positions understand that they retain rewards already earned through Loop claims.
 - Essential actions remain available when the right side component is hidden.
@@ -72,8 +72,7 @@ Treat scoring and event windows as start-inclusive and end-exclusive.
 - Once the Season starts, entries cannot be withdrawn or refunded.
 - Late entrants receive eligible activity backdated to December 1, including claims, streak progression, and game progress.
 - Registration does not grant eligibility for individual Loops.
-- Early registration earns an **Early Bird badge**, without additional leaderboard points.
-- Badge eligibility requires a valid registration retained at Season start.
+- Players who register before kickoff and keep their entry until the Season starts earn the **Early Bird badge** and a one-time **+5 SP** at kickoff. Withdrawn and late entries do not qualify.
 
 ### Regular scoring Loops
 
@@ -145,10 +144,10 @@ Show Scheduled, Active, and Ended states. Active cards explain the eligible Loop
 
 ### Prize pool and paid positions
 
-- Guaranteed prize pool: **$250**.
+- Guaranteed prize pool: **$100**.
 - Planning estimate: **250 entrants**, with registration remaining uncapped.
-- Pool value equals the larger of **$250 or total retained entry fees**.
-- Examples: 180 entries produces a $250 pool; 320 entries produces a $320 pool.
+- Pool value equals the larger of **$100 or total retained entry fees**.
+- With 80 entries, the pool is $100. With 180 entries, the pool is $180.
 - Paid positions equal **15% of final entries, rounded up**.
 - Example: 227 entries produces 35 paid positions.
 - The entire pool is distributed across those positions using the approved payout structure.

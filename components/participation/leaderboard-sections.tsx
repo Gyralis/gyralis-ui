@@ -5,6 +5,11 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { LuArrowRight, LuInfo, LuTrophy } from "react-icons/lu"
 
+import {
+  guaranteedPrizePool,
+  seasonPrizePool,
+} from "@/lib/participation/season-preview"
+
 import { FilterTabs, PageIntro } from "./participation-ui"
 import { useSeason } from "./season-context"
 import { SeasonScore } from "./season-panels"
@@ -78,6 +83,7 @@ function LeaderboardContent({ children }: { children: ReactNode }) {
 function SeasonStandings() {
   const { state, entries, standings, rank, score } = useSeason()
   const [all, setAll] = useState(false)
+  if (state.phase === "announced") return <SeasonScore />
   const cutoff = Math.ceil(entries * 0.15)
   const rows = all
     ? standings
@@ -96,7 +102,9 @@ function SeasonStandings() {
             ? "provisional paid places"
             : "paid places"}
         </span>
-        <span>${Math.max(250, entries)} pool · $250 guaranteed</span>
+        <span>
+          ${seasonPrizePool(entries)} pool · ${guaranteedPrizePool} guaranteed
+        </span>
         <Link className="p-text-link" href="/games?view=prizes">
           Prizes & Rules <LuArrowRight />
         </Link>
@@ -116,7 +124,7 @@ function SeasonStandings() {
       {state.phase === "registration" ? (
         <div className="p-empty">
           <LuTrophy />
-          <h2>The starting line is December 1.</h2>
+          <h2>The starting line is January 1.</h2>
           <p>
             Everyone begins with fresh Season streaks. Your all-time score stays
             separate.
@@ -199,6 +207,17 @@ function SeasonStandings() {
                             size="xs"
                           />{" "}
                           from Season Games
+                          {row.earlyBirdPoints > 0 && (
+                            <>
+                              {" + "}
+                              <SeasonPointsValue
+                                as="span"
+                                value={row.earlyBirdPoints}
+                                size="xs"
+                              />{" "}
+                              from the Early Bird badge
+                            </>
+                          )}
                         </p>
                       </details>
                     </td>

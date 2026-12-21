@@ -6,12 +6,7 @@ import Link from "next/link"
 import { LoopCardsData, type LoopCardData } from "@/data/loops-data"
 import { useConnectModal } from "@rainbow-me/rainbowkit"
 import { useQuery } from "@tanstack/react-query"
-import {
-  LuChevronLeft,
-  LuChevronRight,
-  LuRefreshCw,
-  LuWallet,
-} from "react-icons/lu"
+import { LuChevronLeft, LuChevronRight, LuWallet } from "react-icons/lu"
 import { useAccount } from "wagmi"
 
 import { getSeasonStreaks } from "@/lib/participation/get-season-streaks"
@@ -22,6 +17,7 @@ import {
   type ProfileStreakRecord,
 } from "@/lib/profile/streak-card-state"
 import { scoringConfig } from "@/lib/scoring/config"
+import { InfoNotice } from "@/components/ui/info-notice"
 import { Skeleton } from "@/components/ui/skeleton"
 import { StreakMilestoneIcon } from "@/components/loops/streak-milestone-icon"
 import { ProfileDetails } from "@/components/profile/profile-details"
@@ -31,44 +27,50 @@ import { useParticipationSearch } from "./participation-shell"
 import { EmptyState } from "./participation-ui"
 import { formatSeasonPoints, SeasonPointsValue } from "./season-points-value"
 
+export const seasonStreaksTitle = "Season claiming streaks"
 const activeLoops = LoopCardsData.filter((loop) => loop.enabled)
-const sampleSeason = {
-  season: {
-    name: "Design preview",
-    loops: activeLoops.map((loop) => ({
-      chainId: loop.chainId,
-      loopId: loop.id,
-      multiplier: 1,
-    })),
-  },
-  loopStats: activeLoops.map((loop, index): ProfileStreakRecord => {
-    const streak = [6, 11, 2, 30][index % 4]
-    return {
-      chainId: loop.chainId,
-      loopId: loop.id,
-      currentStreak: streak,
-      longestStreak: streak,
-      totalClaims: streak,
-      earnedStreakBonuses: scoringConfig.streakBonuses.filter(
-        (milestone) => streak >= milestone.streak
-      ),
-    }
-  }),
+
+function InactiveSeasonNotice() {
+  return (
+    <InfoNotice>
+      <strong>No active Season.</strong> Each Loop starts a fresh streak when
+      the Season begins. Season Points stay separate from all-time GP.
+    </InfoNotice>
+  )
 }
 
-export function LoopStreaks({
-  initialPreview = false,
-}: { initialPreview?: boolean } = {}) {
-  const [preview, setPreview] = useState(initialPreview)
+export function LoopStreaks({ activeSeasonId }: { activeSeasonId?: string }) {
+  return (
+    <section className="p-streaks" aria-labelledby="season-streaks-title">
+      <header className="p-streaks-heading">
+        <div>
+          <p className="p-eyebrow">SEASON 1</p>
+          <div className="p-streaks-title">
+            <h2 id="season-streaks-title">{seasonStreaksTitle}</h2>
+            <StreakPointsInfo scope="season" />
+          </div>
+        </div>
+      </header>
+      {activeSeasonId ? (
+        <ActiveSeasonStreaks seasonId={activeSeasonId} />
+      ) : (
+        <InactiveSeasonNotice />
+      )}
+    </section>
+  )
+}
+
+function ActiveSeasonStreaks({ seasonId }: { seasonId: string }) {
   const { address } = useAccount()
   const { openConnectModal } = useConnectModal()
   const wallet = address?.toLowerCase()
   const search = useParticipationSearch().trim().toLowerCase()
   const profile = useQuery({
-    queryKey: ["season-streaks", wallet],
-    enabled: Boolean(wallet) && !preview,
+    queryKey: ["season-streaks", seasonId, wallet],
+    enabled: Boolean(wallet),
     queryFn: async ({ signal }) => {
-      if (!wallet) throw new Error("Connect a wallet to load Season streaks")
+      if (!wallet)
+        throw new Error("Connect a wallet to load Season claiming streaks")
       return getSeasonStreaks(wallet, signal)
     },
     staleTime: 30_000,
@@ -77,7 +79,7 @@ export function LoopStreaks({
     refetchOnReconnect: true,
     retry: 1,
   })
-  const display = preview ? sampleSeason : profile.data
+  const display = profile.data
   const rebuildRequired =
     profile.error instanceof Error &&
     profile.error.message === "Season scoring rebuild required"
@@ -94,54 +96,22 @@ export function LoopStreaks({
       (a, b) => (b.stats?.currentStreak ?? 0) - (a.stats?.currentStreak ?? 0)
     )
 
+  if (display && !display.season) return <InactiveSeasonNotice />
+
   return (
-    <section className="p-streaks" aria-labelledby="season-streaks-title">
-      <header className="p-streaks-heading">
-        <div>
-          <p className="p-eyebrow">SEASON 1</p>
-          <h2 id="season-streaks-title">Season streaks</h2>
-          <p>
-            Follow each Loop’s daily claim streak and the Season Points it
-            earns. SP stays separate from all-time GP.
-          </p>
-          {display?.season && (
-            <p className="p-caption">
-              {preview
-                ? "Design preview · Sample SP only. No scores are saved."
-                : display.season.name}
-            </p>
-          )}
-        </div>
-        <div className="p-streaks-tools">
-          <StreakPointsInfo scope="season" />
-          <button
-            type="button"
-            className="p-button secondary small"
-            onClick={() => setPreview(!preview)}
-          >
-            {preview ? "Use live data" : "Design preview"}
-          </button>
-          {wallet && !preview && (
-            <button
-              type="button"
-              className="p-icon-button"
-              onClick={() => void profile.refetch()}
-              disabled={profile.isFetching}
-              aria-label="Refresh Season streaks"
-              title="Refresh streaks"
-            >
-              <LuRefreshCw aria-hidden="true" />
-            </button>
-          )}
-        </div>
-      </header>
-      {!preview && !wallet ? (
+    <>
+      <InfoNotice>
+        Follow each Loop’s daily claim streak and the Season Points it earns. SP
+        stays separate from all-time GP.
+      </InfoNotice>
+      {display?.season && <p className="p-caption">{display.season.name}</p>}
+      {!wallet ? (
         <div className="p-streaks-message p-surface">
           <LuWallet aria-hidden="true" />
           <h3>Your next streak starts here.</h3>
           <p>
-            Connect your wallet to see your Season streaks and completed SP
-            milestones.
+            Connect your wallet to see your Season claiming streaks and
+            completed SP milestones.
           </p>
           <button
             className="p-button secondary small"
@@ -151,11 +121,11 @@ export function LoopStreaks({
             Connect wallet
           </button>
         </div>
-      ) : !preview && profile.isPending ? (
+      ) : profile.isPending ? (
         <div
           className="p-season-streak-table-wrap is-loading"
           role="status"
-          aria-label="Loading Season streaks"
+          aria-label="Loading Season claiming streaks"
         >
           <div className="p-season-streak-table" aria-hidden="true">
             <div className="p-season-streak-table-head">
@@ -193,19 +163,19 @@ export function LoopStreaks({
         </div>
       ) : (
         <>
-          {!preview && profile.isError && (
+          {profile.isError && (
             <div className="p-streaks-message p-surface" role="status">
               <h3>
                 {rebuildRequired
                   ? "This Season needs a scoring rebuild."
                   : profile.data
-                  ? "Showing your last saved Season streaks."
-                  : "Your Season streaks couldn’t be loaded."}
+                  ? "Showing your last saved Season claiming streaks."
+                  : "Your Season claiming streaks couldn’t be loaded."}
               </h3>
               <p>
                 {rebuildRequired
                   ? "The current Season isn’t ready yet. Saved records from earlier seasons are separate."
-                  : "Refresh to check this Season again."}
+                  : "Try again to check this Season."}
               </p>
               {process.env.NODE_ENV === "development" && wallet && (
                 <Link
@@ -224,16 +194,8 @@ export function LoopStreaks({
               </button>
             </div>
           )}
-          {display &&
-            (!display.season ? (
-              <div className="p-streaks-message p-surface">
-                <h3>No active Season</h3>
-                <p>
-                  Season streaks and SP start fresh when a Season begins. Your
-                  all-time GP stays separate.
-                </p>
-              </div>
-            ) : loops.length ? (
+          {display?.season &&
+            (loops.length ? (
               <SeasonStreakTable
                 rows={loops.map(({ loop, stats }) => ({
                   loop,
@@ -251,7 +213,7 @@ export function LoopStreaks({
             ))}
         </>
       )}
-    </section>
+    </>
   )
 }
 

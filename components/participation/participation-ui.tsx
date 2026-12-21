@@ -60,11 +60,13 @@ export function FilterTabs({
   value,
   onChange,
   label,
+  counts,
 }: {
   items: readonly string[]
   value: string
   onChange: (value: string) => void
   label: string
+  counts?: Partial<Record<string, number>>
 }) {
   return (
     <div className="p-tabs" role="group" aria-label={label}>
@@ -77,6 +79,9 @@ export function FilterTabs({
           onClick={() => onChange(item)}
         >
           {item}
+          {counts?.[item] != null && (
+            <span className="p-tab-count">{counts[item]}</span>
+          )}
         </button>
       ))}
     </div>
@@ -98,7 +103,7 @@ export function ProgressBar({
       aria-label={label}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-valuenow={Math.round(progress)}
+      aria-valuenow={progress}
     >
       <span style={{ width: `${progress}%` }} />
     </div>
