@@ -56,11 +56,6 @@ function SeasonGuide() {
           <dd>Bonus SP</dd>
         </div>
       </dl>
-      <footer className="p-sp-footer">
-        <Link href="/games?view=bonus#season-games">
-          Explore Season Games <LuArrowRight aria-hidden="true" />
-        </Link>
-      </footer>
     </>
   )
 }
@@ -105,6 +100,7 @@ function SeasonCountdown() {
 
 function UpcomingSeason({ compact }: { compact: boolean }) {
   const { state } = useSeason()
+  const showAnnouncement = compact && state.phase === "announced"
   return (
     <section
       className={`p-season-points p-surface p-sp-upcoming${
@@ -114,12 +110,35 @@ function UpcomingSeason({ compact }: { compact: boolean }) {
     >
       <header className="p-sp-header">
         <p className="p-eyebrow">Season 1</p>
-        <time dateTime={seasonStart.slice(0, 7)}>
-          {compact ? `Upcoming ${shortSeasonMonth}` : seasonMonth}
-        </time>
+        {showAnnouncement ? (
+          <span className="s-pill">Upcoming</span>
+        ) : (
+          <time dateTime={seasonStart.slice(0, 7)}>
+            {compact ? `Upcoming ${shortSeasonMonth}` : seasonMonth}
+          </time>
+        )}
       </header>
       {state.phase === "announced" ? (
-        <SeasonGuide />
+        <>
+          {compact ? (
+            <div className="p-sp-welcome border-b border-white/5">
+              <h2>
+                <time dateTime={seasonStart.slice(0, 7)}>{seasonMonth}</time>
+              </h2>
+              <p>
+                <strong className="text-primary">${guaranteedPrizePool}</strong>{" "}
+                guaranteed prize pool
+              </p>
+            </div>
+          ) : (
+            <SeasonGuide />
+          )}
+          <footer className="p-sp-footer">
+            <Link href="/games?view=bonus#season-games">
+              Explore Season Games <LuArrowRight aria-hidden="true" />
+            </Link>
+          </footer>
+        </>
       ) : (
         <>
           {state.registered ? (

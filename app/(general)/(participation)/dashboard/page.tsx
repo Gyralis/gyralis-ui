@@ -9,6 +9,7 @@ import {
   type DashboardPeriodTableRow,
 } from "@/lib/dashboard"
 import { coverageNote } from "@/lib/dashboard/community"
+import { activeDirectoryLoops } from "@/lib/loops/loop-requirements"
 import { InfoNotice } from "@/components/ui/info-notice"
 import { DashboardCharts } from "@/components/dashboard/dashboard-charts"
 import { DashboardStatCard } from "@/components/dashboard/dashboard-stat-card"
@@ -17,6 +18,12 @@ import { DashboardStatCard } from "@/components/dashboard/dashboard-stat-card"
 export const dynamic = "force-dynamic"
 
 const number = new Intl.NumberFormat("en-US")
+const averageTokens = new Intl.NumberFormat("en-US", {
+  maximumSignificantDigits: 6,
+})
+const activeLoopKeys = new Set(
+  activeDirectoryLoops().map((loop) => loop.historyLoopKey)
+)
 const formatPercent = (value: number | null) =>
   value == null ? "—" : `${value.toFixed(1)}%`
 
@@ -145,6 +152,7 @@ function LoopActivity({ loops }: { loops: DashboardLoopSummary[] }) {
             <th scope="col">Claims</th>
             <th scope="col">Claim rate</th>
             <th scope="col">Claimed</th>
+            <th scope="col">Avg. per claim</th>
             <th scope="col">Distributed (est.)</th>
           </tr>
         </thead>
@@ -172,6 +180,19 @@ function LoopActivity({ loops }: { loops: DashboardLoopSummary[] }) {
               <td>
                 {formatTokenAmount(loop.totalClaimedAmount)}{" "}
                 <span>{meta.tokenSymbol}</span>
+              </td>
+              <td>
+                {loop.totalClaimsCount > 0 &&
+                loop.totalClaimedAmount != null ? (
+                  <>
+                    {averageTokens.format(
+                      Number(loop.totalClaimedAmount) / loop.totalClaimsCount
+                    )}{" "}
+                    <span>{meta.tokenSymbol}</span>
+                  </>
+                ) : (
+                  "—"
+                )}
               </td>
               <td>
                 {formatTokenAmount(loop.totalDistributedAmount)}{" "}
@@ -317,9 +338,13 @@ export default async function DashboardPage() {
       <DashboardSection
         id="details"
         title="Period Details"
-        context={`Up to ${data.filters.periodsBack} per Loop`}
+        context={`Up to ${data.filters.periodsBack} per active Loop`}
       >
-        <PeriodDetails rows={data.tables.periodSummary} />
+        <PeriodDetails
+          rows={data.tables.periodSummary.filter((row) =>
+            activeLoopKeys.has(row.loopKey)
+          )}
+        />
         <p className="dashboard-caption">
           Indexed through{" "}
           {data.indexedBlocks

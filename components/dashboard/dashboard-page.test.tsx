@@ -104,25 +104,44 @@ describe("Dashboard layout", () => {
           totalClaimedAmount: "735912.6015",
           totalDistributedAmount: "790128.5418",
         },
+        {
+          loopKey: "blockscout",
+          meta: {
+            title: "Blockscout Merits",
+            chainName: "Gnosis",
+            tokenSymbol: "HNY",
+            logoSrc: "/blockscout-logo.png",
+          },
+          uniqueUserCount: 1,
+          totalRegistrationsCount: 1,
+          totalClaimsCount: 0,
+          claimParticipationRatePercent: 0,
+          totalClaimedAmount: "0",
+          totalDistributedAmount: "0",
+        },
       ],
       charts: { periods: [] },
       tables: {
         periodSummary: [
-          {
-            loopKey: "1hive",
-            loopName: "1Hive Gardens",
-            period: 226,
-            periodEndedLongLabel: "December 18, 2026",
-            registrations: 23,
-            claims: 22,
-            claimRatePercent: 95.65,
-            newUsers: 1,
-            tokenSymbol: "HNY",
-            claimedAmount: "1.2",
-            distributedAmount: "1.25",
-            unclaimedAmount: "0.05",
-          },
-        ],
+          ["1hive", "1Hive Gardens", "HNY"],
+          ["markee-gardens", "Markee Gardens", "MARKEE"],
+          ["rwagmi", "RWAGMI Token Launcher", "RWAGMI"],
+          ["true-loopers", "True Loopers", "USDCx"],
+          ["blockscout", "Blockscout Merits", "HNY"],
+        ].map(([loopKey, loopName, tokenSymbol]) => ({
+          loopKey,
+          loopName,
+          tokenSymbol,
+          period: 226,
+          periodEndedLongLabel: "December 18, 2026",
+          registrations: 23,
+          claims: 22,
+          claimRatePercent: 95.65,
+          newUsers: 1,
+          claimedAmount: "1.2",
+          distributedAmount: "1.25",
+          unclaimedAmount: "0.05",
+        })),
       },
       indexedBlocks: [],
     })
@@ -136,7 +155,7 @@ describe("Dashboard layout", () => {
     expect(html).toContain("</svg>Token distribution</h3>")
     const activity = html.split('id="loops"')[1].split("</section>")[0]
     expect(activity.match(/<thead>/g)).toHaveLength(1)
-    expect(activity.match(/<th scope="row">/g)).toHaveLength(2)
+    expect(activity.match(/<th scope="row">/g)).toHaveLength(3)
     expect(
       [...activity.matchAll(/<th scope="col">([^<]+)<\/th>/g)].map(
         (match) => match[1]
@@ -148,14 +167,23 @@ describe("Dashboard layout", () => {
       "Claims",
       "Claim rate",
       "Claimed",
+      "Avg. per claim",
       "Distributed (est.)",
     ])
     expect(activity).toContain('<td class="dashboard-rate">90.2%</td>')
     expect(activity).toContain("142.681 <span>HNY</span>")
     expect(activity).toContain("156.234 <span>HNY</span>")
     expect(activity).toContain("735,912.601 <span>RWAGMI</span>")
+    expect(activity).toContain("0.0295773 <span>HNY</span>")
+    expect(activity).toContain("411.815 <span>RWAGMI</span>")
+    expect(activity).toContain("0 <span>HNY</span></td><td>—</td>")
     expect(activity).not.toContain("Unclaimed")
-    expect(html).toContain(
+    const details = html.split('id="details"')[1].split("</section>")[0]
+    expect(details).toContain("Up to 7 per active Loop")
+    expect(details).toContain("RWAGMI Token Launcher")
+    expect(details).toContain("Blockscout Merits")
+    expect(details).not.toMatch(/Markee Gardens|True Loopers/)
+    expect(details).toContain(
       '<th scope="row">1Hive Gardens<span>December 18, 2026</span></th>'
     )
     expect(
