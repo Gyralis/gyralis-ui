@@ -1,6 +1,6 @@
 # Gyralis optimization tracker
 
-Last updated: 2026-12-18
+Last updated: 2026-12-21
 
 One shared working file for agents and contributors. Organize reviews and follow-up work by page; keep shared-component findings with their owning page and cross-reference affected pages.
 
@@ -27,7 +27,7 @@ Status: no separate page review completed in this pass.
 
 ## Loops — `/loops`
 
-Status: no separate page review completed in this pass.
+Reviewed December 19, 2026. The review covered Loop data, registration checks and the handoff to Dashboard and Milestones. Browser interactions and real wallet transactions remain untested.
 
 - On 2026-12-14, Season claiming streaks began using the configured scoring window to skip wallet requests outside an active Season. The tab immediately displays the shared InfoNotice for both connected and disconnected visitors. Changing tabs updates the URL locally. The live streak table remains available during an active Season.
 
@@ -47,7 +47,27 @@ Earned streak annotations, 2026-11-19: achieved milestone pills show their recor
 
 - The mismatch between the active Loop roster and Games fixtures is covered by GAMES-007.
 - Live Loop claims versus Games preview progress is covered by GAMES-011.
-- Add Loops and My Streaks findings here when those flows are reviewed.
+
+### Registration and claim data
+
+- [x] **LOOPS-001 — Keep a confirmed registration visible while the index catches up.** Implemented and verified in code December 21, 2026.
+  - Previously, returning to a Loop could show the entry action again while the index lagged. The [claim hook](lib/hooks/loops/standard/use-standard-loop-claim.ts) now verifies a matching Register event from a successful receipt and updates the [wallet query](lib/hooks/loops/standard/use-standard-loop-wallet-registration.ts) for that chain, Loop, wallet and target period. Older reads are cancelled and forced refreshes reuse the confirmed result. RWAGMI keeps its contract phase check.
+  - [Seven regression tests](lib/hooks/loops/standard/use-standard-loop-wallet-registration.test.ts) cover cached and delayed negatives, remounting and the countdown label, scope changes, reverts, unrelated logs and the three event layouts shared with Latest Activity. All 112 tests passed. Browser interactions and real transactions remain untested.
+  - The confirmation lives in the in-memory query cache. After a full reload or cache eviction, the existing registration lookup still depends on index freshness.
+
+- [ ] **LOOPS-002 — Recover when the clock reaches zero before the chain advances.** High priority.
+  - The [countdown](components/participation/loop-claim-panel.tsx) marks a boundary refreshed before the read succeeds. The [controller](components/loops/standard-loop/use-standard-loop-card-controller.ts) refreshes settings and the previous period's participation together. If the RPC returns the old period, the same boundary cannot trigger another refresh while mounted.
+  - Retry only the current period with bounded backoff, then load participation using the new period key. Offer a retry after repeated failures.
+  - Simulate a slow chain returning period 228 twice before 229. Confirm the action updates without reloading, no new data is stored under 228 and retries stop on unmount.
+
+- [ ] **LOOPS-003 — Avoid unused Gnosis totals requests after a claim.**
+  - The [standard controller](components/loops/standard-loop/use-standard-loop-card-controller.ts) starts [up to five requests](lib/hooks/app/use-refresh-total-claims-after-claim.ts) to `/api/loops/claims-total` after a confirmed Gnosis claim. The current [directory](components/participation/loop-directory.tsx) does not mount the old 10K banner or inactive-card reader. [Milestones](lib/participation/milestones-query.ts) uses a separate cross-chain snapshot.
+  - Gate this reconciliation on a consumer of the Gnosis counter. Keep receipt handling, profile sync and Latest Activity independent.
+  - Verify zero legacy total requests from the current directory, one profile sync per confirmed transaction and unchanged cross-chain counts after indexing.
+
+- [ ] **LOOPS-004 — Align Soneium test cards with registration support.**
+  - The [directory roster](lib/loops/loop-requirements.ts) exposes two enabled standard Loops on chain 1868. Neither resolves in the [registration sources](lib/loops/registration-sources.ts). A wallet with neither current registration nor claim can reach this unsupported lookup and receive a 503.
+  - Provide a verified next-period read for these Loops or explicitly show the unsupported state before requesting it. Verify both hourly and daily test cards with new and already registered wallets.
 
 ## Games — `/games`
 
@@ -306,6 +326,7 @@ Reviewed December 18, 2026. Dashboard remains the analytics destination.
 
 - [ ] **DASH-003 — Restore live Base indexing and verify deployment recovery.**
   - The configured Base index reported a missing deployment on December 18. The [network reader](lib/dashboard/network-cache.ts) reuses successful Data Cache snapshots, including membership, across server instances. A cold cache with no Base index can use [archived public aggregates](lib/dashboard/base-archive.json) for the original roster, including 2,746 Base claims. These aggregates have no wallet list. The global count of 241 registered wallets is dated November 30 and conversion is unavailable in this state.
+  - Rechecked December 19. The public Base endpoint returned HTTP 200 with a missing-deployment GraphQL error. The local summary and Milestones responses both used the November 30 fallback. This affects historical totals and the 1K wallet goal. RWAGMI's live card reads its user phase directly from the contract.
   - Tests cover a cold outage, retained snapshots, cross-network overlap and recovery. Verify a working production Base deployment and fresh deduplicated counts before closing.
 
 - [x] **DASH-004 — Reduce work on cache refresh.** Completed December 18, 2026.
@@ -316,7 +337,45 @@ Reviewed December 18, 2026. Dashboard remains the analytics destination.
   - The [overview](app/(general)/(participation)/dashboard/page.tsx) uses per-token amounts and marks estimated distribution. The aggregate rate only appears for a single token with a computable rate. The summary API also suppresses the combined token symbol for mixed units.
   - The local Dashboard response showed the per-token overview and the same claimed HNY as Milestones. Production performance and responsive appearance remain unverified.
 
+### Loop Activity data review — December 19, 2026
+
+- [ ] **DASH-006 — Explain which registrations are included in the claim rate.** Metric decision.
+  - The [loader](lib/dashboard/get-dashboard-data.ts) divides all claims by all registrations. At Gnosis block 49,878,913, period 228 was open. Period 229 already had 7 Gardens and 11 Blockscout registrations. Those 18 registrations count before anyone can claim against them.
+  - The two Gnosis Loops together measured 89.50% across all events and 89.80% for completed periods only. Keep the agreed all-time ratio and explain its scope. A completed-period metric would need a separate decision.
+  - Verify that the overview and Loop rows describe the same formula, completed-period charts exclude open and future windows, and advance registrations remain in registration totals.
+
+- [ ] **DASH-007 — Preserve verified chart history during a schedule outage.** High priority.
+  - In a simulated refresh, one failed Gardens schedule read set the [schedule](lib/dashboard/get-dashboard-data.ts) to zero. Missing end times removed every Gardens period from the [shared comparison](lib/dashboard/completed-periods.ts). The chart fell from seven periods to zero while the claim count stayed correct.
+  - Retain verified closed periods for the same deployment and Loop. Flag unavailable timing for newer periods and avoid caching empty history as a successful schedule refresh.
+  - Test one failed schedule, cold start without prior dates and recovery. Keep the last verified comparison visible and never infer closure from wall time alone.
+
+- [ ] **DASH-008 — Detect a stalled index even when requests succeed.**
+  - The [coverage check](lib/dashboard/get-dashboard-data.ts) uses request time. A simulation returned the same indexed block ten minutes later and refreshed `checkedAt` with no stale network warning. The [single-Loop API](app/api/loops/history/[loopKey]/route.ts) also reports the last event date without the summary's network coverage.
+  - Track indexed block time separately from last check and last event. Expose per-network freshness in summary and Loop responses. Reuse the same coverage on Milestones.
+  - Test an old block with a successful response, a quiet Loop on an advancing index, an archive fallback and recovery.
+
+- [ ] **DASH-009 — Bound retries and share token metadata.**
+  - A simulated timeout fetching one new Gardens claim made the [event reader](lib/dashboard/event-history.ts) request full histories of 5,370 registrations and 4,846 claims. A successful unchanged refresh also made eight contract reads across the two Gnosis Loops, including two identical HNY symbol and decimal pairs.
+  - Keep verified history on transient network errors and rate limits. Reserve rebuilds for invalid checkpoints, deployment changes or reconciliation failures. Share token metadata by chain and address during a refresh.
+  - Verify zero full-history requests on timeout, parity after a legitimate rebuild and at most one symbol and decimals pair per token.
+
+- [ ] **DASH-010 — Page through long Loop histories.** Future scaling risk.
+  - The [Dashboard query](lib/dashboard/get-dashboard-data.ts) takes the first 1,000 periods in ascending order. Later periods would drop out of charts and estimated distribution while the aggregate claim counter keeps advancing. The inspected Gnosis summaries each contained 227 period rows.
+  - Page at the same indexed block and verify a 1,001-period fixture against a full calculation, including the most recent seven closed periods.
+
 ### Verification for both pages
+
+On December 19, local Dashboard summary, Milestones and all five Loop history routes returned HTTP 200. The shared snapshot included 19,016 claims, 21,387 registrations and 418.409 HNY claimed. The global totals combine Gnosis block 49,878,913 with November 30 Base data. The two inactive Loops remain part of historical totals.
+
+| Loop | Network | Claims | Registrations |
+| --- | --- | ---: | ---: |
+| 1Hive Gardens | Gnosis | 4,845 | 5,370 |
+| Blockscout Merits | Gnosis | 11,425 | 12,809 |
+| RWAGMI Token Launcher | Base archive | 1,787 | 1,977 |
+| True Loopers | Base archive | 682 | 866 |
+| Markee Gardens | Base archive | 277 | 365 |
+
+All 47 focused tests passed across nine files. Separate in-memory checks reproduced the delayed negative registration, schedule outage, stalled block and full-history retry. These checks used simulated dependencies. No browser or wallet transaction testing was performed.
 
 On December 18, both local pages and summary APIs returned HTTP 200. A shared snapshot showed 18,957 claims, 241 registered wallets and 418.384 HNY claimed. All 28 focused tests, TypeScript and targeted ESLint passed. No browser or production checks were performed.
 

@@ -171,7 +171,7 @@ const IdentityHubMethodCard = ({
           <div className="mx-4 border-t border-border/50" />
           <div className="flex min-h-[72px] items-center justify-between gap-4 bg-background/90 px-4 py-4">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Last submitted
+              Last updated
             </p>
             {method.status === "loading" ? (
               <Skeleton className="h-5 w-32" />

@@ -4,7 +4,7 @@ import { useEffect, useState, type CSSProperties } from "react"
 import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
-import { LuCheckCircle2, LuInfo, LuRefreshCw } from "react-icons/lu"
+import { LuCheckCircle2, LuInfo } from "react-icons/lu"
 import { isAddress } from "viem"
 import { useAccount } from "wagmi"
 
@@ -117,18 +117,8 @@ export function LatestActivity() {
       <div className="p-section-title">
         <div className="flex items-center">
           <h2 id="latest-activity-title">Latest Activity</h2>
-          {activity.data && warning && <ActivityWarning message={warning} />}
+          {hasItems && warning && <ActivityWarning message={warning} />}
         </div>
-        <button
-          type="button"
-          className="p-icon-button"
-          aria-label="Refresh latest activity"
-          title="Refresh activity"
-          disabled={activity.isFetching}
-          onClick={() => void activity.refetch()}
-        >
-          <LuRefreshCw aria-hidden="true" />
-        </button>
       </div>
       <>
         {activity.isPending && (
@@ -138,16 +128,15 @@ export function LatestActivity() {
         )}
         {activity.isError && !activity.data && (
           <p className="p-activity-warning" role="status">
-            Couldn’t load activity. Try refreshing.
+            Couldn’t load activity. Try again later.
           </p>
         )}
         {activity.data && (
           <>
-            {items.length === 0 ? (
+            {!hasItems ? (
               <InfoNotice>
-                {warning
-                  ? "No recent activity to show. Some history may be missing."
-                  : "Your registrations and claims will appear here."}
+                <strong>No recent activity.</strong> Loop registrations and
+                claims will appear here.
               </InfoNotice>
             ) : (
               <>

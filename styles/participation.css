@@ -1421,10 +1421,6 @@
 .p-latest-activity .p-section-title {
   margin-bottom: 8px;
 }
-.p-latest-activity .p-icon-button {
-  width: 30px;
-  height: 30px;
-}
 .p-activity-info {
   display: inline-grid;
   place-items: center;
@@ -1443,10 +1439,6 @@
 }
 .p-activity-info:focus-visible {
   outline: 2px solid currentColor;
-}
-.p-latest-activity button:disabled {
-  opacity: 0.5;
-  cursor: wait;
 }
 .gyralis-info {
   display: flex;
@@ -2572,7 +2564,6 @@
   .p-season-summary[aria-expanded="true"] svg {
     transform: rotate(180deg);
   }
-  .p-latest-activity .p-icon-button,
   .p-activity-info {
     width: 44px;
     height: 44px;

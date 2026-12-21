@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import type { LoopEligibilityProvider } from "@/data/loops-data"
+import { useQueryClient } from "@tanstack/react-query"
 import { isAddress, parseAbi, zeroAddress, type Address } from "viem"
 import {
   useAccount,
@@ -36,7 +37,10 @@ import {
 } from "@/lib/transaction-toast-messages"
 import { useToast } from "@/components/ui/use-toast"
 
-import { useStandardLoopWalletRegistration } from "./use-standard-loop-wallet-registration"
+import {
+  cacheConfirmedRegistration,
+  useStandardLoopWalletRegistration,
+} from "./use-standard-loop-wallet-registration"
 
 const ELIGIBILITY_ENDPOINTS: Record<LoopEligibilityProvider, string> = {
   gardens: "/api/gardens",
@@ -102,7 +106,8 @@ export function useStandardLoopClaim({
   tokenDecimals,
   tokenSymbol,
 }: UseStandardLoopClaimParams) {
-  const [hasEnteredNextPeriod, setHasEnteredNextPeriod] = useState(false)
+  const queryClient = useQueryClient()
+  const [rwagmiEntryScope, setRwagmiEntryScope] = useState<string>()
   const [lastClaimedAmount, setLastClaimedAmount] = useState<bigint>()
   const [pendingAction, setPendingAction] = useState<PendingAction>("enter")
   const [submissionStage, setSubmissionStage] =
@@ -183,8 +188,7 @@ export function useStandardLoopClaim({
     claimerStatus != null &&
     !claimerStatusQuery.error &&
     !isRegistered &&
-    !hasClaimed &&
-    !hasEnteredNextPeriod
+    !hasClaimed
   const registration = useStandardLoopWalletRegistration({
     address,
     chainId,
@@ -265,10 +269,10 @@ export function useStandardLoopClaim({
   const isClaimable = usesUserPhase
     ? !hasClaimed && userPhase === StandardLoopPhase.Claimable
     : isRegistered && !hasClaimed && claimableAmount > 0n
-  const registeredForNextPeriod =
-    hasEnteredNextPeriod ||
-    (!usesUserPhase && registration.registeredForNextPeriod) ||
-    (usesUserPhase && userPhase === StandardLoopPhase.Cooldown)
+  const registeredForNextPeriod = usesUserPhase
+    ? rwagmiEntryScope === claimScope ||
+      userPhase === StandardLoopPhase.Cooldown
+    : registration.registeredForNextPeriod
   const isEntered =
     (registeredForNextPeriod && (!usesUserPhase || claimerStatus != null)) ||
     (isRegistered && !hasClaimed && !isClaimable)
@@ -301,7 +305,7 @@ export function useStandardLoopClaim({
   const receiptLogs = receipt.data?.logs
 
   useEffect(() => {
-    setHasEnteredNextPeriod(false)
+    setRwagmiEntryScope(undefined)
     setLastClaimedAmount(undefined)
     setPendingAction("enter")
     setSubmissionStage("idle")
@@ -335,6 +339,15 @@ export function useStandardLoopClaim({
       return
     }
 
+    const registrationConfirmed =
+      usesUserPhase ||
+      cacheConfirmedRegistration(
+        queryClient,
+        { address, chainId, currentPeriod, user: connectedAccount },
+        { status: receiptStatus, logs: receiptLogs }
+      )
+    if (usesUserPhase) setRwagmiEntryScope(claimScope)
+
     void onActionConfirmed?.({
       action: confirmedAction,
       chainId,
@@ -352,7 +365,6 @@ export function useStandardLoopClaim({
       })
     }
 
-    setHasEnteredNextPeriod(true)
     if (confirmedAction === "claim") {
       setLastClaimedAmount(claimedAmount)
       // A successful receipt proves the claim even if the RPC's next read lags.
@@ -368,8 +380,12 @@ export function useStandardLoopClaim({
               decimals: tokenDecimals,
               symbol: tokenSymbol,
             })
-          : "Entered the Loop",
-      description: "You’re registered for the next claim period.",
+          : registrationConfirmed
+          ? "Entered the Loop"
+          : "Transaction confirmed",
+      description: registrationConfirmed
+        ? "You’re registered for the next claim period."
+        : "Registration for the next claim period is still unverified.",
       type: "success",
       link: transactionUrl
         ? { href: transactionUrl, label: BLOCKSCOUT_TRANSACTION_LABEL }
@@ -385,13 +401,17 @@ export function useStandardLoopClaim({
       })
     })
   }, [
+    address,
     chainId,
     claimScope,
     claimableAmount,
+    connectedAccount,
+    currentPeriod,
     onConfirmed,
     onClaimConfirmed,
     onActionConfirmed,
     pendingAction,
+    queryClient,
     refreshAccountState,
     receipt.isSuccess,
     receiptStatus,
@@ -402,6 +422,7 @@ export function useStandardLoopClaim({
     tokenSymbol,
     transactionUrl,
     txHash,
+    usesUserPhase,
   ])
 
   useEffect(() => {

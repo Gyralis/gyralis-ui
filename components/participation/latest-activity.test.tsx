@@ -48,9 +48,7 @@ describe("Latest Activity warnings", () => {
     expect(html.indexOf("p-activity-info")).toBeGreaterThan(
       html.indexOf("Latest Activity")
     )
-    expect(html.indexOf("p-activity-info")).toBeLessThan(
-      html.indexOf("Refresh latest activity")
-    )
+    expect(html).not.toContain("Refresh latest activity")
   })
 
   it("shows five recent actions with relative and full timestamps", () => {
@@ -68,7 +66,29 @@ describe("Latest Activity warnings", () => {
     expect(html).toContain(new Date(receipt.timestamp * 1000).toLocaleString())
     expect(html).not.toContain("Loop 5")
     expect(html).toContain("Show 1 more")
+    expect(html).not.toContain("gyralis-info")
   })
+
+  it("keeps the empty notice hidden while loading", () => {
+    query.mockReturnValue({ isPending: true })
+    const html = renderToStaticMarkup(<LatestActivity />)
+    expect(html).toContain("Loading your activity…")
+    expect(html).not.toContain("gyralis-info")
+  })
+
+  it.each([{ unavailableChains: [] }, { unavailableChains: ["Base"] }])(
+    "uses the shared notice with a bold title for empty activity (%#)",
+    ({ unavailableChains }) => {
+      query.mockReturnValue({ data: { items: [], unavailableChains } })
+      const html = renderToStaticMarkup(<LatestActivity />)
+      expect(html).toContain('role="note"')
+      expect(html).toContain("gyralis-info-content")
+      expect(html).toContain("<strong>No recent activity.</strong>")
+      expect(html).toContain("Loop registrations and claims will appear here.")
+      expect(html).not.toContain("p-activity-info")
+      expect(html).not.toContain("<button")
+    }
+  )
 
   it("omits the icon when history is available", () => {
     query.mockReturnValue({ data: { items: [receipt], unavailableChains: [] } })
@@ -80,7 +100,7 @@ describe("Latest Activity warnings", () => {
   it("keeps initial load failures visible without a tooltip", () => {
     query.mockReturnValue({ isError: true })
     const html = renderToStaticMarkup(<LatestActivity />)
-    expect(html).toContain("Couldn’t load activity. Try refreshing.")
+    expect(html).toContain("Couldn’t load activity. Try again later.")
     expect(html).not.toContain("p-activity-info")
   })
 })
