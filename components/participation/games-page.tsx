@@ -80,7 +80,7 @@ function GamesContent() {
       )}
       {tab === "Season Games" && (
         <>
-          <div className="s-games-intro" id="season-games">
+          <div className="s-games-intro" id="season-games" tabIndex={-1}>
             <div className="s-games-intro-copy">
               <h2>Take your claims further.</h2>
               <p>Complete Season Games to earn extra Season points.</p>
@@ -142,9 +142,12 @@ function GamesContent() {
             gameTitle.current?.focus({ preventScroll: true })
           }}
           onCloseAutoFocus={(event) => {
-            if (gameTrigger.current?.isConnected) {
+            const focusTarget = gameTrigger.current?.isConnected
+              ? gameTrigger.current
+              : document.querySelector<HTMLElement>("#season-games")
+            if (focusTarget) {
               event.preventDefault()
-              gameTrigger.current.focus({ preventScroll: true })
+              focusTarget.focus({ preventScroll: true })
             }
           }}
         >

@@ -27,7 +27,7 @@ export function useRequirementsAction(chainId: number, address?: string) {
   )
   if (!loop) return
   return {
-    label: "How to qualify",
+    label: "How to enter",
     onClick: () => open(loop),
   }
 }

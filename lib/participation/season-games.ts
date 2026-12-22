@@ -180,9 +180,10 @@ export function weekendView(state: PreviewState) {
   )
   if (!current || state.phase === "review" || state.phase === "prizes")
     return { stage: "ended" as const, weekend: null }
-  const record = state.weekends.find((weekend) => weekend.id === current.id)!
+  const record = state.weekends.find((weekend) => weekend.id === current.id)
   if (now < Date.parse(current.registerAt))
     return { stage: "scheduled" as const, weekend: current }
+  if (!record) return { stage: "unavailable" as const, weekend: current }
   if (now < Date.parse(current.claimAt))
     return {
       stage: record.registered
@@ -304,6 +305,7 @@ export function gameView(game: SeasonGame, state: PreviewState) {
         : "In progress"
   else if (game.id === "weekend")
     status = {
+      unavailable: "Status unavailable",
       scheduled: "Scheduled",
       registration: "Registration open",
       registered: "Registered for Sunday",

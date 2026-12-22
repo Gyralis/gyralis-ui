@@ -1,23 +1,24 @@
 import { Suspense } from "react"
-import Link from "next/link"
 import Image from "next/image"
+import Link from "next/link"
+import type { IconType } from "react-icons"
 import { FaBolt, FaCheck, FaTimes } from "react-icons/fa"
 import { FaFire } from "react-icons/fa6"
 import { LuInfo } from "react-icons/lu"
-import type { IconType } from "react-icons"
 
-import { scoringConfig } from "@/lib/scoring/config"
 import {
   ProfileLoopStats,
   ProfilePageData,
 } from "@/lib/profile/get-profile-page-data"
-import { cn } from "@/lib/utils"
+import { getProfileLevel } from "@/lib/profile/profile-level"
 import {
   getAchievementLoopStatuses,
   getNextStreakMilestone,
   groupProfileLoops,
   type AchievementLoopStatus,
 } from "@/lib/profile/profile-opportunities"
+import { scoringConfig } from "@/lib/scoring/config"
+import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
@@ -29,16 +30,18 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { StreakMilestoneIcon } from "@/components/loops/streak-milestone-icon"
-import { ProfileWalletAddressSync } from "@/components/profile/profile-wallet-address-sync"
 import { AchievementNextBonus } from "@/components/profile/achievement-next-bonus"
-import { ProfileExploreLoops } from "@/components/profile/profile-explore-loops"
-import { StreakPointsInfo } from "@/components/profile/streak-points-info"
+import {
+  ProfileClaimRate,
+  ProfileClaimRateSkeleton,
+} from "@/components/profile/profile-claim-rate"
 import { ProfileDetails } from "@/components/profile/profile-details"
+import { ProfileExploreLoops } from "@/components/profile/profile-explore-loops"
+import { ProfileLevelProgress } from "@/components/profile/profile-level-progress"
 import { ProfileLevelsInfo } from "@/components/profile/profile-levels-info"
 import { ProfileUpdatedTime } from "@/components/profile/profile-updated-time"
-import { ProfileLevelProgress } from "@/components/profile/profile-level-progress"
-import { ProfileClaimRate, ProfileClaimRateSkeleton } from "@/components/profile/profile-claim-rate"
-import { getProfileLevel } from "@/lib/profile/profile-level"
+import { ProfileWalletAddressSync } from "@/components/profile/profile-wallet-address-sync"
+import { StreakPointsInfo } from "@/components/profile/streak-points-info"
 
 function formatNumber(value: number) {
   return new Intl.NumberFormat("en-US").format(value)
@@ -59,13 +62,8 @@ function getLoopAvatarClassName(loop: ProfileLoopStats) {
   return "from-primary to-secondary"
 }
 
-function getEarnedLoopsForMilestone(
-  loops: ProfileLoopStats[],
-  streak: number
-) {
-  return loops.filter((loop) =>
-    hasEarnedStreakBonus(loop, streak)
-  )
+function getEarnedLoopsForMilestone(loops: ProfileLoopStats[], streak: number) {
+  return loops.filter((loop) => hasEarnedStreakBonus(loop, streak))
 }
 
 function hasEarnedStreakBonus(loop: ProfileLoopStats, streak: number) {
@@ -110,8 +108,7 @@ export function ProfilePageView({ data }: { data: ProfilePageData }) {
               No loop activity yet
             </h2>
             <p className="mx-auto mt-3 max-w-xl text-xs text-muted-foreground sm:text-sm">
-              No scored claims for this wallet yet. Start claiming in a loop
-              to earn points and unlock streak bonuses.
+              This wallet has no scored claims yet.
             </p>
             <Link
               href="/loops"
@@ -127,13 +124,15 @@ export function ProfilePageView({ data }: { data: ProfilePageData }) {
                 <div className="mb-5 sm:mb-7">
                   <div className="flex items-baseline justify-between gap-3 sm:items-end sm:gap-4">
                     <h2 className="min-w-0 font-heading text-xl font-bold leading-tight text-foreground sm:text-3xl">
-                      Your GP per Loop
+                      Activity by Loop
                     </h2>
                     <div className="flex w-fit shrink-0 items-baseline gap-1.5 sm:items-end sm:gap-3 sm:justify-end">
                       <p className="text-2xl font-bold leading-none tracking-tight text-foreground tabular-nums sm:text-4xl">
                         {formatNumber(totals.totalPoints)}
                       </p>
-                      <span className="text-xs font-medium text-muted-foreground sm:hidden">GP</span>
+                      <span className="text-xs font-medium text-muted-foreground sm:hidden">
+                        GP
+                      </span>
                       <p className="hidden flex-col gap-1 pb-0.5 text-left text-[10px] font-bold uppercase leading-none tracking-[0.16em] text-muted-foreground sm:flex">
                         <span>Gyra</span>
                         <span>Points</span>
@@ -176,7 +175,7 @@ export function AchievementsSection({ data }: { data: ProfilePageData }) {
       <CardContent className="p-8">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-0.5 sm:grid-cols-[auto_auto_minmax(0,1fr)] sm:items-center sm:gap-x-2">
           <h2 className="col-start-1 row-start-1 min-w-0 font-heading text-lg font-bold text-foreground sm:text-3xl">
-            Your achievements
+            Achievements
           </h2>
           <span className="col-start-2 row-start-1 inline-flex">
             <StreakPointsInfo />
@@ -232,15 +231,13 @@ function AchievementBonusCard({
   const earned = loopStatuses.some((loop) => loop.earned)
   const activeLoops = loopStatuses.filter((loop) => loop.active)
   const earnedActiveCount = activeLoops.filter((loop) => loop.earned).length
-  const progress = activeLoops.length > 0
-    ? (earnedActiveCount / activeLoops.length) * 100
-    : 0
+  const progress =
+    activeLoops.length > 0 ? (earnedActiveCount / activeLoops.length) * 100 : 0
   const nextBonusLoops = loops.filter(
     (loop) =>
       activeLoops.some(
         (active) => active.key === `${loop.chainId}-${loop.loopId}`
-      ) &&
-      getNextStreakMilestone(loop)?.streak === streak
+      ) && getNextStreakMilestone(loop)?.streak === streak
   )
 
   const card = (
@@ -305,10 +302,7 @@ function AchievementBonusCard({
 
         <div className="mt-auto space-y-4">
           <div className="flex items-center justify-between gap-3">
-            <AchievementLoopLogos
-              loopStatuses={loopStatuses}
-              streak={streak}
-            />
+            <AchievementLoopLogos loopStatuses={loopStatuses} streak={streak} />
             <span
               className={cn(
                 "whitespace-nowrap text-sm font-semibold tabular-nums",
@@ -317,9 +311,7 @@ function AchievementBonusCard({
               title="All-time bonus earnings, including inactive loops"
             >
               +{formatNumber(creditedPoints)}{" "}
-              <span className="text-xs font-normal">
-                GP
-              </span>
+              <span className="text-xs font-normal">GP</span>
             </span>
           </div>
           <Progress
@@ -340,11 +332,11 @@ function AchievementBonusCard({
       label={`Loop status for the ${streak}-claim streak bonus`}
       className="w-64 max-w-[calc(100vw-2rem)] rounded-2xl border-border/70 bg-card !p-3 text-card-foreground shadow-[0_18px_50px_-28px_hsl(var(--foreground)/0.45)]"
     >
-          <AchievementLoopBonusList
-            loops={loopStatuses}
-            streak={streak}
-            rewardPoints={rewardPoints}
-          />
+      <AchievementLoopBonusList
+        loops={loopStatuses}
+        streak={streak}
+        rewardPoints={rewardPoints}
+      />
     </ProfileDetails>
   )
 }
@@ -395,7 +387,10 @@ function LoopLogoMark({ loop }: { loop: AchievementLoopStatus }) {
             alt=""
             fill
             sizes="24px"
-            className={cn("object-contain p-1", !earned && "opacity-40 grayscale")}
+            className={cn(
+              "object-contain p-1",
+              !earned && "opacity-40 grayscale"
+            )}
           />
         ) : (
           loop.title.trim().charAt(0).toUpperCase() || "#"
@@ -477,7 +472,9 @@ function ProfileHeader({ data }: { data: ProfilePageData }) {
   const progressPercent = Math.round(level.progress)
   const progressMarkerPosition = Math.min(96, Math.max(4, level.progress))
   const rankLabel =
-    data.globalRank == null ? "—" : `#${formatNumber(data.globalRank)}`
+    data.globalRank == null || !data.hasActivity
+      ? "Unranked"
+      : `#${formatNumber(data.globalRank)}`
 
   return (
     <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_220px]">
@@ -486,9 +483,9 @@ function ProfileHeader({ data }: { data: ProfilePageData }) {
           <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                <h2 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                   Looper <span className="text-primary">Profile</span>
-                </h1>
+                </h2>
                 <ProfileLevelsInfo />
               </div>
               <p
@@ -499,12 +496,11 @@ function ProfileHeader({ data }: { data: ProfilePageData }) {
               </p>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground sm:text-sm">
                 {totalPoints === 0 ? (
-                  "Welcome, Looper! Make your first claim to start earning GP."
+                  "The first claim earns GP."
                 ) : isLooperX ? (
-                  "You’ve reached the highest beta level. Every claim still earns GP."
+                  "Highest beta level reached. Every claim still earns GP."
                 ) : (
                   <>
-                    You’re{" "}
                     {formatNumber((totalPoints < 50 ? 50 : 250) - totalPoints)}{" "}
                     GP away from{" "}
                     <span className="text-foreground">
@@ -552,7 +548,8 @@ function ProfileHeader({ data }: { data: ProfilePageData }) {
                     className="absolute top-0 -translate-x-1/2 px-1 py-0.5 text-[11px] font-medium text-primary tabular-nums"
                     style={{ left: `${progressMarkerPosition}%` }}
                   >
-                    {progressPercent}%<span className="hidden sm:inline"> completed</span>
+                    {progressPercent}%
+                    <span className="hidden sm:inline"> completed</span>
                   </span>
                 )}
                 <ProfileLevelProgress
@@ -585,9 +582,14 @@ function ProfileHeader({ data }: { data: ProfilePageData }) {
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,hsl(var(--secondary)/0.28)_0%,transparent_58%)]" />
           <div className="relative flex flex-1 flex-col items-center justify-center p-8 text-center">
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
-              All time rank
+              Global rank
             </p>
-            <p className="mt-3 text-5xl font-bold leading-none tracking-[-0.04em] text-foreground tabular-nums">
+            <p
+              className={cn(
+                "mt-3 font-bold leading-none tracking-[-0.04em] text-foreground tabular-nums",
+                rankLabel === "Unranked" ? "text-2xl" : "text-5xl"
+              )}
+            >
               {rankLabel}
             </p>
             <p className="mt-3 text-[10px] leading-3 text-muted-foreground">
@@ -613,7 +615,7 @@ function ProfileHeader({ data }: { data: ProfilePageData }) {
           </div>
 
           <Link
-            href="/leaderboard"
+            href={`/leaderboard?address=${data.address}`}
             className="relative flex min-h-12 items-center justify-center border-t border-border/60 bg-secondary/10 px-6 font-heading text-sm font-bold text-foreground transition-colors hover:bg-secondary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/70"
           >
             View leaderboard
@@ -654,9 +656,7 @@ function ProfileHeaderStat({
   return (
     <div className="flex min-h-16 flex-col items-center justify-center rounded-2xl border border-border/70 bg-background/60 px-2.5 py-2 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
       <Icon className="mb-1.5 size-4 text-primary" aria-hidden="true" />
-      <p className="text-sm font-bold leading-none text-foreground">
-        {value}
-      </p>
+      <p className="text-sm font-bold leading-none text-foreground">{value}</p>
       <p className="mt-1 text-[10px] font-medium text-muted-foreground">
         {label}
       </p>
@@ -825,7 +825,7 @@ function LoopActivityRow({ loop }: { loop: ProfileLoopStats }) {
         </div>
       }
     >
-        <StreakBonusDetailCard loop={loop} />
+      <StreakBonusDetailCard loop={loop} />
     </ProfileDetails>
   )
 }
@@ -873,7 +873,9 @@ function StreakBonusValue({
 
   return (
     <p
-      className={`text-sm font-bold tabular-nums ${hasBonus ? "text-foreground" : "text-muted-foreground"} ${align === "center" ? "text-center" : "text-right"}`}
+      className={`text-sm font-bold tabular-nums ${
+        hasBonus ? "text-foreground" : "text-muted-foreground"
+      } ${align === "center" ? "text-center" : "text-right"}`}
     >
       +{formatNumber(value)}
       <span className="ml-1 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
@@ -928,7 +930,9 @@ function StreakBonusDetailCard({ loop }: { loop: ProfileLoopStats }) {
                 {milestone.streak}-claim streak
               </span>
               <span
-                className={`text-sm font-semibold ${earned ? "text-primary" : "text-muted-foreground"}`}
+                className={`text-sm font-semibold ${
+                  earned ? "text-primary" : "text-muted-foreground"
+                }`}
               >
                 {`+${milestone.points} GP`}
               </span>
@@ -942,7 +946,11 @@ function StreakBonusDetailCard({ loop }: { loop: ProfileLoopStats }) {
           Streak points
         </span>
         <span
-          className={`text-sm font-bold ${loop.streakBonusPoints > 0 ? "text-primary" : "text-muted-foreground"}`}
+          className={`text-sm font-bold ${
+            loop.streakBonusPoints > 0
+              ? "text-primary"
+              : "text-muted-foreground"
+          }`}
         >
           {loop.streakBonusPoints > 0
             ? `+${formatNumber(loop.streakBonusPoints)}`
@@ -966,7 +974,15 @@ function TableValue({
 }) {
   return (
     <p
-      className={`leading-5 tabular-nums text-foreground ${total ? "text-base font-extrabold" : "text-sm font-bold"} ${align === "center" ? "text-center" : align === "right" ? "text-right" : "text-left"}`}
+      className={`leading-5 tabular-nums text-foreground ${
+        total ? "text-base font-extrabold" : "text-sm font-bold"
+      } ${
+        align === "center"
+          ? "text-center"
+          : align === "right"
+          ? "text-right"
+          : "text-left"
+      }`}
     >
       {value}
       {suffix ? (

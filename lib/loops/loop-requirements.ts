@@ -3,6 +3,7 @@ import {
   SoneiumLoopCardsData,
   type LoopCardData,
 } from "@/data/loops-data"
+import type { upcomingGardensLoop } from "@/data/upcoming-loops"
 
 import { TRUE_LOOPER_REQUIRED_CLAIMS } from "./true-looper-claims"
 
@@ -11,7 +12,8 @@ export function activeDirectoryLoops(chainId?: number) {
   return roster.filter((loop) => loop.enabled)
 }
 
-export type RequirementsTarget = LoopCardData | "all"
+export type GuideLoop = LoopCardData | typeof upcomingGardensLoop
+export type RequirementsTarget = GuideLoop | "all"
 
 export function requirementsView(
   target: RequirementsTarget,
@@ -23,7 +25,9 @@ export function requirementsView(
     target === "all"
       ? tabs.find((item) => item.id === selectedId) ?? tabs[0]
       : target
-  return loop?.enabled ? { loop, tabs } : null
+  return loop && ("releaseMonth" in loop || loop.enabled)
+    ? { loop, tabs }
+    : null
 }
 
 export function passportRequirement(minScore: number) {
@@ -39,7 +43,19 @@ interface LoopGuide {
   action?: { label: string; href: string }
 }
 
-export function loopRequirements(loop: LoopCardData): LoopGuide {
+export function loopRequirements(loop: GuideLoop): LoopGuide {
+  if (loop.gardensCommunity === "any") {
+    return {
+      tab: "Gardens",
+      summary:
+        "Members of any Gardens community can join when this Loop opens.",
+      steps: [
+        "Connect the wallet you use on Gardens.",
+        "Paste your community’s contract address below and check your membership.",
+        "When the Loop opens, select Register on the Loop card.",
+      ],
+    }
+  }
   const providerLink = (label: string) =>
     loop.eligibilityUrl ? { label, href: loop.eligibilityUrl } : undefined
 
@@ -47,11 +63,11 @@ export function loopRequirements(loop: LoopCardData): LoopGuide {
     case "gardens":
       return {
         tab: loop.by,
-        summary: `Join the ${loop.by} community on Gardens to participate in this Loop.`,
+        summary: `This Loop is for ${loop.by} members on Gardens.`,
         steps: [
-          "Open Gardens with the wallet you use on Gyralis.",
+          "Connect your Gyralis wallet to Gardens.",
           `Join ${loop.by} on ${loop.chainName} and confirm your membership.`,
-          "Return to this Loop and select Register.",
+          "Return to Gyralis and select Register on the Loop card.",
         ],
         action: providerLink(`Join ${loop.by}`),
       }
@@ -61,8 +77,8 @@ export function loopRequirements(loop: LoopCardData): LoopGuide {
         summary: "Redeem the Gyralis offer with your Blockscout Merits.",
         steps: [
           "Connect your Gyralis wallet to Blockscout Merits.",
-          "Find the Gyralis offer under Spend Merits and redeem it.",
-          "Return to this Loop and select Register.",
+          "Open Spend Merits and redeem the Gyralis offer.",
+          "Return to Gyralis and select Register on the Loop card.",
         ],
         action: providerLink("Redeem offer"),
       }
@@ -71,9 +87,9 @@ export function loopRequirements(loop: LoopCardData): LoopGuide {
         tab: "RWAGMI",
         summary: "Use the wallet that launched your B20 token on Base.",
         steps: [
-          "Launch a B20 token on RWAGMI and copy its address.",
+          "Launch a B20 token on RWAGMI or use one you already created.",
           "Select Set up RWAGMI and paste the token address.",
-          "Select Check and Save, then register on the Loop card.",
+          "Select Check and Save, then select Register on the Loop card.",
         ],
         action: providerLink("Launch token"),
       }

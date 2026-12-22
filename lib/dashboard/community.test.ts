@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import {
   communityTotals,
   coverageNote,
+  walletRetention,
   type ChainSnapshot,
   type IndexedLoop,
 } from "./community"
@@ -179,4 +180,45 @@ describe("Network refreshes", () => {
     vi.advanceTimersByTime(COMMUNITY_CACHE_SECONDS * 1000)
     expect((await read("Base")).blockNumber).toBe(12)
   })
+})
+
+it("deduplicates active wallets and adds claims across networks at each threshold", () => {
+  const now = Date.parse("2026-12-22T12:00:00Z")
+  const cutoff = now / 1000 - 30 * 86400
+  const stats = walletRetention(
+    [
+      {
+        ...gnosis,
+        claims: {
+          a: { count: 9, payout: "0" },
+          b: { count: 30, payout: "0" },
+          c: { count: 98, payout: "0" },
+          d: { count: 9, payout: "0" },
+        },
+        lastActivityByWallet: {
+          a: cutoff,
+          b: cutoff - 1,
+          c: cutoff - 1,
+          d: cutoff - 1,
+          registeredOnly: cutoff,
+        },
+      },
+      {
+        ...base,
+        claims: { A: { count: 1, payout: "0" }, C: { count: 2, payout: "0" } },
+        lastActivityByWallet: { A: cutoff + 1, C: cutoff - 1 },
+      },
+    ],
+    now
+  )
+  expect(stats).toEqual({
+    networks: ["Gnosis", "Base"],
+    active30Days: 2,
+    thresholds: [
+      { minimum: 10, wallets: 3 },
+      { minimum: 30, wallets: 2 },
+      { minimum: 100, wallets: 1 },
+    ],
+  })
+  expect(walletRetention([{ ...base, claims: null }])).toBeNull()
 })

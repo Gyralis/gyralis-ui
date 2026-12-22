@@ -179,5 +179,6 @@ export function useSuperLoopStatus({
       owedQuery.isLoading ||
       previousPeriodPayoutQuery.isLoading,
     refetch,
+    refetchCurrentPeriod,
   }
 }

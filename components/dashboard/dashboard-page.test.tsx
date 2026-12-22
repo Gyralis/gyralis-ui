@@ -65,6 +65,15 @@ describe("Dashboard layout", () => {
       coverage: { cached: [], unavailable: [] },
       filters: { periodsBack: 7 },
       overview: {
+        retention: {
+          networks: ["Base", "Gnosis"],
+          thresholds: [
+            { minimum: 10, wallets: 90 },
+            { minimum: 30, wallets: 42 },
+            { minimum: 100, wallets: 8 },
+          ],
+          active30Days: 79,
+        },
         globalUniqueRegisteredUsers: 241,
         globalUniqueClaimUsers: 183,
         totalRegistrations: 21325,
@@ -148,6 +157,11 @@ describe("Dashboard layout", () => {
     const html = render(await DashboardPage())
     expect(html).toContain("<h1>Dashboard</h1>")
     expect(html).toContain("18,957")
+    expect(html).toContain("<dt>10+ claims</dt><dd>90</dd>")
+    expect(html).toContain("<dt>30+ claims</dt><dd>42</dd>")
+    expect(html).toContain("<dt>100+ claims</dt><dd>8</dd>")
+    expect(html).toContain("<dt>Active in 30 days</dt><dd>79</dd>")
+    expect(html).toContain("Unique wallets across Base and Gnosis")
     expect(html).toContain("<dt>Registrations</dt><dd>21,325</dd>")
     expect(html).toContain(
       '<dt>Claim rate</dt><dd class="is-highlighted">88.9%</dd>'

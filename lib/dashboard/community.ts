@@ -10,6 +10,7 @@ export interface IndexedLoop {
   // Only the old, aggregate-only Dashboard cache lacks membership records.
   registrations: string[] | null
   firstRegistrationPeriods?: Record<string, number>
+  lastActivityByWallet?: Record<string, number>
   claims: Record<string, { count: number; payout: string }> | null
 }
 
@@ -36,6 +37,37 @@ export interface CommunityCoverage {
   cached: { network: Network; checkedAt: string }[]
   unavailable: Network[]
   walletCountAsOf?: string
+}
+
+// Only include networks with wallet-level history. Archived aggregates cannot
+// establish overlap or identify an individual wallet's most recent activity.
+export function walletRetention(loops: IndexedLoop[], now = Date.now()) {
+  const networks = new Set<string>()
+  const claims = new Map<string, number>()
+  const active = new Set<string>()
+  const cutoff = now / 1000 - 30 * 86400
+  for (const loop of loops) {
+    if (!loop.claims || !loop.lastActivityByWallet) continue
+    networks.add(loop.summary.meta.chainName)
+    for (const [address, stats] of Object.entries(loop.claims)) {
+      const key = address.toLowerCase()
+      claims.set(key, (claims.get(key) ?? 0) + stats.count)
+    }
+    for (const [address, last] of Object.entries(loop.lastActivityByWallet)) {
+      if (last >= cutoff && last <= now / 1000)
+        active.add(address.toLowerCase())
+    }
+  }
+  if (!networks.size) return null
+  const counts = [...claims.values()]
+  return {
+    networks: [...networks],
+    active30Days: active.size,
+    thresholds: [10, 30, 100].map((minimum) => ({
+      minimum,
+      wallets: counts.filter((count) => count >= minimum).length,
+    })),
+  }
 }
 
 export function registeredWalletStats(loops: IndexedLoop[]) {

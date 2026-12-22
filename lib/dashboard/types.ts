@@ -62,6 +62,7 @@ export interface DashboardLoopSummary {
 
 export interface DashboardOverviewCards {
   claimedHny: number | null
+  retention: ReturnType<typeof import("./community").walletRetention>
   globalUniqueRegisteredUsers: number
   globalUniqueClaimUsers: number
   globalRegisteredButNeverClaimedUsers: number | null

@@ -8,11 +8,13 @@ import {
   getNextStreakMilestone,
   groupProfileLoops,
 } from "@/lib/profile/profile-opportunities"
-import { ProfileActivityRows } from "@/components/participation/profile-sections"
+import { ProfileSections } from "@/components/participation/profile-sections"
 
 import { LoopActivityTable } from "./profile-page-view"
 
 const readStats = vi.hoisted(() => vi.fn())
+const account = vi.hoisted(() => ({ address: "", isConnected: false }))
+vi.mock("wagmi", () => ({ useAccount: () => account }))
 vi.mock("server-only", () => ({}))
 vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }))
 vi.mock("@/env.mjs", () => ({ env: { GYRALIS_SUBGRAPH_CHAIN_ID: 100 } }))
@@ -93,7 +95,7 @@ describe("Profile Loop history", () => {
     ).toEqual(["8453-1", "8453-6"])
   })
 
-  it("separates archived and unmatched records in Overview and Activity", async () => {
+  it("separates archived and unmatched records in the merged Overview", async () => {
     const { loopStats } = (await getProfileStatsData(wallet))!
     const overview = renderToStaticMarkup(
       <LoopActivityTable loops={loopStats} />
@@ -102,12 +104,24 @@ describe("Profile Loop history", () => {
     expect(overview).toContain("Other recorded activity (2) · 10 GP")
     expect(overview).not.toContain("<details open")
     expect(overview).not.toContain("Archived loop #")
-    const activity = renderToStaticMarkup(
-      <ProfileActivityRows loops={loopStats} />
-    )
-    expect(activity.match(/>Archived</g)).toHaveLength(2)
-    expect(activity.match(/current streak/g)).toHaveLength(2)
-    expect(activity).toContain("Other recorded activity (2)")
+    const profile = { ...(await getProfileStatsData(wallet))!, globalRank: 4 }
+    const renderProfile = () =>
+      renderToStaticMarkup(
+        <ProfileSections data={profile}>Activity by Loop</ProfileSections>
+      )
+    expect(renderProfile()).toContain("Public profile")
+    expect(renderProfile()).not.toContain(">Seasons</button>")
+    account.address = wallet.toUpperCase()
+    account.isConnected = true
+    expect(renderProfile()).toContain("My profile")
+    expect(renderProfile()).not.toContain(">Activity</button>")
+    account.isConnected = false
+  })
+
+  it("shows a connection prompt without sample wallet stats", () => {
+    const html = renderToStaticMarkup(<ProfileSections />)
+    expect(html).toContain("Connect your wallet")
+    expect(html).not.toMatch(/Mati0x|151|196|True Looper/)
   })
 
   it("omits empty groups and handles an archive-only profile", async () => {

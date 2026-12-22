@@ -62,6 +62,7 @@ function DashboardSection({
 
 function Overview({ data }: { data: DashboardPageData }) {
   const { overview, tokenSummaries } = data
+  const { retention } = overview
   return (
     <DashboardSection id="overview" title="Overview" context="All time">
       <div className="dashboard-totals">
@@ -93,6 +94,34 @@ function Overview({ data }: { data: DashboardPageData }) {
           }}
         />
       </div>
+      <article className="dashboard-retention p-surface">
+        <h3>Wallet retention</h3>
+        {retention ? (
+          <>
+            <dl>
+              {retention.thresholds.map(({ minimum, wallets }) => (
+                <div key={minimum}>
+                  <dt>{minimum}+ claims</dt>
+                  <dd>{number.format(wallets)}</dd>
+                </div>
+              ))}
+              <div>
+                <dt>Active in 30 days</dt>
+                <dd>{number.format(retention.active30Days)}</dd>
+              </div>
+            </dl>
+            <p className="dashboard-caption">
+              Unique wallets across {retention.networks.join(" and ")}. Claim
+              totals are all time. Active wallets registered or claimed in the
+              last 30 days.
+            </p>
+          </>
+        ) : (
+          <p className="dashboard-caption">
+            Wallet activity is temporarily unavailable.
+          </p>
+        )}
+      </article>
       <article className="dashboard-tokens p-surface">
         <h3>
           <LuCoins aria-hidden="true" />

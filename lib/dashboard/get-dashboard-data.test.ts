@@ -13,6 +13,7 @@ vi.mock("@/env.mjs", () => ({
   },
 }))
 
+const tokenRead = vi.hoisted(() => vi.fn())
 vi.mock("viem", async (importOriginal) => {
   const viem = await importOriginal<typeof import("viem")>()
   return {
@@ -25,6 +26,8 @@ vi.mock("viem", async (importOriginal) => {
         functionName: string
         address: string
       }) => {
+        if (functionName === "symbol" || functionName === "decimals")
+          tokenRead(address, functionName)
         if (functionName === "symbol") return Promise.resolve("HNY")
         if (functionName === "decimals") return Promise.resolve(18)
         if (functionName.endsWith("CurrentPeriod")) return Promise.resolve(9n)
@@ -55,6 +58,7 @@ function mockIndex() {
   let deployment = "initial"
   let online = false
   let changed = false
+  let failDelta = false
   const events = vi.fn()
   const respond = (data: unknown) => Response.json({ data })
   vi.stubGlobal("fetch", (url: string, options: { body: string }) => {
@@ -103,6 +107,7 @@ function mockIndex() {
       ? "registerEvents"
       : "claimEvents"
     events(variables.loopId, entity, variables.afterBlock)
+    if (failDelta && variables.afterBlock) throw new Error("Timed out")
     if (variables.afterBlock) expect(query).toContain("blockNumber_gt")
     const all =
       entity === "registerEvents"
@@ -114,6 +119,9 @@ function mockIndex() {
   })
   return {
     events,
+    fail() {
+      failDelta = true
+    },
     advance(
       options: { claim?: boolean; redeploy?: boolean; base?: boolean } = {}
     ) {
@@ -156,6 +164,22 @@ describe("Shared Dashboard and Milestones snapshots", () => {
     expect(closed.charts.periods).toEqual([2, 3, 4, 5, 7, 8, 9])
     expect(index.events).not.toHaveBeenCalled()
   })
+  it("shares token metadata and retains snapshots on transient delta errors", async () => {
+    const index = mockIndex()
+    tokenRead.mockClear()
+    const { getDashboardPageData } = await import("./get-dashboard-data")
+    const get = () =>
+      getDashboardPageData({ loopKeys: ["1hive", "blockscout"] })
+    const before = await get()
+    expect(tokenRead.mock.calls).toEqual([
+      ["0x123", "symbol"],
+      ["0x123", "decimals"],
+    ])
+    index.advance({ claim: true })
+    index.fail()
+    expect((await get()).overview).toEqual(before.overview)
+    expect(index.events.mock.calls).toEqual([["3", "claimEvents", "10"]])
+  })
   it("replays only new events, then rebuilds when the deployment changes", async () => {
     const index = mockIndex()
     const { getDashboardPageData } = await import("./get-dashboard-data")
@@ -184,6 +208,7 @@ describe("Shared Dashboard and Milestones snapshots", () => {
     const page = await getDashboardPageData()
     const stats = await getCommunityStats()
     expect(page.overview.totalClaims).toBe(2748)
+    expect(page.overview.retention?.networks).toEqual(["Gnosis"])
     expect(stats.claims).toBe(page.overview.totalClaims)
     expect(stats.loopers).toBe(page.overview.globalUniqueRegisteredUsers)
     expect(stats.walletCountAsOf).toContain("2026-11-30")

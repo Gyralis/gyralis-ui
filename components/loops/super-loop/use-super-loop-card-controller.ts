@@ -367,6 +367,19 @@ export function useSuperLoopCardController(loop: LoopCardData) {
             nextPeriodStart:
               settings.data.firstPeriodStart +
               settings.data.periodLength * (currentPeriod + 1n),
+            checkPeriod: async () => {
+              const result = await statusReads.refetchCurrentPeriod({
+                cancelRefetch: false,
+              })
+              if (
+                result.isError ||
+                typeof result.data !== "bigint" ||
+                result.data <= currentPeriod
+              )
+                return false
+              void refreshCardData()
+              return true
+            },
             onCountdownComplete: refreshCardData,
             timerTitle: getSuperLoopTimerTitle(status),
           }
@@ -386,6 +399,7 @@ export function useSuperLoopCardController(loop: LoopCardData) {
   }, [
     configError,
     refreshCardData,
+    statusReads.refetchCurrentPeriod,
     retryPeriod,
     settings.data,
     settings.error,

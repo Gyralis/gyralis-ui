@@ -18,6 +18,7 @@ import { base, gnosis } from "viem/chains"
 import archive from "./base-archive.json"
 import {
   communityTotals,
+  walletRetention,
   type ChainSnapshot,
   type CommunityCoverage,
   type IndexedLoop,
@@ -26,6 +27,7 @@ import {
 } from "./community"
 import { chartPeriods, completedPeriods } from "./completed-periods"
 import {
+  HistoryMismatch,
   readEventHistory,
   type EventHistory,
   type IndexedEvent,
@@ -265,7 +267,7 @@ async function fetchEvents(
       }
     )
     const page = data[entity]
-    if (!page.length) throw new Error("Missing indexed events")
+    if (!page.length) throw new HistoryMismatch("Missing indexed events")
     for (const event of page) {
       if (
         event.id <= afterId ||
@@ -274,16 +276,23 @@ async function fetchEvents(
         !/^0x[0-9a-f]{40}$/i.test(event.account.id) ||
         (entity === "claimEvents" && !/^\d+$/.test(event.payout ?? ""))
       )
-        throw new Error("Invalid indexed event")
+        throw new HistoryMismatch("Invalid indexed event")
       afterId = event.id
       events.push(event)
     }
   }
-  if (events.length !== expected) throw new Error("Event count mismatch")
+  if (events.length !== expected)
+    throw new HistoryMismatch("Event count mismatch")
   return events
 }
 
+type TokenMetadataCache = Map<
+  string,
+  Promise<[PromiseSettledResult<string>, PromiseSettledResult<number>]>
+>
+
 async function fetchLoopSchedule(
+  metadata: TokenMetadataCache,
   source: LiveLoopSource,
   fallbackPeriod: number,
   fallbackToken: string | null
@@ -319,18 +328,24 @@ async function fetchLoopSchedule(
       }),
     ])
     const tokenAddress = source.payoutTokenAddress ?? details[0]
-    const [tokenSymbolResult, tokenDecimalsResult] = await Promise.allSettled([
-      client.readContract({
-        address: tokenAddress,
-        abi: erc20Abi,
-        functionName: "symbol",
-      }),
-      client.readContract({
-        address: tokenAddress,
-        abi: erc20Abi,
-        functionName: "decimals",
-      }),
-    ])
+    const key = `${source.chain.id}:${tokenAddress.toLowerCase()}`
+    let pending = metadata.get(key)
+    if (!pending) {
+      pending = Promise.allSettled([
+        client.readContract({
+          address: tokenAddress,
+          abi: erc20Abi,
+          functionName: "symbol",
+        }),
+        client.readContract({
+          address: tokenAddress,
+          abi: erc20Abi,
+          functionName: "decimals",
+        }),
+      ])
+      metadata.set(key, pending)
+    }
+    const [tokenSymbolResult, tokenDecimalsResult] = await pending
     const tokenSymbol =
       tokenSymbolResult.status === "fulfilled"
         ? tokenSymbolResult.value
@@ -651,7 +666,18 @@ async function loadNetwork(
     ? await querySubgraph<DashboardIndex>(endpoint, dashboardQuery(true), {
         loopIds,
         hash: previous.blockHash,
-      }).catch(fullIndex)
+      }).catch((error: unknown) => {
+        // An unavailable checkpoint can follow a reorg. A transport failure
+        // should leave the previous snapshot in place until the next refresh.
+        if (
+          error instanceof Error &&
+          /(?:block|hash).*(?:not found|unknown|missing|not available)|(?:unknown|missing|no) block/i.test(
+            error.message
+          )
+        )
+          return fullIndex()
+        throw error
+      })
     : await fullIndex()
   const checkpoint =
     previous?.blockHash &&
@@ -667,6 +693,7 @@ async function loadNetwork(
     blockNumber < (previous?.blockNumber ?? 0)
   )
     throw new Error("Invalid indexed block")
+  const metadata: TokenMetadataCache = new Map()
   const loops = await Promise.all(
     loopKeys.map(async (loopKey): Promise<IndexedLoop> => {
       const source = liveLoopSources[loopKey]
@@ -700,13 +727,14 @@ async function loadNetwork(
             ? { block: checkpoint.blockNumber, loop: priorLoop }
             : undefined
         ),
-        fetchLoopSchedule(source, fallbackPeriod, loop.token),
+        fetchLoopSchedule(metadata, source, fallbackPeriod, loop.token),
       ])
       return {
         summary: buildLoopSummary({ loopKey, loop, history, schedule }),
         registrations: Object.keys(history.firstRegistrationPeriods),
         firstRegistrationPeriods: history.firstRegistrationPeriods,
         claims: history.claims,
+        lastActivityByWallet: history.lastActivityByWallet,
         tokenAddress: schedule.tokenAddress,
         tokenSymbol: schedule.tokenSymbol,
         tokenDecimals: schedule.tokenDecimals,
@@ -922,6 +950,7 @@ export async function getDashboardPageData(
       periodsBack,
     },
     overview: {
+      retention: walletRetention(loops),
       claimedHny: totals.hny,
       globalUniqueRegisteredUsers: totals.loopers,
       globalUniqueClaimUsers: totals.claimers,

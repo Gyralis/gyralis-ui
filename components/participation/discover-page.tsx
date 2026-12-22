@@ -4,7 +4,6 @@ import { Suspense, useEffect, useRef, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { LoopCardsData } from "@/data/loops-data"
-import { upcomingGardensLoop } from "@/data/upcoming-loops"
 import { LuArrowRight, LuChevronLeft, LuChevronRight } from "react-icons/lu"
 
 import { gameView, seasonGames } from "@/lib/participation/season-games"
@@ -14,9 +13,12 @@ import MagicBento from "@/components/ui/magic-bento"
 
 import { useCardMotion } from "./card-motion-preview"
 import { LoopCardLayout } from "./loop-card-layout"
-import { LoopOpportunityCard } from "./loop-directory"
+import { LoopAccessHelp, LoopOpportunityCard } from "./loop-directory"
 import { LoopPractice } from "./loop-practice"
-import { useParticipationSearch } from "./participation-shell"
+import {
+  useClearParticipationSearch,
+  useParticipationSearch,
+} from "./participation-shell"
 import {
   EmptyState,
   FilterTabs,
@@ -27,8 +29,7 @@ import { useSeason } from "./season-context"
 import { SeasonGameDescription, SeasonGameTitle } from "./season-game-labels"
 import { SeasonPointsValue } from "./season-points-value"
 import { SeasonPreview } from "./season-preview"
-
-const upcomingLoops = [upcomingGardensLoop]
+import { LoopReminder, upcomingLoops } from "./upcoming-loop-alerts"
 
 function UpcomingLoopCard({ loop }: { loop: (typeof upcomingLoops)[number] }) {
   return (
@@ -54,7 +55,12 @@ function UpcomingLoopCard({ loop }: { loop: (typeof upcomingLoops)[number] }) {
           </dl>
         ),
       }}
-    />
+    >
+      <div className="p-loop-alert-controls">
+        <LoopAccessHelp loop={loop} />
+        <LoopReminder loop={loop} />
+      </div>
+    </LoopCardLayout>
   )
 }
 
@@ -82,12 +88,6 @@ const ecosystems = [
     image: "/blockscout-logo.png",
     type: "Protocol",
     match: "Blockscout",
-  },
-  {
-    name: "Superfluid",
-    image: "/superfluid-logo.png",
-    type: "Protocol",
-    match: "True Loopers",
   },
   {
     name: "RWAGMI",
@@ -192,6 +192,7 @@ function DiscoverContent() {
   const [tab, setTab] = useState("For You")
   const [ecosystem, setEcosystem] = useState<string | null>(null)
   const inputSearch = useParticipationSearch()
+  const clearSearch = useClearParticipationSearch()
   const search = inputSearch.trim().toLowerCase()
   useEffect(() => {
     if (search) setEcosystem(null)
@@ -372,6 +373,7 @@ function DiscoverContent() {
         <EmptyState
           title="No matching upcoming Loops"
           description="Try another Loop name or clear your search."
+          onReset={clearSearch}
         />
       ) : (
         noResults && (
@@ -379,6 +381,7 @@ function DiscoverContent() {
             title="Nothing in this orbit yet"
             description="Try a different category or search for a Loop, Season Game, or ecosystem."
             onReset={() => {
+              clearSearch()
               setTab("For You")
               setEcosystem(null)
             }}

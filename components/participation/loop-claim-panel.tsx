@@ -7,6 +7,7 @@ import { LuWallet } from "react-icons/lu"
 import { useAccount } from "wagmi"
 
 import type { DailyRewardEstimate } from "@/lib/loops/daily-reward"
+import { pollPeriodBoundary } from "@/lib/loops/period-boundary"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { RwagmiTokenEligibility } from "@/components/loops/rwagmi-token-eligibility"
 import { LoopClaimAction } from "@/components/loops/sections/loop-claim-action"
@@ -80,7 +81,7 @@ export function ClaimPanelView({
   const reward = sectionData(dailyRewards)
   const participation = sectionData(loopers)
   const periodData = sectionData(period)
-  const timing = useClaimPeriod(periodData, refresh)
+  const { timing, retry } = useClaimPeriod(periodData, refresh)
   const justClaimed = useClaimConfirmation(action.status)
   const model = {
     ...action,
@@ -129,6 +130,10 @@ export function ClaimPanelView({
           disabled={!openConnectModal}
         >
           <LuWallet aria-hidden="true" /> Connect wallet
+        </button>
+      ) : retry && !action.isPending ? (
+        <button type="button" className="p-button secondary" onClick={retry}>
+          Retry period check
         </button>
       ) : loop.eligibilityProvider === "rwagmi" ? (
         <RwagmiTokenEligibility
@@ -202,28 +207,49 @@ function useClaimPeriod(
   refresh: () => Promise<void>
 ) {
   const [now, setNow] = useState(0)
-  const refreshedPeriod = useRef<bigint>()
-  const nextPeriodStart = period?.nextPeriodStart
-  const onBoundary = period?.onCountdownComplete ?? refresh
+  const [attempt, setAttempt] = useState(0)
+  const [failed, setFailed] = useState<bigint>()
+  const boundary = period?.nextPeriodStart
+  const current = useRef({ period, refresh })
   useEffect(() => {
-    if (nextPeriodStart == null) return
+    current.current = { period, refresh }
+  }, [period, refresh])
+  useEffect(() => {
+    setFailed(undefined)
+    if (boundary == null) return
+    let stop: (() => void) | undefined
     const tick = () => {
       const time = Date.now()
       setNow(time)
-      if (
-        BigInt(Math.floor(time / 1000)) >= nextPeriodStart &&
-        refreshedPeriod.current !== nextPeriodStart
-      ) {
-        refreshedPeriod.current = nextPeriodStart
-        void onBoundary()
-      }
+      if (BigInt(Math.floor(time / 1000)) < boundary) return
+      clearInterval(timer)
+      stop = pollPeriodBoundary(
+        async () => {
+          const { period, refresh } = current.current
+          if (period?.checkPeriod) return period.checkPeriod()
+          await (period?.onCountdownComplete ?? refresh)()
+          return true
+        },
+        () => setFailed(boundary)
+      )
     }
-    tick()
     const timer = setInterval(tick, 1000)
-    return () => clearInterval(timer)
-  }, [nextPeriodStart, onBoundary])
-
-  return claimCountdown(nextPeriodStart, now)
+    tick()
+    return () => {
+      clearInterval(timer)
+      stop?.()
+    }
+  }, [boundary, attempt])
+  return {
+    timing: claimCountdown(boundary, now),
+    retry:
+      boundary != null && failed === boundary
+        ? () => {
+            setFailed(undefined)
+            setAttempt((n) => n + 1)
+          }
+        : undefined,
+  }
 }
 
 export function claimCountdown(

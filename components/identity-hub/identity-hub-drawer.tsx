@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Image from "next/image"
 import { FiExternalLink } from "react-icons/fi"
 import {
@@ -156,7 +156,7 @@ const IdentityHubMethodCard = ({
 
       <div className="mb-4 overflow-hidden rounded-[1.2rem] border border-border/50 bg-muted/20">
         <div>
-          <div className="flex min-h-[72px] items-center justify-between gap-4 bg-background/90 px-4 py-4">
+          <div className="flex min-h-[72px] items-center justify-between gap-4 bg-background/90 p-4">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
               Passport score
             </p>
@@ -169,7 +169,7 @@ const IdentityHubMethodCard = ({
             )}
           </div>
           <div className="mx-4 border-t border-border/50" />
-          <div className="flex min-h-[72px] items-center justify-between gap-4 bg-background/90 px-4 py-4">
+          <div className="flex min-h-[72px] items-center justify-between gap-4 bg-background/90 p-4">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
               Last updated
             </p>
@@ -221,13 +221,19 @@ export const IdentityHubDrawer = ({
   const [sheetSide, setSheetSide] = useState<"right" | "bottom">("right")
   const [hasSubmittedPassportForAddress, setHasSubmittedPassportForAddress] =
     useState(false)
-  const { toast } = useToast()
+  const { toast, dismiss } = useToast()
   const drawerWidth = guideOpen ? 800 : 500
 
   const scoreQuery = useGetScore({
     enabled: Boolean(address) && (trigger === "score" || open),
   })
-  const refetchScore = scoreQuery.refetch
+  const currentWallet = useRef(address)
+  useEffect(() => {
+    currentWallet.current = address
+    return () => {
+      currentWallet.current = undefined
+    }
+  }, [address])
   const { submitPassport, isLoading: isSubmittingPassport } =
     useSubmitPassport()
   const triggerScore = scoreQuery.data?.score
@@ -240,31 +246,34 @@ export const IdentityHubDrawer = ({
     Boolean(address) && !scoreQuery.isLoading && !hasTriggerScore
 
   const submitPassportForScoring = useCallback(async () => {
-    if (!address) return
-
+    if (!address || isSubmittingPassport) return
+    const pending = toast({ title: "Score update requested", type: "info" })
     try {
-      await submitPassport()
-      localStorage.setItem(submittedPassportStorageKey(address), "true")
+      // The refresh endpoint returns a fresh, uncached Passport score.
+      const result = await submitPassport()
+      if (currentWallet.current !== address) return
+      try {
+        localStorage.setItem(submittedPassportStorageKey(address), "true")
+      } catch {
+        // Blocked storage should not turn a successful fetch into a failure.
+      }
       setHasSubmittedPassportForAddress(true)
-      window.setTimeout(() => {
-        void refetchScore()
-      }, 2500)
       toast({
-        title: "Passport score updated",
-        description:
-          "GyraHub requested your latest Passport score for this wallet.",
+        title: "Score updated",
+        description: `Human Passport score: ${Number(result.score).toFixed(2)}`,
         type: "success",
       })
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Failed to submit passport."
+      if (currentWallet.current !== address) return
       toast({
-        title: "Submit failed",
-        description: message,
+        title: "Score update failed",
+        description: error instanceof Error ? error.message : "Try again.",
         type: "error",
       })
+    } finally {
+      dismiss(pending)
     }
-  }, [address, refetchScore, submitPassport, toast])
+  }, [address, dismiss, isSubmittingPassport, submitPassport, toast])
 
   useEffect(() => {
     if (!address) {
@@ -272,9 +281,13 @@ export const IdentityHubDrawer = ({
       return
     }
 
-    setHasSubmittedPassportForAddress(
-      localStorage.getItem(submittedPassportStorageKey(address)) === "true"
-    )
+    try {
+      setHasSubmittedPassportForAddress(
+        localStorage.getItem(submittedPassportStorageKey(address)) === "true"
+      )
+    } catch {
+      setHasSubmittedPassportForAddress(false)
+    }
   }, [address])
 
   useEffect(() => {
@@ -308,7 +321,7 @@ export const IdentityHubDrawer = ({
         {
           id: "passport",
           title: "Human Passport",
-          summary: "Submitting your wallet for Passport scoring.",
+          summary: "Score update requested.",
           status: "loading" as const,
           statusLabel: "Updating...",
           onAction: null,
@@ -496,7 +509,7 @@ export const IdentityHubDrawer = ({
               : "md:grid-cols-[minmax(0,1fr)]"
           )}
         >
-          <div className="flex h-full min-w-0 flex-col bg-background px-3 py-4 md:px-4 md:py-4">
+          <div className="flex h-full min-w-0 flex-col bg-background px-3 py-4 md:p-4">
             <div className="flex-1">
               <SheetHeader className="pr-10 text-left">
                 <div className="flex items-start justify-between gap-3">
@@ -507,8 +520,7 @@ export const IdentityHubDrawer = ({
                         <span>GyraHub</span>
                       </SheetTitle>
                       <SheetDescription className="mt-1 text-left">
-                        Your identity checkpoint for submission and score
-                        updates
+                        Manage your Human Passport score and Loop eligibility.
                       </SheetDescription>
                     </div>
                   </div>
@@ -528,7 +540,7 @@ export const IdentityHubDrawer = ({
               </SheetHeader>
 
               <div className="mt-4 overflow-hidden rounded-[1.2rem] border border-border/50 bg-muted/20 shadow-sm">
-                <div className="flex min-h-[72px] items-center justify-between gap-4 bg-background/90 px-4 py-4">
+                <div className="flex min-h-[72px] items-center justify-between gap-4 bg-background/90 p-4">
                   <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                     Connected wallet
                   </p>

@@ -305,3 +305,28 @@
     grid-template-columns: repeat(auto-fit, minmax(min(122px, 100%), 1fr));
   }
 }
+
+.dashboard-retention {
+  padding: 20px;
+}
+.dashboard-retention h3 {
+  font-weight: 600;
+}
+.dashboard-retention dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 126px), 1fr));
+  gap: 16px;
+  margin-block: 16px;
+}
+.dashboard-retention dt {
+  font-size: 13px;
+  color: var(--p-text-muted);
+}
+.dashboard-retention dd {
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.dashboard-retention dl > div:last-child dd {
+  color: #1ce783;
+}

@@ -127,7 +127,7 @@ function UpcomingSeason({ compact }: { compact: boolean }) {
               </h2>
               <p>
                 <strong className="text-primary">${guaranteedPrizePool}</strong>{" "}
-                guaranteed prize pool
+                Guaranteed prize pool
               </p>
             </div>
           ) : (

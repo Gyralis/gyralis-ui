@@ -9,14 +9,17 @@ import type { LoopCardData } from "@/data/loops-data"
 import {
   LuArrowRight,
   LuCoins,
-  LuHelpCircle,
   LuLayers,
+  LuSettings,
   LuShieldCheck,
 } from "react-icons/lu"
 import { useAccount } from "wagmi"
 
 import { LoopRequirementsContext } from "@/lib/hooks/loops/use-loop-requirements"
-import { activeDirectoryLoops } from "@/lib/loops/loop-requirements"
+import {
+  activeDirectoryLoops,
+  type GuideLoop,
+} from "@/lib/loops/loop-requirements"
 import { loopArtwork, loopLogo } from "@/lib/participation/loop-artwork"
 import { seasonMilestones } from "@/lib/participation/season-preview"
 import {
@@ -219,19 +222,19 @@ export function LoopOpportunityCard({
   )
 }
 
-function LoopAccessHelp({ loop }: { loop: LoopCardData }) {
+export function LoopAccessHelp({ loop }: { loop: GuideLoop }) {
   const open = useContext(LoopRequirementsContext)
-  if (!open || !loop.enabled) return null
+  if (!open || ("enabled" in loop && !loop.enabled)) return null
   return (
     <button
       type="button"
       className="p-mini-loop-help"
-      aria-label={`How to qualify for ${loop.title}`}
+      aria-label={`How to enter ${loop.title}`}
       aria-haspopup="dialog"
-      title="How to qualify"
+      title="How to enter this Loop"
       onClick={(event) => open(loop, event.currentTarget)}
     >
-      <LuHelpCircle aria-hidden="true" />
+      <LuSettings aria-hidden="true" />
     </button>
   )
 }

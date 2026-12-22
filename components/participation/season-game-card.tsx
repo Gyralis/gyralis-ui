@@ -44,6 +44,11 @@ export function SeasonGameCard({
 }) {
   const { state } = useSeason()
   const inactive = !canScore(state.phase)
+  const { status } = gameView(game, state)
+  const badge =
+    game.id === "race" && claimRace.loopId == null && !inactive
+      ? "Loop pending"
+      : status
   const isRace = game.id === "race"
   return (
     <article
@@ -69,6 +74,15 @@ export function SeasonGameCard({
         </p>
         <div className="s-game-reward-row">
           <SeasonGameReward game={game} />
+          <span
+            className={`s-pill s-game-status${
+              badge === "Completed" || badge === "Ready to claim"
+                ? " is-green"
+                : ""
+            }`}
+          >
+            {badge}
+          </span>
         </div>
         <SeasonGameProgress game={game} onOpen={onOpen} />
         <button
@@ -76,7 +90,7 @@ export function SeasonGameCard({
           type="button"
           onClick={(event) => onOpen(event.currentTarget)}
           aria-haspopup="dialog"
-          aria-label={`How ${game.title} works${
+          aria-label={`How ${game.title} works. ${badge}${
             inactive ? ". Season scoring is inactive." : ""
           }`}
         >

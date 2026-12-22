@@ -1251,6 +1251,31 @@
   color: var(--p-text-primary);
   border-color: #1ce78370;
 }
+.p-loop-alert-controls {
+  position: absolute;
+  z-index: 3;
+  top: 18px;
+  right: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.p-loop-alert-controls .p-mini-loop-help {
+  position: static;
+}
+.p-loop-alert-controls button[aria-pressed="true"] {
+  color: #1ce783;
+  background: #0b3023;
+  border-color: #1ce78380;
+}
+.p-loop-alert-controls button:focus-visible {
+  outline: 2px solid #85efb5;
+  outline-offset: 2px;
+}
+.p-loop-alert-controls button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
 .p-ecosystem-carousel {
   --arrow-offset: -22px;
   position: relative;
@@ -4326,9 +4351,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.s-game-status {
+  max-width: 100%;
+  white-space: normal;
+}
 .s-game-reward-row {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   margin: 16px 0;

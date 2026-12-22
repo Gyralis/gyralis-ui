@@ -59,6 +59,7 @@ export interface PeriodRewardAnimationViewModel {
 
 export interface LoopPeriodViewData {
   nextPeriodStart?: bigint
+  checkPeriod?: () => Promise<boolean>
   onCountdownComplete?: () => void | Promise<void>
   timerTitle: string
 }

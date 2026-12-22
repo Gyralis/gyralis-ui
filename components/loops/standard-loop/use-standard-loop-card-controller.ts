@@ -256,6 +256,19 @@ export function useStandardLoopCardController(loop: LoopCardData) {
   const periodState = useMemo<SectionState<LoopPeriodViewData>>(() => {
     const data = settings.data
       ? {
+          // Participation is keyed by period. Let the new key fetch it after
+          // the chain advances instead of refreshing the previous period.
+          checkPeriod: async () => {
+            const result = await refetchCurrentPeriod({ cancelRefetch: false })
+            if (
+              result.isError ||
+              typeof result.data !== "bigint" ||
+              result.data <= settings.data!.currentPeriod
+            )
+              return false
+            void refetchBalance()
+            return true
+          },
           nextPeriodStart:
             settings.data.firstPeriodStart +
             settings.data.periodLength * (settings.data.currentPeriod + 1n),
@@ -277,6 +290,8 @@ export function useStandardLoopCardController(loop: LoopCardData) {
   }, [
     claim.status,
     configError,
+    refetchBalance,
+    refetchCurrentPeriod,
     retrySettings,
     settings.data,
     settings.error,

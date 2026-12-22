@@ -32,8 +32,9 @@ import { WalletConnect } from "@/components/blockchain/wallet-connect"
 import { useCardMotion } from "./card-motion-preview"
 import { RightSide, RightSideToggle, SeasonSummary } from "./right-side"
 
-const SearchContext = createContext("")
-export const useParticipationSearch = () => useContext(SearchContext)
+const SearchContext = createContext({ search: "", clear: () => {} })
+export const useParticipationSearch = () => useContext(SearchContext).search
+export const useClearParticipationSearch = () => useContext(SearchContext).clear
 
 const links = [
   { href: "/discover", label: "Explore", icon: LuCompass },
@@ -61,6 +62,40 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
   const { mode, reducedMotion } = useCardMotion()
   const rightSideMotion = mode !== "off" && !reducedMotion
   const input = useRef<HTMLInputElement>(null)
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const sidebar = useRef<HTMLElement>(null)
+
+  function clearSearch() {
+    setSearch("")
+    const url = new URL(window.location.href)
+    if (url.searchParams.has("q")) {
+      url.searchParams.delete("q")
+      window.history.replaceState(null, "", url)
+    }
+    input.current?.focus()
+  }
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const trigger = menuButton.current
+    const desktop = window.matchMedia("(min-width: 641px)")
+    const close = () => setMenuOpen(false)
+    desktop.addEventListener("change", close)
+    sidebar.current?.querySelector("button")?.focus()
+    const background = document.querySelectorAll<HTMLElement>(
+      ".participation-app > :is(.p-skip-link,.p-app-main,.p-bottom-nav)"
+    )
+    background.forEach((element) => {
+      element.inert = true
+    })
+    return () => {
+      desktop.removeEventListener("change", close)
+      background.forEach((element) => {
+        element.inert = false
+      })
+      trigger?.focus()
+    }
+  }, [menuOpen])
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 1250px)")
@@ -107,14 +142,36 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
   }, [rightSideOpen, rightSideStacked])
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setMenuOpen(false)
+      if (
+        event.defaultPrevented ||
+        (!menuOpen && document.querySelector('[aria-modal="true"]'))
+      )
+        return
+      if (menuOpen) {
+        if (event.key === "Escape") setMenuOpen(false)
+        if (event.key === "Tab") {
+          const links =
+            sidebar.current?.querySelectorAll<HTMLElement>("button, a[href]")
+          if (!links?.length) return
+          const first = links[0],
+            last = links[links.length - 1]
+          if (document.activeElement === (event.shiftKey ? first : last)) {
+            event.preventDefault()
+            const next = event.shiftKey ? last : first
+            next.focus()
+          }
+        }
+        return
       }
       if (
         event.key === "/" &&
+        !event.metaKey &&
+        !event.altKey &&
+        !event.ctrlKey &&
         !(
           event.target instanceof HTMLElement &&
-          (event.target.matches("input,textarea") ||
+          (event.target.matches("input,textarea,select") ||
+            event.target.closest('[role="dialog"]') ||
             event.target.isContentEditable)
         )
       ) {
@@ -126,10 +183,10 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
     return () => {
       window.removeEventListener("keydown", onKey)
     }
-  }, [])
+  }, [menuOpen])
 
   return (
-    <SearchContext.Provider value={search}>
+    <SearchContext.Provider value={{ search, clear: clearSearch }}>
       <div className="participation-app participation-theme dark">
         <a href="#participation-content" className="p-skip-link">
           Skip to content
@@ -137,16 +194,34 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
         {menuOpen && (
           <button
             className="p-nav-scrim"
+            tabIndex={-1}
             aria-label="Close navigation"
             onClick={() => setMenuOpen(false)}
           />
         )}
         <aside
+          ref={sidebar}
+          role={menuOpen ? "dialog" : undefined}
+          aria-modal={menuOpen || undefined}
           id="participation-sidebar"
           className={`p-sidebar ${menuOpen ? "is-open" : ""}`}
           aria-label="App sidebar"
         >
-          <Link href="/discover" className="p-brand">
+          {menuOpen && (
+            <button
+              type="button"
+              className="p-icon-button self-end"
+              aria-label="Close navigation"
+              onClick={() => setMenuOpen(false)}
+            >
+              <LuX aria-hidden />
+            </button>
+          )}
+          <Link
+            href="/discover"
+            onClick={() => setMenuOpen(false)}
+            className="p-brand"
+          >
             <Image src="/gyralis-logo.svg" width={34} height={34} alt="" />
             <span>GYRALIS</span>
           </Link>
@@ -156,7 +231,10 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
                 href={href}
                 key={href}
                 aria-label={sidebarLabel}
-                onClick={() => setSearch("")}
+                onClick={() => {
+                  setMenuOpen(false)
+                  setSearch("")
+                }}
                 aria-current={pathname.startsWith(href) ? "page" : undefined}
               >
                 <Icon aria-hidden="true" />
@@ -166,6 +244,7 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
           </nav>
           <div className="p-sidebar-footer">
             <Link
+              onClick={() => setMenuOpen(false)}
               href="/dashboard"
               aria-current={pathname === "/dashboard" ? "page" : undefined}
               aria-label="Dashboard"
@@ -192,6 +271,7 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
           <header className="p-topbar">
             <button
               type="button"
+              ref={menuButton}
               className="p-icon-button p-menu-button"
               onClick={() => setMenuOpen(!menuOpen)}
               aria-label={menuOpen ? "Close navigation" : "Open navigation"}
@@ -222,7 +302,7 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
                 <button
                   type="button"
                   aria-label="Clear search"
-                  onClick={() => setSearch("")}
+                  onClick={clearSearch}
                 >
                   <LuX />
                 </button>
@@ -258,7 +338,7 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
                 <RightSide key="right-side" stacked={rightSideStacked} />
               )}
             </AnimatePresence>
-            <main id="participation-content" className="p-page">
+            <main tabIndex={-1} id="participation-content" className="p-page">
               {children}
             </main>
           </div>

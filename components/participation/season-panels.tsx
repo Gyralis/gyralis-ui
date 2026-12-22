@@ -364,7 +364,7 @@ export function SeasonHeader({
             <LuDollarSign className="s-hero-metric-icon" aria-hidden="true" />
             <span>
               <strong>${guaranteedPrizePool}</strong>
-              <small>GTD Prize Pool</small>
+              <small>Guaranteed prize pool</small>
             </span>
           </div>
           <div className="s-hero-metric">

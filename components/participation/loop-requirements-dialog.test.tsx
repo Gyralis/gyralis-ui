@@ -1,5 +1,6 @@
 import React from "react"
 import { LoopCardsData, SoneiumLoopCardsData } from "@/data/loops-data"
+import { upcomingGardensLoop } from "@/data/upcoming-loops"
 import { renderToStaticMarkup } from "react-dom/server"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -20,7 +21,7 @@ import { RwagmiTokenEligibility } from "@/components/loops/rwagmi-token-eligibil
 import { LoopRequirementsGuide } from "./loop-requirements-dialog"
 
 const { wallet, show } = vi.hoisted(() => ({
-  wallet: { isConnected: false },
+  wallet: { isConnected: false, address: "0x" + "a".repeat(40) },
   show: vi.fn(),
 }))
 
@@ -74,9 +75,11 @@ describe("Loop requirements", () => {
 
   it.each(
     [...LoopCardsData, ...SoneiumLoopCardsData].filter((loop) => loop.enabled)
-  )("opens only $title from its help button, even without a wallet", (loop) => {
+  )("shows entry steps for $title even without a wallet", (loop) => {
     const html = renderGuide(loop)
     expect(html).toContain(loop.title)
+    expect(html).toContain("<h3>How to enter this Loop</h3>")
+    expect(html).toContain("select Register")
     const header = html.split("p-requirements-details")[0]
     expect(header).not.toContain(`>${loop.chainName}<`)
     expect(html).toMatch(
@@ -92,6 +95,27 @@ describe("Loop requirements", () => {
         `href="${loop.eligibilityUrl}" target="_blank" rel="noopener noreferrer"`
       )
     }
+  })
+
+  it("opens Gardens settings without changing the 1Hive or active Loop requirements", () => {
+    const guide = renderGuide(upcomingGardensLoop)
+    expect(guide).toContain("Members of any Gardens community")
+    expect(guide).toContain("How to enter this Loop")
+    expect(guide).toContain("Human Passport score of 17 or higher")
+    expect(guide).toContain("Gardens community address")
+    expect(guide).toContain(">Connect wallet</button>")
+    expect(guide).not.toMatch(/Test mode|Send test notification/)
+    expect(guide).not.toContain(">Register</button>")
+    wallet.isConnected = true
+    expect(renderGuide(upcomingGardensLoop)).toContain(
+      ">Check membership</button>"
+    )
+    const fixed = renderGuide(
+      LoopCardsData.find((loop) => loop.gardensCommunity === "1hive")!
+    )
+    expect(fixed).toContain("Join 1Hive")
+    expect(fixed).not.toContain("Gardens community address")
+    expect(renderGuide("all")).not.toContain(upcomingGardensLoop.title)
   })
 
   it("shows the whole enabled roster in the general guide and only the selected instructions", () => {
@@ -167,7 +191,7 @@ describe("Loop requirements", () => {
       title: string
       onClick: () => void
     }
-    expect(button.title).toBe("How to qualify")
+    expect(button.title).toBe("How to enter")
     expect(open).not.toHaveBeenCalled()
     button.onClick()
     expect(open).toHaveBeenCalledWith(loop)

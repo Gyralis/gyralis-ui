@@ -5,8 +5,8 @@ import {
   LuArrowLeft,
   LuArrowRight,
   LuFlaskConical,
-  LuHelpCircle,
   LuRotateCcw,
+  LuSettings,
 } from "react-icons/lu"
 
 import {
@@ -45,8 +45,8 @@ function cardExplanations({
     },
     eligibility: {
       side: "right",
-      title: "How to qualify",
-      text: "For live Loops, connect your wallet and check the requirements here. RWAGMI also asks for the address of a token you created.",
+      title: "How to enter this Loop",
+      text: "On a live Loop, select the gear to see the entry steps. Once you meet the requirements, connect your wallet and select Register.",
     },
     rewards: {
       side: "left",
@@ -189,11 +189,12 @@ export function LoopPractice() {
               <button
                 type="button"
                 className="p-mini-loop-help"
-                aria-label="How to access Gyralis Loop"
+                aria-label="How to enter Gyralis Loop"
+                title={explanations.eligibility.title}
                 {...inspect("eligibility")}
                 onClick={() => setTopic("eligibility")}
               >
-                <LuHelpCircle aria-hidden="true" />
+                <LuSettings aria-hidden="true" />
               </button>
             }
           >

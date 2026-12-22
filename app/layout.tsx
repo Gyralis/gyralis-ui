@@ -10,6 +10,7 @@ import { siteConfig } from "@/config/site"
 import { fontBaloo, fontSans } from "@/lib/fonts"
 import { cn } from "@/lib/utils"
 import { Toaster } from "@/components/ui/toaster"
+import { UpcomingLoopAlerts } from "@/components/participation/upcoming-loop-alerts"
 import RootProvider from "@/components/providers/root-provider"
 
 const url = env.NEXT_PUBLIC_SITE_URL || "https://www.gyralis.xyz/"
@@ -54,6 +55,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <RootProvider>
             {children}
             <Toaster />
+            <UpcomingLoopAlerts />
           </RootProvider>
         </body>
       </html>

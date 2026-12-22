@@ -25,6 +25,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { IdentityHubDrawer } from "@/components/identity-hub/identity-hub-drawer"
 import { RwagmiTokenEligibility } from "@/components/loops/rwagmi-token-eligibility"
 
+import { GardensCommunitySettings } from "./gardens-community-settings"
+
 export function LoopRequirementsProvider({
   children,
   passportMinScore,
@@ -127,13 +129,13 @@ export function LoopRequirementsGuide({
   onConnect?: () => void
   close: () => void
 }) {
-  const { isConnected } = useAccount()
+  const { isConnected, address } = useAccount()
   const guide = loopRequirements(loop)
   const details = (
     <div className="p-requirements-details">
       <DialogDescription>{guide.summary}</DialogDescription>
       <div>
-        <h3>How to qualify</h3>
+        <h3>How to enter this Loop</h3>
         <ol>
           {guide.steps.map((step) => (
             <li key={step}>{step}</li>
@@ -144,7 +146,13 @@ export function LoopRequirementsGuide({
         {passportRequirement(passportMinScore)}{" "}
         <IdentityHubDrawer trigger="text" />
       </InfoNotice>
-      {guide.action ? (
+      {loop.gardensCommunity === "any" ? (
+        <GardensCommunitySettings
+          key={address ?? "disconnected"}
+          wallet={isConnected ? address : undefined}
+          onConnect={onConnect}
+        />
+      ) : guide.action ? (
         <a
           className="p-button"
           href={guide.action.href}
@@ -180,11 +188,16 @@ export function LoopRequirementsGuide({
     <>
       <div className="p-requirements-banner">
         <div className="s-game-dialog-art">
-          <Image src={loopArtwork(loop)} fill sizes="540px" alt="" />
+          <Image
+            src={"artwork" in loop ? loop.artwork : loopArtwork(loop)}
+            fill
+            sizes="540px"
+            alt=""
+          />
         </div>
         <Image
           className="p-requirements-logo"
-          src={loopLogo(loop)}
+          src={"logo" in loop ? loop.logo : loopLogo(loop)}
           width={48}
           height={48}
           alt=""

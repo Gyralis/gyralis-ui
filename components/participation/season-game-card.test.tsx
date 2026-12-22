@@ -45,6 +45,9 @@ describe("Season Games cards", () => {
     expect(html).toContain('aria-label="$100 guaranteed prize pool"')
     expect(html).toContain("<strong>$100</strong>")
     expect(html).toContain(">Season Games</button>")
+    expect(html).toContain(">Guaranteed prize pool</small>")
+    expect(html.match(/s-game-status/g)).toHaveLength(seasonGames.length)
+    expect(html).toContain(">Loop list pending</span>")
   })
 
   it("shows the upcoming Gardens Loop on both the race card and dialog", () => {

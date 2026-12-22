@@ -11,6 +11,7 @@ export interface IndexedEvent {
 export interface EventHistory {
   firstRegistrationPeriods: Record<string, number>
   claims: NonNullable<IndexedLoop["claims"]>
+  lastActivityByWallet: Record<string, number>
   latestTimestamp: number
 }
 
@@ -19,6 +20,8 @@ export type EventSource = (
   expected: number,
   afterBlock?: number
 ) => Promise<IndexedEvent[]>
+
+export class HistoryMismatch extends Error {}
 
 interface IndexedTotals {
   registersCount: string
@@ -43,7 +46,7 @@ export async function readEventHistory(
         (n) => Number.isSafeInteger(n) && n >= 0
       )
     )
-      throw new Error("Invalid event counts")
+      throw new HistoryMismatch("Invalid event counts")
     const after = previous ? checkpoint?.block : undefined
     const [registered, claimed] = await Promise.all([
       addedRegistrations
@@ -55,13 +58,22 @@ export async function readEventHistory(
       registered.length !== addedRegistrations ||
       claimed.length !== addedClaims
     )
-      throw new Error("Event count mismatch")
+      throw new HistoryMismatch("Event count mismatch")
 
     const firstRegistrationPeriods = { ...previous?.firstRegistrationPeriods }
     const claims = { ...previous?.claims }
+    const lastActivityByWallet = { ...previous?.lastActivityByWallet }
     let latestTimestamp = previous?.summary.updatedAt
       ? Date.parse(previous.summary.updatedAt) / 1000
       : 0
+    function recordActivity(wallet: string, event: IndexedEvent) {
+      const time = Number(event.timestamp)
+      lastActivityByWallet[wallet] = Math.max(
+        lastActivityByWallet[wallet] ?? 0,
+        time
+      )
+      latestTimestamp = Math.max(latestTimestamp, time)
+    }
     for (const event of registered) {
       const wallet = event.account.id.toLowerCase()
       const period = Number(event.periodNumber)
@@ -69,7 +81,7 @@ export async function readEventHistory(
         firstRegistrationPeriods[wallet] ?? period,
         period
       )
-      latestTimestamp = Math.max(latestTimestamp, Number(event.timestamp))
+      recordActivity(wallet, event)
     }
     for (const event of claimed) {
       const wallet = event.account.id.toLowerCase()
@@ -78,7 +90,7 @@ export async function readEventHistory(
         count: (stats?.count ?? 0) + 1,
         payout: String(BigInt(stats?.payout ?? 0) + BigInt(event.payout!)),
       }
-      latestTimestamp = Math.max(latestTimestamp, Number(event.timestamp))
+      recordActivity(wallet, event)
     }
     let count = 0
     let amount = 0n
@@ -87,15 +99,25 @@ export async function readEventHistory(
       amount += BigInt(entry.payout)
     }
     if (count !== claimsCount || amount !== BigInt(totals.totalPayout))
-      throw new Error("Indexed claims do not reconcile")
-    return { firstRegistrationPeriods, claims, latestTimestamp }
+      throw new HistoryMismatch("Indexed claims do not reconcile")
+    return {
+      firstRegistrationPeriods,
+      claims,
+      lastActivityByWallet,
+      latestTimestamp,
+    }
   }
 
   const previous = checkpoint?.loop
-  if (previous?.firstRegistrationPeriods && previous.claims) {
+  if (
+    previous?.firstRegistrationPeriods &&
+    previous.claims &&
+    previous.lastActivityByWallet
+  ) {
     try {
       return await read(previous)
-    } catch {
+    } catch (error) {
+      if (!(error instanceof HistoryMismatch)) throw error
       // A changed index or incomplete delta requires one reconciled rebuild.
     }
   }

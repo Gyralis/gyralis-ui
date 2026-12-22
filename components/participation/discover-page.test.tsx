@@ -2,13 +2,18 @@ import React from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import { LoopRequirementsContext } from "@/lib/hooks/loops/use-loop-requirements"
+import { activeDirectoryLoops } from "@/lib/loops/loop-requirements"
 import { createSeasonPreview } from "@/lib/participation/season-preview"
 
 import { DiscoverPage } from "./discover-page"
+import { LoopOpportunityCard } from "./loop-directory"
+import { LoopPractice } from "./loop-practice"
 
 let search: string
 vi.mock("./participation-shell", () => ({
   useParticipationSearch: () => search,
+  useClearParticipationSearch: () => vi.fn(),
 }))
 vi.mock("./season-context", () => ({
   useSeason: () => ({ state: createSeasonPreview() }),
@@ -17,17 +22,42 @@ vi.mock("./loop-claim-panel", () => ({ LoopClaimPanel: () => null }))
 vi.mock("./loop-streaks", () => ({ LoopStreaks: () => null }))
 vi.mock("wagmi", () => ({ useAccount: () => ({}) }))
 
-describe("Upcoming Loops in Explore", () => {
+describe("Loop cards in Explore and Loops", () => {
   beforeEach(() => {
     vi.stubGlobal("React", React)
     search = ""
   })
   afterEach(() => vi.unstubAllGlobals())
 
+  it("labels the entry guide on compact, full-size and practice cards", () => {
+    for (const loop of [
+      ...activeDirectoryLoops(),
+      ...activeDirectoryLoops(1868),
+    ]) {
+      for (const compact of [true, false]) {
+        const html = renderToStaticMarkup(
+          <LoopRequirementsContext.Provider value={vi.fn()}>
+            <LoopOpportunityCard
+              loop={loop}
+              compact={compact}
+              large={!compact}
+            />
+          </LoopRequirementsContext.Provider>
+        )
+        expect(html).toContain(`aria-label="How to enter ${loop.title}"`)
+        expect(html).toContain('title="How to enter this Loop"')
+      }
+    }
+    expect(renderToStaticMarkup(<LoopPractice />)).toContain(
+      'aria-label="How to enter Gyralis Loop"'
+    )
+  })
+
   it("shows the five For You sections in order, with upcoming Loops separate", () => {
     const html = renderToStaticMarkup(<DiscoverPage />)
     expect(html).toContain(">How it works</button>")
     expect(html).toContain('Upcoming<span class="p-tab-count">1</span>')
+    expect(html).not.toContain("Superfluid")
     const sections = [
       "s-season-header",
       "<h2>Active Loops</h2>",
@@ -47,13 +77,22 @@ describe("Upcoming Loops in Explore", () => {
 
   it("finds the Gardens announcement without offering a live claim", () => {
     search = "gardens communities"
-    const html = renderToStaticMarkup(<DiscoverPage />)
+    const html = renderToStaticMarkup(
+      <LoopRequirementsContext.Provider value={vi.fn()}>
+        <DiscoverPage />
+      </LoopRequirementsContext.Provider>
+    )
     expect(html).toContain("<h2>Upcoming Loops</h2>")
     expect(html).toContain("<h3>All Gardens Communities</h3>")
     expect(html).toContain('href="/games?game=race"')
     expect(html).toContain('aria-label="Racing Loop: All Gardens Communities"')
     expect(html).toContain("<dt>Rewards</dt><dd>TBA</dd>")
     expect(html).toContain('<time dateTime="2027-01">Jan ’27</time>')
+    expect(html).toContain('class="p-loop-alert-controls"')
+    expect(html).toMatch(
+      /aria-label="How to enter All Gardens Communities".*aria-haspopup="dialog".*aria-label="Notify me about All Gardens Communities".*aria-pressed="false"/
+    )
+    expect(html).not.toContain("Notification settings for")
     expect(html).not.toContain("/loops#loop-card-")
     expect(html).not.toContain("Nothing in this orbit")
   })

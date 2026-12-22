@@ -1,6 +1,6 @@
 # Gyralis optimization tracker
 
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 One shared working file for agents and contributors. Organize reviews and follow-up work by page; keep shared-component findings with their owning page and cross-reference affected pages.
 
@@ -55,10 +55,9 @@ Earned streak annotations, 2026-11-19: achieved milestone pills show their recor
   - [Seven regression tests](lib/hooks/loops/standard/use-standard-loop-wallet-registration.test.ts) cover cached and delayed negatives, remounting and the countdown label, scope changes, reverts, unrelated logs and the three event layouts shared with Latest Activity. All 112 tests passed. Browser interactions and real transactions remain untested.
   - The confirmation lives in the in-memory query cache. After a full reload or cache eviction, the existing registration lookup still depends on index freshness.
 
-- [ ] **LOOPS-002 — Recover when the clock reaches zero before the chain advances.** High priority.
-  - The [countdown](components/participation/loop-claim-panel.tsx) marks a boundary refreshed before the read succeeds. The [controller](components/loops/standard-loop/use-standard-loop-card-controller.ts) refreshes settings and the previous period's participation together. If the RPC returns the old period, the same boundary cannot trigger another refresh while mounted.
-  - Retry only the current period with bounded backoff, then load participation using the new period key. Offer a retry after repeated failures.
-  - Simulate a slow chain returning period 228 twice before 229. Confirm the action updates without reloading, no new data is stored under 228 and retries stop on unmount.
+- [x] **LOOPS-002 — Recover when the clock reaches zero before the chain advances.** Implemented and verified in code December 22, 2026.
+  - The [countdown](components/participation/loop-claim-panel.tsx) checks the current period at zero, retries after 1, 2, 4, 8 and 16 seconds if needed, then offers a manual retry. The standard Loop loads participation under the new period key once the chain advances.
+  - [Regression tests](lib/loops/period-boundary.test.ts) cover delayed reads, failures and cleanup. A simulated card with mocked contract reads returned 228 twice, then 229. The action changed to Claim without a reload. Participation loaded once per period and the cached 228 result stayed intact. Live wallet transactions remain untested.
 
 - [ ] **LOOPS-003 — Avoid unused Gnosis totals requests after a claim.**
   - The [standard controller](components/loops/standard-loop/use-standard-loop-card-controller.ts) starts [up to five requests](lib/hooks/app/use-refresh-total-claims-after-claim.ts) to `/api/loops/claims-total` after a confirmed Gnosis claim. The current [directory](components/participation/loop-directory.tsx) does not mount the old 10K banner or inactive-card reader. [Milestones](lib/participation/milestones-query.ts) uses a separate cross-chain snapshot.
@@ -354,10 +353,9 @@ Reviewed December 18, 2026. Dashboard remains the analytics destination.
   - Track indexed block time separately from last check and last event. Expose per-network freshness in summary and Loop responses. Reuse the same coverage on Milestones.
   - Test an old block with a successful response, a quiet Loop on an advancing index, an archive fallback and recovery.
 
-- [ ] **DASH-009 — Bound retries and share token metadata.**
-  - A simulated timeout fetching one new Gardens claim made the [event reader](lib/dashboard/event-history.ts) request full histories of 5,370 registrations and 4,846 claims. A successful unchanged refresh also made eight contract reads across the two Gnosis Loops, including two identical HNY symbol and decimal pairs.
-  - Keep verified history on transient network errors and rate limits. Reserve rebuilds for invalid checkpoints, deployment changes or reconciliation failures. Share token metadata by chain and address during a refresh.
-  - Verify zero full-history requests on timeout, parity after a legitimate rebuild and at most one symbol and decimals pair per token.
+- [x] **DASH-009 — Bound retries and share token metadata.** Implemented and verified in code December 22, 2026.
+  - The [event reader](lib/dashboard/event-history.ts) retains the last verified snapshot on transient errors. A missing checkpoint, deployment change or inconsistent history can still trigger a rebuild. The [Dashboard](lib/dashboard/get-dashboard-data.ts) shares symbol and decimals reads by chain and token address during each refresh.
+  - [Snapshot tests](lib/dashboard/get-dashboard-data.test.ts) confirmed that a timeout on a new claim triggered no full history requests, a deployment rebuild matched the incremental result and two Gnosis Loops shared one pair of HNY metadata reads.
 
 - [ ] **DASH-010 — Page through long Loop histories.** Future scaling risk.
   - The [Dashboard query](lib/dashboard/get-dashboard-data.ts) takes the first 1,000 periods in ascending order. Later periods would drop out of charts and estimated distribution while the aggregate claim counter keeps advancing. The inspected Gnosis summaries each contained 227 period rows.
