@@ -24,12 +24,25 @@ describe("Upcoming Loops in Explore", () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
-  it("counts announcements separately from the active For You cards", () => {
+  it("shows the five For You sections in order, with upcoming Loops separate", () => {
     const html = renderToStaticMarkup(<DiscoverPage />)
-    expect(html).toContain('Upcoming Loops<span class="p-tab-count">1</span>')
-    expect(html).toContain("Active Loops")
-    expect(html).toContain('href="/loops#loop-card-')
-    expect(html).not.toContain("All Gardens Communities")
+    expect(html).toContain(">How it works</button>")
+    expect(html).toContain('Upcoming<span class="p-tab-count">1</span>')
+    const sections = [
+      "s-season-header",
+      "<h2>Active Loops</h2>",
+      'href="/loops#loop-card-',
+      "<h2>Upcoming Loops</h2>",
+      "<h3>All Gardens Communities</h3>",
+      "<h2>Season Games</h2>",
+      "<h2>Explore ecosystems</h2>",
+    ]
+    let previous = -1
+    for (const section of sections) {
+      const position = html.indexOf(section)
+      expect(position, section).toBeGreaterThan(previous)
+      previous = position
+    }
   })
 
   it("finds the Gardens announcement without offering a live claim", () => {

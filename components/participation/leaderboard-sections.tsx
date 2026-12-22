@@ -26,11 +26,11 @@ export function LeaderboardSections({ children }: { children: ReactNode }) {
 function LeaderboardContent({ children }: { children: ReactNode }) {
   const router = useRouter()
   const params = useSearchParams()
-  const [tab, setTab] = useState("All-Time")
+  const [tab, setTab] = useState("All time")
   useEffect(() => {
     const view = params.get("view")
     setTab(
-      view === "season" ? "Season" : view === "loops" ? "Loops" : "All-Time"
+      view === "season" ? "Season 1" : view === "loops" ? "By Loop" : "All time"
     )
   }, [params])
   return (
@@ -38,20 +38,20 @@ function LeaderboardContent({ children }: { children: ReactNode }) {
       <PageIntro
         title="Leaderboard"
         description={
-          tab === "Season"
+          tab === "Season 1"
             ? "Season Points (SP) rank this Season only. They do not increase all-time GP."
             : "All-time Gyralis participation rankings. Every return counts."
         }
       />
       <FilterTabs
-        items={["All-Time", "Season", "Loops"]}
+        items={["All time", "Season 1", "By Loop"]}
         value={tab}
         onChange={(value) => {
           setTab(value)
           router.replace(
-            value === "Season"
+            value === "Season 1"
               ? "/leaderboard?view=season"
-              : value === "Loops"
+              : value === "By Loop"
               ? "/leaderboard?view=loops"
               : "/leaderboard",
             { scroll: false }
@@ -59,11 +59,11 @@ function LeaderboardContent({ children }: { children: ReactNode }) {
         }}
         label="Leaderboard context"
       />
-      {tab === "All-Time" && (
+      {tab === "All time" && (
         <div className="p-legacy-view p-live-leaderboard">{children}</div>
       )}
-      {tab === "Season" && <SeasonStandings />}
-      {tab === "Loops" && (
+      {tab === "Season 1" && <SeasonStandings />}
+      {tab === "By Loop" && (
         <section className="p-surface p-directory-intro">
           <div>
             <h2>Discover the communities behind the claims.</h2>
@@ -154,7 +154,7 @@ function SeasonStandings() {
           <div className="p-table-wrap p-surface">
             <table className="p-table s-standings">
               <caption className="sr-only">
-                Season 01 sample standings, with component points and a
+                Season 1 sample standings, with component points and a
                 provisional payout cutoff
               </caption>
               <thead>

@@ -101,10 +101,7 @@ export function ClaimPanelView({
         nextPeriod={periodData?.timerTitle === "Accumulation starts in"}
       />
     ) : waitingForPeriod ? (
-      <LoopCountdownAction
-        timing={timing}
-        label={periodData?.timerTitle ?? "Claim opens in"}
-      />
+      <LoopCountdownAction timing={timing} label={periodData?.timerTitle} />
     ) : (
       <div aria-live="polite" aria-atomic="true">
         <TooltipProvider delayDuration={150}>
@@ -119,8 +116,10 @@ export function ClaimPanelView({
       registeredCount={participation?.registeredCount}
       rewardLoading={dailyRewards.status === "loading"}
       loopersLoading={loopers.status === "loading"}
-      rewardRetry={<MetricRetry state={dailyRewards} label="daily rewards" />}
-      loopersRetry={<MetricRetry state={loopers} label="Loopers" />}
+      rewardRetry={
+        <MetricRetry state={dailyRewards} label="daily reward pool" />
+      }
+      loopersRetry={<MetricRetry state={loopers} label="registered count" />}
     >
       {!isConnected ? (
         <button

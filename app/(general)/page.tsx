@@ -792,7 +792,7 @@ export default function HomePage() {
               <div className="flex w-full flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
                 <div>
                   <div className="text-sm font-medium text-muted-foreground">
-                    Engagement Rate
+                    Claim Rate
                   </div>
                   <div className="mt-1 font-mono text-[2rem] font-semibold tracking-tight text-foreground sm:text-[2.4rem]">
                     {heroSummary.claimRatePercent == null ? (
@@ -933,7 +933,7 @@ export default function HomePage() {
               </Reveal>
               <Reveal delay={0.07} className="h-full">
                 <LandingStatCard
-                  title="Verified Participants"
+                  title="Registered Wallets"
                   value={<AnimatedStatValue value={heroSummary.uniqueUsers} />}
                   helper={`From ${heroSummary.totalRegistrations.toLocaleString()} total registrations`}
                 />
@@ -1013,15 +1013,15 @@ export default function HomePage() {
                   <span className="text-foreground">
                     Bring your own eligibility
                   </span>{" "}
-                  and reward your users while find new ones through the Gyralis
-                  ecosystem.
+                  and reward your users while finding new ones through the
+                  Gyralis ecosystem.
                 </p>
                 <div className="mt-5 flex flex-wrap gap-3">
                   <Link
                     href="/eligibilities"
                     className="tamagotchi-button inline-flex items-center px-6 py-3 text-sm"
                   >
-                    Explore eligibilities
+                    View requirements
                   </Link>
                   <a
                     href="https://discord.gg/VgGQHDpn"

@@ -50,7 +50,7 @@ function cardExplanations({
     },
     rewards: {
       side: "left",
-      title: "Daily rewards",
+      title: "Daily reward pool",
       text: `The whole Loop shares an estimated ${practicePool} tokens each day. Your claim button shows your individual share.`,
     },
     loopers: {
@@ -211,10 +211,7 @@ export function LoopPractice() {
                       confirmationLabel="Claimed!"
                     />
                   ) : (
-                    <LoopCountdownAction
-                      timing={pausedClock}
-                      label="Claim opens in"
-                    />
+                    <LoopCountdownAction timing={pausedClock} />
                   )}
                   <button
                     type="button"

@@ -88,7 +88,7 @@ export function deriveStandardLoopClaimStatus({
 export function getStandardLoopTimerTitle(status: StandardLoopClaimStatus) {
   switch (status) {
     case "entered":
-      return "Claim opens in"
+      return "Claim available in"
     case "claimable":
       return "Claim period ends in"
     case "claimed":

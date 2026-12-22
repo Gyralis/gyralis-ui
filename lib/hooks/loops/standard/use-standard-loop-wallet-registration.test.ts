@@ -68,7 +68,7 @@ describe("confirmed next-period registration", () => {
       isEntered: result.data === true,
       isLoading: result.isLoading,
     })
-    expect(getStandardLoopTimerTitle(status)).toBe("Claim opens in")
+    expect(getStandardLoopTimerTitle(status)).toBe("Claim available in")
     expect(result.isFetching).toBe(false)
     expect(fetcher).toHaveBeenCalledTimes(1)
     unsubscribe()

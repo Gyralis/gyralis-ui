@@ -11,7 +11,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals()
 })
-function renderSpotlight(claims: number) {
+function renderSpotlight(claims: number, loopers = 241, hny = 418.377) {
   return renderToStaticMarkup(
     <MilestoneSpotlight
       data={{
@@ -22,8 +22,8 @@ function renderSpotlight(claims: number) {
         registrations: 18000,
         checkedAt: "2026-12-18",
         claims,
-        loopers: 241,
-        hny: 418.377,
+        loopers,
+        hny,
         personal: null,
       }}
     />
@@ -60,6 +60,25 @@ it("features the next claim goal when a target is reached", () => {
   expect(html).toContain("Road to 50K claims")
   expect(html).toContain("<strong>25K claims</strong>")
   expect(html).not.toContain("Road to 25K claims")
+  expect(html).not.toContain("Upcoming claim milestones")
+})
+
+it("separates completed and upcoming claims and skips empty groups", () => {
+  const html = renderSpotlight(16196)
+  const [before, upcoming] = html.split("<h2>Upcoming claim milestones</h2>")
+  expect(before).toContain("<h2>Completed claim milestones</h2>")
+  expect(before).toContain("<strong>10K claims</strong>")
+  expect(before).toContain("<strong>15K claims</strong>")
+  expect(upcoming).toContain("<strong>50K claims</strong>")
+  expect(renderSpotlight(9999)).not.toContain("Completed claim milestones")
+})
+
+it("marks achieved wallet and HNY goals while keeping their progress bars", () => {
+  const html = renderSpotlight(16196, 1000, 501)
+  expect(html.match(/class="ms-reached"/g)).toHaveLength(2)
+  expect(html.match(/Goal reached/g)).toHaveLength(2)
+  expect(html.match(/role="progressbar"/g)).toHaveLength(3)
+  expect(html.match(/aria-valuenow="100"/g)).toHaveLength(2)
 })
 
 it("reserves the real three-card grid and refresh slot without displaying false zeros", () => {
@@ -70,6 +89,9 @@ it("reserves the real three-card grid and refresh slot without displaying false 
     </QueryClientProvider>
   )
   expect(html).toContain('class="p-milestones-grid" role="status"')
+  expect(html).toContain(
+    "See what the Gyralis community has achieved together."
+  )
   expect(html).toContain("Loading community progress")
   expect(html).toContain("ms-refresh")
   expect(html.match(/data-metric="(claims|loopers|hny)"/g)).toHaveLength(3)

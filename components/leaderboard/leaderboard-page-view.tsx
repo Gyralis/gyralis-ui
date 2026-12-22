@@ -46,7 +46,7 @@ export function LeaderboardRowsSkeleton({
       className="space-y-4 py-6"
     >
       <p className="text-sm text-muted-foreground">
-        {searching ? "Searching Looper ..." : "Loading leaderboard…"}
+        {searching ? "Searching…" : "Loading leaderboard…"}
       </p>
       {Array.from({ length: 5 }, (_, index) => (
         <Skeleton key={index} className="h-12 w-full rounded-md" />
@@ -416,7 +416,7 @@ export function LeaderboardPageView({
                     {total > 0
                       ? "No loopers on this page. Return to an earlier page."
                       : search
-                      ? "Looper not found. Try another address"
+                      ? "No matching wallet found."
                       : "No scored claims yet. The first loopers will appear here."}
                   </p>
                 )}

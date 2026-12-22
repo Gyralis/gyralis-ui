@@ -4,6 +4,7 @@ import Link from "next/link"
 import { LuCheck } from "react-icons/lu"
 
 import type { DailyRewardEstimate } from "@/lib/loops/daily-reward"
+import { getStandardLoopTimerTitle } from "@/lib/loops/standard-loop-state"
 
 export type LoopCardPart = "logo" | "rewards" | "loopers"
 export const claimConfirmationMs = 2400
@@ -105,7 +106,7 @@ export function LoopClaimLayout({
               : "Estimated total rewards for this Loop over 24 hours, shared across its participants. The claim button shows your individual claimable payout."
           }
         >
-          <dt>Daily rewards</dt>
+          <dt>Daily reward pool</dt>
           <dd aria-busy={rewardLoading}>
             {reward ? (
               <>
@@ -126,7 +127,7 @@ export function LoopClaimLayout({
               : "Registered Loopers in the current contract period."
           }
         >
-          <dt>Loopers</dt>
+          <dt>Registered</dt>
           <dd aria-busy={loopersLoading}>
             {registeredCount?.toLocaleString("en-US") ?? "—"}
             {renderHint?.("loopers")}
@@ -141,10 +142,10 @@ export function LoopClaimLayout({
 
 export function LoopCountdownAction({
   timing,
-  label,
+  label = getStandardLoopTimerTitle("entered"),
 }: {
   timing?: string
-  label: string
+  label?: string
 }) {
   const updating = timing === "00:00:00"
   return (
@@ -156,7 +157,7 @@ export function LoopCountdownAction({
           "Checking time…"
         ) : (
           <>
-            {label === "Accumulation starts in" ? "Starts in:" : "Claim in:"}{" "}
+            {label === "Accumulation starts in" ? "Starts in" : label}:{" "}
             <span role="timer" aria-live="off">
               {timing}
             </span>

@@ -54,9 +54,9 @@ describe("Season Games cards", () => {
     expect(
       html.match(/aria-label="Racing Loop: All Gardens Communities"/g)
     ).toHaveLength(2)
-    expect(html.match(/10 claims in the upcoming <span/g)).toHaveLength(2)
+    expect(html.match(/10 claims in <span/g)).toHaveLength(2)
     expect(html).toContain(
-      "10 claims in the upcoming All Gardens Communities Loop"
+      "Be among the first 10 to make 10 claims in All Gardens Communities"
     )
     expect(html.match(/Gardens Race · 0 \/ 10 claims/g)).toHaveLength(2)
     expect(html).toContain(

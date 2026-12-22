@@ -50,11 +50,15 @@ function Meter({ item }: { item: Milestone }) {
     <div className="ms-meter">
       <ProgressBar value={item.percent} label={item.title} />
       <span>{item.percent}% complete</span>
-      <span>
-        {item.status === "Completed"
-          ? "Goal reached"
-          : fmt(Number((item.target - item.current).toFixed(3))) + " to go"}
-      </span>
+      {item.status === "Completed" ? (
+        <span className="ms-reached">
+          <LuCheck aria-hidden /> Goal reached
+        </span>
+      ) : (
+        <span>
+          {fmt(Number((item.target - item.current).toFixed(3)))} to go
+        </span>
+      )}
     </div>
   )
 }
@@ -62,7 +66,11 @@ function Meter({ item }: { item: Milestone }) {
 function Goal({ item }: { item: Milestone }) {
   const { Icon, label } = categories[item.key]
   return (
-    <article className="ms-goal p-surface" data-metric={item.key}>
+    <article
+      className="ms-goal p-surface"
+      data-metric={item.key}
+      data-status={item.status}
+    >
       <span className="ms-label">{label}</span>
       <span className="ms-emblem">
         <Icon aria-hidden />
@@ -87,7 +95,6 @@ function Goal({ item }: { item: Milestone }) {
 export function MilestoneSpotlight({ data }: { data: MilestoneData }) {
   const all = milestones(data)
   const cards = all.filter((item) => item.key !== "claims" || item.featured)
-  const timeline = all.filter((item) => item.key === "claims" && !item.featured)
   return (
     <>
       <div className="p-milestones-grid">
@@ -95,20 +102,27 @@ export function MilestoneSpotlight({ data }: { data: MilestoneData }) {
           <Goal key={item.id} item={item} />
         ))}
       </div>
-      <section className="ms-history">
-        <h2>Other claim milestones</h2>
-        <ol>
-          {timeline.map((item) => (
-            <li key={item.id} className="ms-step" data-status={item.status}>
-              <span className="ms-node">
-                {item.status === "Completed" && <LuCheck aria-hidden />}
-              </span>
-              <strong>{item.title}</strong>
-              <span>{item.status}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
+      {["Completed", "Upcoming"].map((status) => {
+        const goals = all.filter(
+          (item) => item.key === "claims" && item.status === status
+        )
+        if (!goals.length) return null
+        return (
+          <section key={status} className="ms-history">
+            <h2>{status} claim milestones</h2>
+            <ol>
+              {goals.map((item) => (
+                <li key={item.id} className="ms-step" data-status={status}>
+                  <span className="ms-node" aria-hidden>
+                    {status === "Completed" && <LuCheck />}
+                  </span>
+                  <strong>{item.title}</strong>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )
+      })}
     </>
   )
 }
@@ -158,7 +172,7 @@ export function MilestonesPage() {
     <>
       <PageIntro
         title="Milestones"
-        description="Track community progress across Loop claims, registered wallets, and HNY rewards."
+        description="See what the Gyralis community has achieved together."
         action={
           data ? (
             <button

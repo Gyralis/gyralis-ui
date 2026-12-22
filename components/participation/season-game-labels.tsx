@@ -18,11 +18,11 @@ export function SeasonGameDescription({ game }: { game: SeasonGame }) {
   if (game.id !== "race") return <>{game.description}</>
 
   const { loop } = claimRace
+  const [before, after] = game.description.split(loop.title)
 
   return (
     <>
-      Be one of the first {claimRace.winners} to reach {game.target} claims in
-      the upcoming{" "}
+      {before}
       <span
         className="s-race-loop-badge"
         aria-label={`Racing Loop: ${loop.title}`}
@@ -30,8 +30,8 @@ export function SeasonGameDescription({ game }: { game: SeasonGame }) {
       >
         <Image src={loop.logo} alt="" width={18} height={18} />
         <span>{loop.title}</span>
-      </span>{" "}
-      Loop. No streak required.
+      </span>
+      {after}
     </>
   )
 }

@@ -220,10 +220,9 @@ function DiscoverContent() {
   )
   const eco = ecosystems.filter((item) => matches(`${item.name} ${item.type}`))
   const showForYou = tab === "For You" && !search && !ecosystem
-  const showPractice = tab === "How Loops Work" && !search
-  const showLoops = tab === "For You" || (tab === "How Loops Work" && !!search)
-  const showUpcoming =
-    tab === "Upcoming Loops" || (tab === "For You" && !!search)
+  const showPractice = tab === "How it works" && !search
+  const showLoops = tab === "For You" || (tab === "How it works" && !!search)
+  const showUpcoming = tab === "Upcoming" || (tab === "For You" && !ecosystem)
   const showGames = ["For You", "Season Games"].includes(tab)
   const showEcosystems = ["For You", "Ecosystems"].includes(tab) && !ecosystem
   const noResults =
@@ -238,12 +237,12 @@ function DiscoverContent() {
       <FilterTabs
         items={[
           "For You",
-          "How Loops Work",
-          "Upcoming Loops",
+          "How it works",
+          "Upcoming",
           "Season Games",
           "Ecosystems",
         ]}
-        counts={{ "Upcoming Loops": upcomingLoops.length }}
+        counts={{ Upcoming: upcomingLoops.length }}
         value={tab}
         onChange={(value) => {
           setTab(value)
@@ -299,18 +298,9 @@ function DiscoverContent() {
           </MagicBento>
         </section>
       )}
-      {showEcosystems && eco.length > 0 && (
-        <EcosystemCarousel
-          items={eco}
-          onSelect={(match) => {
-            setEcosystem(match)
-            setTab("For You")
-          }}
-        />
-      )}
       {showGames && games.length > 0 && (
         <section>
-          <SectionTitle title="Go further this upcoming Season." />
+          <SectionTitle title="Season Games" />
           <MagicBento className="p-featured-grid">
             {games
               .slice(0, tab === "Season Games" ? games.length : 2)
@@ -369,7 +359,16 @@ function DiscoverContent() {
           </MagicBento>
         </section>
       )}
-      {noResults && tab === "Upcoming Loops" ? (
+      {showEcosystems && eco.length > 0 && (
+        <EcosystemCarousel
+          items={eco}
+          onSelect={(match) => {
+            setEcosystem(match)
+            setTab("For You")
+          }}
+        />
+      )}
+      {noResults && tab === "Upcoming" ? (
         <EmptyState
           title="No matching upcoming Loops"
           description="Try another Loop name or clear your search."

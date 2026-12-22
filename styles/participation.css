@@ -2219,12 +2219,13 @@
 }
 .ms-goal[data-metric="claims"] {
   grid-column: 1 / -1;
+  border-color: #1ce78359;
 }
 .ms-goal[data-metric="claims"] .ms-goal-title {
   font-size: clamp(20px, 3vw, 28px);
 }
 .ms-goal[data-metric="claims"] .ms-number strong {
-  font-size: clamp(28px, 4vw, 36px);
+  font-size: clamp(30px, 4vw, 40px);
 }
 .ms-goal[data-metric="loopers"] {
   --accent: #83bdff;
@@ -2283,9 +2284,20 @@
   margin-top: auto;
   padding-top: 6px;
 }
+.ms-goal[data-status="Completed"],
+.ms-step[data-status="Completed"] {
+  border-color: #1ce78333;
+}
+.ms-reached {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #1ce783;
+  font-weight: 600;
+}
 .ms-history ol {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 175px), 1fr));
   gap: 10px;
   margin-top: 12px;
 }
@@ -2306,10 +2318,6 @@
   color: var(--p-text-primary);
   font-weight: 600;
 }
-.ms-step > span:last-child {
-  flex-basis: 100%;
-  padding-left: 32px;
-}
 .ms-node {
   display: grid;
   place-items: center;
@@ -2322,8 +2330,9 @@
   z-index: 1;
 }
 .ms-step[data-status="Completed"] .ms-node {
-  background: #1ce783;
-  border-color: transparent;
+  color: #1ce783;
+  background: #1ce78314;
+  border: 1px solid #1ce78340;
 }
 @media (max-width: 640px) {
   .participation-page-intro:has(.ms-refresh) {
