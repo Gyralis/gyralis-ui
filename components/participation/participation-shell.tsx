@@ -28,6 +28,7 @@ import {
 import { MdOutlineGames } from "react-icons/md"
 
 import { WalletConnect } from "@/components/blockchain/wallet-connect"
+import { LoopsMarkeeModal } from "@/components/loops/loops-markee"
 
 import { useCardMotion } from "./card-motion-preview"
 import { RightSide, RightSideToggle, SeasonSummary } from "./right-side"
@@ -55,6 +56,7 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
   const router = useRouter()
   const [search, setSearch] = useState("")
   const [menuOpen, setMenuOpen] = useState(false)
+  const [markeeOpen, setMarkeeOpen] = useState(false)
   const [rightSideStacked, setRightSideStacked] = useState(false)
   const [panelOpen, setPanelOpen] = useState({ desktop: true, stacked: false })
   const layout = rightSideStacked ? "stacked" : "desktop"
@@ -144,6 +146,7 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
     function onKey(event: KeyboardEvent) {
       if (
         event.defaultPrevented ||
+        markeeOpen ||
         (!menuOpen && document.querySelector('[aria-modal="true"]'))
       )
         return
@@ -183,7 +186,7 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
     return () => {
       window.removeEventListener("keydown", onKey)
     }
-  }, [menuOpen])
+  }, [menuOpen, markeeOpen])
 
   return (
     <SearchContext.Provider value={{ search, clear: clearSearch }}>
@@ -335,7 +338,11 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
               }
             >
               {rightSideOpen && (
-                <RightSide key="right-side" stacked={rightSideStacked} />
+                <RightSide
+                  key="right-side"
+                  stacked={rightSideStacked}
+                  onOpenMarkee={() => setMarkeeOpen(true)}
+                />
               )}
             </AnimatePresence>
             <main tabIndex={-1} id="participation-content" className="p-page">
@@ -358,6 +365,7 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
             ))}
         </nav>
       </div>
+      {markeeOpen && <LoopsMarkeeModal onClose={() => setMarkeeOpen(false)} />}
     </SearchContext.Provider>
   )
 }

@@ -83,7 +83,13 @@ export function RightSideToggle({ open, onToggle }: ToggleProps) {
   )
 }
 
-export function RightSide({ stacked = false }: { stacked?: boolean }) {
+export function RightSide({
+  stacked = false,
+  onOpenMarkee,
+}: {
+  stacked?: boolean
+  onOpenMarkee: () => void
+}) {
   const { mode, reducedMotion } = useCardMotion()
   const motionEnabled = mode !== "off" && !reducedMotion
   const isPresent = useIsPresent()
@@ -133,10 +139,10 @@ export function RightSide({ stacked = false }: { stacked?: boolean }) {
     >
       <SeasonPoints compact />
       <section
-        className="mb-1 mt-1.5 flex items-center justify-center pb-3"
-        aria-label="Markee Protocol preview"
+        className="flex items-center justify-center"
+        aria-label="Markee sponsored message"
       >
-        <LoopsMarkee />
+        <LoopsMarkee onOpen={onOpenMarkee} />
       </section>
       <LatestActivity />
     </motion.aside>
