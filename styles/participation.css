@@ -3008,6 +3008,9 @@
   min-width: 0;
   margin-block: clamp(12px, 1.5vw, 20px);
 }
+.s-season-header:not(.is-compact):has(h1) {
+  margin-block: clamp(24px, 3vw, 40px);
+}
 .s-ticket,
 .s-info-ticket {
   position: relative;
@@ -3314,7 +3317,7 @@
   padding-block: 9px 4px;
 }
 .is-compact .s-season-header-copy {
-  gap: 9px;
+  gap: 12px;
 }
 .is-compact .s-season-header-copy > img {
   width: 32px;

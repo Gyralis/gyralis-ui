@@ -76,6 +76,9 @@ describe("Loop cards in Explore and Loops", () => {
 
   it("shows the five For You sections in order, with upcoming Loops separate", () => {
     const html = renderToStaticMarkup(<DiscoverPage />)
+    expect(html).toContain("<h1>Gyralis Claiming Season</h1>")
+    expect(html).toContain("s-season-header is-compact")
+    expect(html.match(/class="s-info-ticket"/g)).toHaveLength(3)
     expect(html).toContain(">How it works</button>")
     expect(html).toContain('Upcoming<span class="p-tab-count">1</span>')
     expect(html).not.toContain("Superfluid")
