@@ -24,10 +24,10 @@ describe("Pre-season sidebar", () => {
     (connected) => {
       isConnected = connected
       const html = renderToStaticMarkup(<SeasonPoints compact />)
-      expect(html).toContain(">Season 1<")
+      expect(html).toContain(">Season 01<")
       expect(html).toContain(">Upcoming<")
       expect(html).toContain('<time dateTime="2027-01">January 2027</time>')
-      expect(html).toContain("$100</strong> Guaranteed prize pool")
+      expect(html).toContain("$150</strong> Guaranteed prize pool")
       expect(html).toContain('href="/games?view=bonus#season-games"')
       expect(html).toContain("Explore Season Games")
       expect(html).not.toContain("How to earn SP")

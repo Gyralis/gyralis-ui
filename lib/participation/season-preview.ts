@@ -6,8 +6,21 @@ import {
   weekendView,
 } from "./season-games"
 
+export const seasonEdition = "01"
+export const seasonLabel = `Season ${seasonEdition}`
+// Fixture for the single preview participant. Live entry IDs must come from registration.
+const previewPlayer = { name: "Mati0x", ticketNumber: 42 }
+
+export function previewTicketSerial(state: PreviewState) {
+  if (!state.registered) return null
+  return `GYR-${seasonEdition}-${String(previewPlayer.ticketNumber).padStart(
+    5,
+    "0"
+  )}`
+}
+
 export const earlyBirdBonus = 5
-export const guaranteedPrizePool = 100
+export const guaranteedPrizePool = 150
 
 export function seasonPrizePool(entries: number) {
   // Each retained entry contributes 1 USDC.
@@ -25,7 +38,10 @@ export const seasonMilestones = [
 export const registrationOpen = "2026-12-25T00:00:00Z"
 export const seasonStart = "2027-01-01T00:00:00Z"
 export const lateEntryClose = "2027-01-04T00:00:00Z"
-export const scoringEnd = "2027-02-01T00:00:00Z"
+const dayMs = 86_400_000
+export const scoringEnd = new Date(
+  Date.parse(seasonStart) + seasonDayCount * dayMs
+).toISOString()
 export const seasonMonth = new Date(seasonStart).toLocaleDateString("en-US", {
   month: "long",
   year: "numeric",
@@ -39,6 +55,14 @@ export type SeasonPhase =
   | "live"
   | "review"
   | "prizes"
+
+// Regular preview Loops share one daily window, even within the same phase.
+export function seasonDayWindow(now: number) {
+  const start = Date.parse(seasonStart)
+  const current = Math.floor((now - start) / dayMs) + 1
+  const period = Math.min(seasonDayCount, Math.max(0, current))
+  return { period, nextDay: start + period * dayMs }
+}
 
 export function seasonWindow(now: number) {
   if (now < Date.parse(registrationOpen))
@@ -81,8 +105,8 @@ export const seasonPhases: Record<
   },
   review: {
     label: "Results under review",
-    date: "2027-02-01T12:00:00Z",
-    timing: "Scoring ended Feb 1 · 00:00 UTC",
+    date: scoringEnd,
+    timing: "Scoring ended Jan 31 · 00:00 UTC",
     day: seasonDayCount,
   },
   prizes: {
@@ -246,15 +270,22 @@ export function seasonPreviewReducer(
     case "clock": {
       if (state.phase === "prizes") return state
       const { phase } = seasonWindow(action.now)
-      if (phase === state.phase) return state
+      const { period } = seasonDayWindow(action.now)
+      if (phase === state.phase && period === state.period) return state
       // Crossing a boundary preserves the player's entry and earned progress.
       // Selecting a scenario explicitly loads the example activity instead.
-      const period =
-        Math.floor((action.now - Date.parse(seasonStart)) / 86400000) + 1
       return {
         ...state,
         phase,
-        period: Math.min(seasonDayCount, Math.max(0, period)),
+        period,
+        loops:
+          period > state.period
+            ? state.loops.map((loop) => ({
+                ...loop,
+                claimedToday: false,
+                lastAward: 0,
+              }))
+            : state.loops,
         weekendTime: new Date(action.now).toISOString(),
         message: "",
       }
@@ -435,7 +466,7 @@ export function previewStandings(state: PreviewState) {
   )
   const score = previewScore(state)
   const players = state.registered
-    ? [...others, { name: "Mati0x", ...score, current: true }]
+    ? [...others, { name: previewPlayer.name, ...score, current: true }]
     : others
   const sorted = players
     .map((p) => ({

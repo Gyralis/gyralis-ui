@@ -1,3 +1,24 @@
+# Season 02 ticket — 2026-12-22
+
+Explore and Games share the full ticket. Loops places the compact ticket between the page introduction and tabs. The existing Profile Seasons view inherits the shared ticket and retains its own heading.
+
+The mint stub and green ribbon are separate built-in ImageGen assets in [season-stub.png](public/images/season-stub.png) and [season-ribbon.png](public/images/season-ribbon.png). The Gyralis logo, typography, dates, metrics and interactive day markers are supplied by the app. The registered example uses one preview participant and serial `GYR-02-00042`. Production ticket issuance remains separate.
+
+All 112 participation tests passed. They cover placement, registration and withdrawal, late entry, the 31 dates, qualifying periods and an overnight rollover. TypeScript, targeted ESLint and stylesheet parsing passed.
+
+The product owner requested code-only checks. The generated mockups show the intended design. Desktop and mobile rendering, keyboard and touch interactions, and artwork cropping still need a browser comparison with the right side open and closed.
+
+<details>
+<summary>Built-in ImageGen prompt for the unregistered ticket mockup</summary>
+
+Edit the attached Season 02 Gyralis UI mockup to show the moment before registration. Preserve this entire wide landscape layout including the five tabs under the ticket and the background. Make precisely these edits to the left mint paper ticket stub. Remove the vertical serial "GYR-02-00042" completely. Replace the old day marks with ONE vertical stack of 31 thin horizontal parallel bars. Every single mark should have the same restrained muted sage-green color, evenly spaced top to bottom, same width and thickness. Keep a neat gap of mint paper between this slim strip and the words. Rebalance ONLY the stub spacing after the number disappears. Give the SEASON 02 and ENTRY TBA rows more breathing room. Keep the thin rules, "GYR - 02 BETA EDITION" and subtle engraved security pattern. Preserve all other details, the exact Gyralis logo, generous and regular spacing from logo to title to tagline, Baloo 2 heavy title "Gyralis" on the first line then "Claiming Season" on the second line. Inter for other text. Keep the dark green emerald ribbon artwork, "$100", "Guaranteed prize pool", "January 2027", "Starts", and "One participation layer. Many ways to earn." exactly as supplied. No new badges, barcodes, QR codes, serial numbers, or extra text. High quality, sharp, straight-on digital UI mockup, no physical props or device chrome.
+
+</details>
+
+final result: blocked
+
+---
+
 # Illustrated Season Games — 2026-11-03
 
 - Current scope: five shared cards and detail views now show the discussed game goals, point rewards, earned game bonuses and appropriate progress states. Each has unique, inspected dark-green 3D artwork. The user explicitly selected keeping this artwork and matching card backgrounds to the Season Points card.

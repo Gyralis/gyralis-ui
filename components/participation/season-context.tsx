@@ -13,6 +13,7 @@ import {
   createSeasonPreview,
   previewScore,
   previewStandings,
+  seasonDayWindow,
   seasonPhases,
   seasonPreviewReducer,
   seasonStart,
@@ -35,11 +36,12 @@ function useSeasonModel() {
       window.clearTimeout(timer)
       const now = Date.now() + clockOffset
       const { phase, until } = seasonWindow(now)
-      if (phase !== state.phase) {
+      const { period, nextDay } = seasonDayWindow(now)
+      if (phase !== state.phase || period !== state.period) {
         dispatch({ type: "clock", now })
       } else if (until !== null) {
-        // Long stages can exceed the browser's maximum timeout.
-        timer = window.setTimeout(syncPhase, Math.min(until - now, 86400000))
+        const next = Math.min(until, nextDay)
+        timer = window.setTimeout(syncPhase, Math.min(next - now, 86400000))
       }
     }
     syncPhase()
@@ -48,7 +50,7 @@ function useSeasonModel() {
       window.clearTimeout(timer)
       window.removeEventListener("focus", syncPhase)
     }
-  }, [state.phase, clockOffset])
+  }, [state.phase, state.period, clockOffset])
   useEffect(() => {
     if (!pending) return
     const timer = window.setTimeout(() => {

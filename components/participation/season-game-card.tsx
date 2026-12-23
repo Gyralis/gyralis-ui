@@ -1,6 +1,5 @@
 "use client"
 
-import { useRef, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { LoopCardsData } from "@/data/loops-data"
@@ -10,8 +9,6 @@ import { loopLogo } from "@/lib/participation/loop-artwork"
 import {
   claimRace,
   gameView,
-  participatingPeriods,
-  seasonDayCount,
   seasonGames,
   weekendSchedule,
   weekendTimeline,
@@ -23,15 +20,10 @@ import {
   scoringEnd,
   seasonStart,
 } from "@/lib/participation/season-preview"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
 
 import { ProgressBar } from "./participation-ui"
 import { useSeason } from "./season-context"
+import { SeasonDayPills } from "./season-day-pills"
 import { SeasonGameDescription, SeasonGameTitle } from "./season-game-labels"
 import { SeasonPointsValue } from "./season-points-value"
 
@@ -139,16 +131,6 @@ function SeasonGameProgress({
   const isRace = game.id === "race"
   const isFullSeason = game.id === "marathon"
   const hasDayProgress = game.id === "sprint" || isFullSeason
-  const countedDays = hasDayProgress ? participatingPeriods(state) : []
-  const closedDays =
-    state.phase === "review" || state.phase === "prizes"
-      ? seasonDayCount
-      : Math.max(0, state.period - 1)
-  const missedDays = isFullSeason
-    ? Array.from({ length: closedDays }, (_, i) => i + 1).filter(
-        (day) => !countedDays.includes(day)
-      )
-    : []
   if (game.id === "explorer") return <RuleOfThreeLoopCards />
   if (view.target <= 0) return null
   return (
@@ -177,11 +159,7 @@ function SeasonGameProgress({
       ) : hasDayProgress ? (
         <SeasonDayPills
           title={game.title}
-          dayCount={seasonDayCount}
-          countedDays={countedDays}
-          missedDays={missedDays}
-          closedDays={closedDays}
-          currentDay={state.period}
+          isFullSeason={isFullSeason}
           onOpen={onOpen}
         />
       ) : (
@@ -319,109 +297,6 @@ function RuleOfThreeLoopCards() {
         )
       })}
     </ul>
-  )
-}
-
-function SeasonDayPills({
-  title,
-  dayCount,
-  countedDays,
-  missedDays,
-  closedDays,
-  currentDay,
-  onOpen,
-}: {
-  title: string
-  dayCount: number
-  countedDays: number[]
-  missedDays: number[]
-  closedDays: number
-  currentDay: number
-  onOpen?: (trigger: HTMLButtonElement) => void
-}) {
-  const [activeDay, setActiveDay] = useState(
-    Math.max(1, Math.min(currentDay, dayCount))
-  )
-  const [tooltipDay, setTooltipDay] = useState<number | null>(null)
-  const dayButtons = useRef<(HTMLButtonElement | null)[]>([])
-
-  return (
-    <TooltipProvider delayDuration={150}>
-      <div
-        className="s-game-day-pills"
-        style={{
-          gridTemplateColumns: `repeat(${dayCount}, minmax(0, 1fr))`,
-          maxWidth: dayCount * 18 - 4,
-        }}
-        role="group"
-        aria-label={`${title}: ${countedDays.length} Season days counted. Use left and right arrow keys to explore dates.`}
-      >
-        {Array.from({ length: dayCount }, (_, index) => {
-          const day = index + 1
-          const filled = countedDays.includes(day)
-          const missed = missedDays.includes(day)
-          const date = `Jan. ${day}`
-          const status = filled
-            ? "Claimed"
-            : missed
-            ? "Missed day"
-            : day <= closedDays
-            ? "No claim"
-            : day === currentDay
-            ? "Not claimed yet"
-            : "Upcoming"
-          return (
-            <Tooltip
-              key={day}
-              open={tooltipDay === day}
-              onOpenChange={(open) => setTooltipDay(open ? day : null)}
-            >
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  className={filled ? "is-filled" : missed ? "is-missed" : ""}
-                  aria-label={`${date} · ${status}`}
-                  aria-haspopup={onOpen ? "dialog" : undefined}
-                  tabIndex={activeDay === day ? 0 : -1}
-                  ref={(button) => {
-                    dayButtons.current[index] = button
-                  }}
-                  onFocus={() => setActiveDay(day)}
-                  onClick={(event) =>
-                    onOpen ? onOpen(event.currentTarget) : setTooltipDay(day)
-                  }
-                  onKeyDown={(event) => {
-                    if (event.altKey || event.ctrlKey || event.metaKey) return
-                    const nextDay =
-                      event.key === "ArrowRight"
-                        ? Math.min(dayCount, day + 1)
-                        : event.key === "ArrowLeft"
-                        ? Math.max(1, day - 1)
-                        : event.key === "Home"
-                        ? 1
-                        : event.key === "End"
-                        ? dayCount
-                        : null
-                    if (nextDay == null) return
-                    event.preventDefault()
-                    dayButtons.current[nextDay - 1]?.focus()
-                  }}
-                />
-              </TooltipTrigger>
-              <TooltipContent
-                side="top"
-                sideOffset={8}
-                className="s-game-day-tooltip"
-              >
-                <strong>{date}</strong>
-                {filled && <LuCheck aria-hidden="true" />}
-                <span className="sr-only">{status}</span>
-              </TooltipContent>
-            </Tooltip>
-          )
-        })}
-      </div>
-    </TooltipProvider>
   )
 }
 

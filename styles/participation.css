@@ -3004,127 +3004,457 @@
 
 /* Gyralis Games Season experience. Existing shell geometry is unchanged. */
 .s-season-header {
+  container: season-ticket / inline-size;
+  min-width: 0;
+  margin-block: clamp(12px, 1.5vw, 20px);
+}
+.s-ticket,
+.s-info-ticket {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  align-items: center;
-  gap: 24px;
-  padding: 32px;
-  border-color: #ffffff0d;
-  border-radius: 24px;
-  background: linear-gradient(110deg, #14191c 30%, #112a3b 100%);
-  isolation: isolate;
+  grid-template-columns: var(--stub) minmax(0, 1fr);
   overflow: hidden;
+  background: #00150c;
+  color: #fafbfa;
 }
-.s-season-header.is-prominent {
-  min-height: 440px;
-  padding: 36px;
+.s-ticket {
+  --stub: clamp(190px, 22.4%, 244px);
+  --notch: clamp(9px, 1.25cqi, 14px);
+  min-height: clamp(218px, 23.7cqi, 256px);
+  border-radius: clamp(18px, 2.2cqi, 24px);
 }
-.s-season-header.is-compact {
-  min-height: 320px;
-  padding: 28px;
-}
-.s-season-header-copy {
-  position: relative;
-  z-index: 1;
-  min-width: 0;
-  width: 100%;
-}
-.s-season-brand {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  margin-bottom: 28px;
-  border: 1px solid #ffffff08;
-  border-radius: 16px;
-  background: #0b1115;
-}
-.s-season-brand img {
-  filter: brightness(0) invert(1);
-}
-.s-header-eyebrow {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.s-header-eyebrow > .p-eyebrow {
-  color: var(--p-text-muted);
-}
-.s-season-header :is(h1, h2) {
-  text-wrap: balance;
-  margin: 14px 0 16px;
-  font-size: clamp(30px, 3.2vw, 44px);
-  font-weight: 720;
-  line-height: 1.12;
-  letter-spacing: -0.045em;
-}
-.s-season-header em {
-  color: #1ce783;
-  font-style: normal;
-}
-.s-season-header-copy > p {
-  max-width: 46ch;
-  color: var(--p-text-muted);
-  font-size: 14px;
-  line-height: 1.7;
-}
-.s-season-visual {
-  position: relative;
-  align-self: stretch;
-  min-width: 0;
+:is(.s-ticket, .s-info-ticket)::before,
+:is(.s-ticket, .s-info-ticket)::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  left: var(--stub);
+  width: calc(2 * var(--notch));
+  height: calc(2 * var(--notch));
+  border-radius: 50%;
+  background: #090f13;
+  transform: translate(-50%, -50%);
   pointer-events: none;
 }
-.s-season-art {
+:is(.s-ticket, .s-info-ticket)::before {
+  top: 0;
+}
+:is(.s-ticket, .s-info-ticket)::after {
+  top: 100%;
+}
+.s-ticket-stub,
+.s-info-stub,
+.s-ticket-body {
+  position: relative;
+  isolation: isolate;
+}
+.s-ticket-stub > img,
+.s-ticket-body > img {
+  z-index: -1;
+  object-fit: cover;
+  pointer-events: none;
+}
+.s-ticket-stub {
+  z-index: 1;
+  color: #00190e;
+  background: #c5ffdb;
+  display: flex;
+  gap: clamp(5px, 0.75cqi, 8px);
+  padding: 16px clamp(12px, 1.45cqi, 16px) 16px 9px;
+}
+.s-ticket-stub::after,
+.s-info-stub::after {
+  content: "";
   position: absolute;
-  right: -55%;
-  top: 50%;
-  transform: translateY(-50%) rotate(-14deg);
-  width: 190%;
-  max-width: none;
+  right: -2px;
+  top: var(--notch);
+  bottom: var(--notch);
+  border-right: 4px dotted #719b79;
+}
+.s-ticket-days {
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  flex: 0 0 clamp(28px, 2.8cqi, 31px);
+}
+.s-ticket-days > button {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 0;
+  cursor: help;
+}
+.s-ticket-days > button::before {
+  content: "";
+  width: 100%;
+  height: 62%;
+  background: #21592e55;
+}
+.s-ticket-days > .is-filled::before {
+  background: #004324;
+}
+.s-ticket-days > button:is(:hover, :focus-visible) {
+  outline: 2px solid #06593a;
+  outline-offset: 0;
+}
+.s-ticket-serial {
+  align-self: center;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+  font-size: clamp(11px, 1.35cqi, 15px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.045em;
+}
+.s-ticket-details {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: 1.25fr 1fr auto;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.s-ticket-days + .s-ticket-details {
+  margin-left: clamp(7px, 1.1cqi, 12px);
+}
+.s-ticket-details > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid currentColor;
+}
+.s-ticket-details span {
+  font-size: clamp(11px, 1.35cqi, 15px);
+  font-weight: 800;
+  letter-spacing: 0.13em;
+}
+.s-ticket-details strong {
+  display: flex;
+  justify-content: flex-end;
+  width: 0.84em;
+  min-width: 0;
+  transform: scaleX(0.62);
+  transform-origin: right;
+  font-size: clamp(64px, 8.3cqi, 90px);
+  font-weight: 900;
+  letter-spacing: -0.055em;
+}
+.s-ticket-details > div:nth-child(2) strong {
+  width: 1.45em;
+  font-size: clamp(35px, 4.7cqi, 50px);
+  transform: scaleX(0.74);
+}
+.s-ticket-details small {
+  padding-block: 1em 0.6em;
+  font-size: clamp(10px, 1.2cqi, 13px);
+  text-align: center;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.s-ticket-body {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) 28%;
+  gap: 12px;
+  padding: 2.4cqi 2.7cqi 2.4cqi 3.6cqi;
+}
+.s-ticket-body > img {
+  object-position: left 75%;
+}
+.s-season-header-copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: clamp(12px, 1.5cqi, 17px);
+}
+.s-season-header-copy > img {
+  width: clamp(37px, 4.8cqi, 52px);
   height: auto;
+  filter: brightness(0) invert(1);
+}
+.s-ticket-title {
+  width: 100%;
+  container-type: inline-size;
+}
+.s-ticket-title :is(h1, h2) {
+  font-family: var(--font-balooo), sans-serif;
+  font-size: min(46px, 9cqi);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+.s-season-header-copy > p {
+  color: #a3d3a5;
+  font-weight: 500;
+  font-size: clamp(13px, 1.55cqi, 17px);
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.s-header-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  font-size: 12px;
+  color: #bed6c7;
+}
+.s-header-actions .p-button[aria-expanded] svg {
+  transition: transform 180ms ease;
+}
+.s-header-actions .p-button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.s-ticket-reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.s-ticket-reveal[aria-hidden="false"] {
+  grid-template-rows: 1fr;
+}
+.s-ticket-reveal > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.s-ticket-info {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 160ms ease, transform 240ms ease;
+}
+.s-ticket-reveal[aria-hidden="false"] .s-ticket-info {
+  opacity: 1;
+  transform: translateY(0);
+}
+.s-info-ticket {
+  --stub: clamp(36px, 3.8cqi, 42px);
+  --notch: 5px;
+  border-radius: 14px;
+}
+.s-info-stub {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  background: hsl(var(--primary));
+  color: #000;
+  font-size: 22px;
+}
+.s-info-stub::after {
+  border-color: #00150c;
+}
+.s-info-ticket > img {
+  object-fit: cover;
+  object-position: left bottom;
+  opacity: 0.12;
+  pointer-events: none;
+}
+.s-info-ticket dl {
+  position: relative;
+  padding: 10px clamp(12px, 1.4cqi, 15px);
+}
+.s-ticket-info dt {
+  font-weight: 650;
+  color: #80ffc2;
+}
+.s-ticket-info dd {
+  margin-top: 4px;
+  color: var(--p-text-muted);
+  font-size: 13px;
+  line-height: 1.5;
 }
 .s-hero-metrics {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 18px 30px;
-  margin-top: 24px;
+  text-shadow: 0 1px 5px #001609;
 }
-.s-hero-metric {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.s-hero-metric-icon {
-  width: 24px;
-  height: 24px;
-  flex-shrink: 0;
-  color: #1ce783;
-}
-.s-hero-metrics span {
+.s-hero-metrics > div {
   display: grid;
-  justify-items: start;
-  gap: 1px;
-  text-align: left;
+  gap: 4px;
+}
+.s-hero-metrics > div + div {
+  border-top: 1px solid #abdbad;
+  padding-top: clamp(12px, 1.5cqi, 17px);
+  margin-top: clamp(14px, 1.9cqi, 21px);
 }
 .s-hero-metrics strong {
-  color: var(--p-text-primary);
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  font-size: clamp(18px, 2.3cqi, 25px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.07;
+}
+.s-hero-metrics > div:first-child strong {
+  font-size: clamp(32px, 4.2cqi, 46px);
+  color: #80ffc2;
 }
 .s-hero-metrics small {
-  color: var(--p-text-muted);
-  font-size: 11px;
+  font-size: clamp(12px, 1.5cqi, 16px);
+  line-height: 1.3;
 }
-.s-header-actions:not(:empty) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 18px;
-  margin-top: 18px;
+.s-season-header.is-compact {
+  margin-block: 12px;
+}
+.s-season-header.is-compact .s-ticket {
+  min-height: 184px;
+}
+.is-compact .s-ticket-body {
+  padding-block: 14px;
+}
+.is-compact .s-ticket-stub {
+  padding-block: 10px;
+}
+.is-compact .s-ticket-details strong {
+  font-size: 60px;
+}
+.is-compact .s-ticket-details > div:nth-child(2) strong {
+  font-size: 32px;
+}
+.is-compact .s-ticket-details small {
+  padding-block: 9px 4px;
+}
+.is-compact .s-season-header-copy {
+  gap: 9px;
+}
+.is-compact .s-season-header-copy > img {
+  width: 32px;
+}
+.is-compact .s-ticket-title :is(h1, h2) {
+  font-size: min(35px, 9cqi);
+}
+.is-compact .s-hero-metrics > div:first-child strong {
+  font-size: 32px;
+}
+.is-compact .s-hero-metrics > div + div {
+  margin-top: 12px;
+  padding-top: 12px;
+}
+@container season-ticket (max-width: 780px) {
+  .s-ticket-info {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+}
+/* Put the stub across the top when the ticket cannot fit beside its details. */
+@container season-ticket (max-width: 680px) {
+  .s-ticket {
+    --stub: 100px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--stub) auto;
+  }
+  .s-ticket::before,
+  .s-ticket::after {
+    top: var(--stub);
+    left: 0;
+  }
+  .s-ticket::after {
+    left: 100%;
+  }
+  .s-ticket .s-ticket-stub {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: 24px 32px 14px;
+    padding: 9px 16px 11px;
+    gap: 5px;
+  }
+  .s-ticket-stub::after {
+    inset: auto var(--notch) -2px;
+    border-right: 0;
+    border-bottom: 4px dotted #719b79;
+  }
+  .s-ticket-days {
+    grid-column: 1 / -1;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .s-ticket-days > button::before {
+    width: 62%;
+    height: 100%;
+  }
+  .s-ticket-serial {
+    grid-area: 3 / 2;
+    writing-mode: horizontal-tb;
+    transform: none;
+    font-size: 10px;
+  }
+  .s-ticket-details {
+    display: contents;
+  }
+  .s-ticket-details > div {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-content: start;
+    gap: 8px;
+    border: 0;
+  }
+  .s-ticket-details > div:nth-child(2) {
+    justify-self: end;
+  }
+  .s-ticket .s-ticket-details > div strong {
+    width: auto;
+    font-size: 26px;
+    transform: none;
+  }
+  .s-ticket .s-ticket-details small {
+    grid-area: 3 / 1;
+    padding: 0;
+    text-align: left;
+    align-self: center;
+  }
+  .s-ticket-body {
+    grid-template-columns: 1fr;
+    padding: 22px clamp(16px, 5cqi, 26px);
+    gap: 20px;
+  }
+  .s-ticket-body > img {
+    opacity: 0.65;
+    object-position: 14% center;
+  }
+  .s-season-header-copy {
+    gap: 10px;
+  }
+  .s-season-header-copy > img {
+    width: 32px;
+  }
+  .s-ticket-title :is(h1, h2) {
+    font-size: min(36px, 9cqi);
+  }
+  .s-hero-metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    border-top: 1px solid #abdbad66;
+    padding-top: 14px;
+  }
+  .s-hero-metrics > div {
+    grid-template-rows: 28px auto;
+    align-items: end;
+  }
+  .s-ticket .s-hero-metrics > div + div {
+    padding: 0;
+    margin: 0;
+    border: 0;
+  }
+  .s-ticket .s-hero-metrics > div:first-child strong {
+    font-size: 28px;
+  }
+  .s-hero-metrics strong {
+    font-size: clamp(15px, 4.8cqi, 20px);
+  }
+  .s-hero-metrics small {
+    align-self: start;
+  }
+  .is-compact .s-ticket-body {
+    gap: 12px;
+  }
+  .is-compact .s-season-header-copy > img {
+    width: 26px;
+  }
+}
+@media (max-width: 640px) {
+  .participation-page-intro:has(> .p-text-link) {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
 }
 .s-pill {
   display: inline-flex;
@@ -4096,45 +4426,6 @@
   }
 }
 @media (max-width: 640px) {
-  .s-season-header,
-  .s-season-header.is-prominent {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-    padding: 24px;
-    min-height: 0;
-  }
-  .s-season-brand {
-    margin-bottom: 42px;
-  }
-  .s-season-header :is(h1, h2) {
-    font-size: clamp(28px, 7vw, 34px);
-  }
-  .s-season-header-copy > p {
-    max-width: 100%;
-    font-size: 12px;
-  }
-  .s-season-visual {
-    position: absolute;
-    top: -34px;
-    right: -46px;
-    width: 220px;
-    height: 170px;
-  }
-  .s-season-art {
-    top: -10px;
-    right: -10px;
-    width: 260px;
-    transform: rotate(-14deg);
-  }
-  .s-hero-metrics {
-    gap: 16px 24px;
-  }
-  .s-hero-metrics strong {
-    font-size: 16px;
-  }
-  .s-hero-metrics small {
-    font-size: 10px;
-  }
   .p-season-points {
     padding: 20px;
   }

@@ -1,24 +1,27 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { useId, useState, type ReactNode } from "react"
 import Image from "next/image"
 import Link from "next/link"
+import { HiCalendarDays, HiFire, HiTrophy } from "react-icons/hi2"
 import {
+  LuArrowDown,
   LuArrowRight,
   LuAward,
-  LuCalendarDays,
   LuCheck,
-  LuDollarSign,
   LuInfo,
   LuShieldCheck,
   LuTrophy,
 } from "react-icons/lu"
 
-import { seasonGames } from "@/lib/participation/season-games"
+import { seasonDayCount, seasonGames } from "@/lib/participation/season-games"
 import {
   canEnter,
   earlyBirdBonus,
   guaranteedPrizePool,
+  previewTicketSerial,
+  seasonEdition,
+  seasonLabel,
   seasonMilestones,
   seasonMonth,
   seasonPhases,
@@ -43,6 +46,7 @@ import { InfoNotice } from "@/components/ui/info-notice"
 
 import { ProgressBar } from "./participation-ui"
 import { useSeason } from "./season-context"
+import { SeasonDayPills } from "./season-day-pills"
 import { SeasonPointsValue } from "./season-points-value"
 
 export function SeasonControls() {
@@ -184,7 +188,7 @@ export function SeasonEntryButton() {
       >
         <DialogContent className="participation-theme participation-dialog dark">
           <DialogHeader>
-            <p className="p-eyebrow">Season 01 · Base</p>
+            <p className="p-eyebrow">{seasonLabel} · Base</p>
             <DialogTitle>
               {success
                 ? isRefund
@@ -229,7 +233,7 @@ export function SeasonEntryButton() {
                 <strong>1 USDC</strong>
               </div>
               <ul className="s-entry-terms">
-                <li>Season: January 1–31, 2027 · UTC</li>
+                <li>Season: January 1–{seasonDayCount}, 2027 · UTC</li>
                 <li>Full entry-fee refund before January 1, 00:00 UTC</li>
                 <li>No withdrawal or refund after the Season begins</li>
                 <li>
@@ -331,68 +335,139 @@ export function SeasonEntryButton() {
   )
 }
 
+const seasonHighlights = [
+  {
+    icon: HiCalendarDays,
+    title: `${seasonDayCount} days of claiming`,
+    description: "You can claim from multiple Season Loops each day.",
+  },
+  {
+    icon: HiFire,
+    title: "Streaks & Season Games",
+    description: "Build Loop streaks and complete games for bonuses.",
+  },
+  {
+    icon: HiTrophy,
+    title: "Earn Season Points & win prizes",
+    description: "Top participants share the prize pool.",
+  },
+]
+
 export function SeasonHeader({
   pageHeader = false,
   title = "Gyralis Claiming Season",
+  compact = false,
 }: {
   pageHeader?: boolean
   title?: string
+  compact?: boolean
 }) {
   const Heading = pageHeader ? "h1" : "h2"
   const { state } = useSeason()
+  const serial = previewTicketSerial(state)
+  const [showDetails, setShowDetails] = useState(false)
+  const detailsId = useId()
+  const announced = state.phase === "announced"
   return (
-    <header className="s-season-header p-surface is-prominent">
-      <div className="s-season-header-copy">
-        <div className="s-season-brand" aria-hidden="true">
-          <Image src="/gyralis-logo.svg" width={38} height={38} alt="" />
+    <header
+      className={compact ? "s-season-header is-compact" : "s-season-header"}
+    >
+      <div className="s-ticket">
+        <div className="s-ticket-stub">
+          <Image
+            src="/images/season-stub.png"
+            alt=""
+            fill
+            sizes="(max-width: 680px) 100vw, 250px"
+            priority
+          />
+          <SeasonDayPills title="Season ticket" ticket />
+          {serial && (
+            <span className="s-ticket-serial">
+              <span className="sr-only">Preview ticket number </span>
+              {serial}
+            </span>
+          )}
+          <div className="s-ticket-details">
+            <div>
+              <span>Season</span>
+              <strong>{seasonEdition}</strong>
+            </div>
+            <div>
+              <span>Entry</span>
+              <strong>TBA</strong>
+            </div>
+            <small>GYR - {seasonEdition} BETA EDITION</small>
+          </div>
         </div>
-        <div className="s-header-eyebrow">
-          <span className="p-eyebrow">SEASON 1: BETA EDITION</span>
-          <span className="s-pill is-green">
-            {state.phase === "announced"
-              ? "Season Announced"
-              : seasonPhases[state.phase].label}
-          </span>
-        </div>
-        <Heading>{title}</Heading>
-        <p>One participation layer. Many ways to earn.</p>
-        <div className="s-hero-metrics">
-          <div
-            className="s-hero-metric"
-            aria-label={`$${guaranteedPrizePool} guaranteed prize pool`}
-          >
-            <LuDollarSign className="s-hero-metric-icon" aria-hidden="true" />
-            <span>
+        <div className="s-ticket-body">
+          <Image
+            src="/images/season-ribbon.png"
+            alt=""
+            fill
+            sizes="(max-width: 680px) 100vw, (max-width: 1250px) 78vw, 840px"
+            priority
+          />
+          <div className="s-season-header-copy">
+            <Image src="/gyralis-logo.svg" width={52} height={46} alt="" />
+            <div className="s-ticket-title">
+              <Heading>{title}</Heading>
+            </div>
+            <p>One participation layer. Many ways to earn.</p>
+            <div className="s-header-actions">
+              {!announced && <SeasonEntryButton />}
+              <button
+                type="button"
+                className={announced ? "p-button" : "p-button secondary"}
+                aria-expanded={showDetails}
+                aria-controls={detailsId}
+                onClick={() => setShowDetails((open) => !open)}
+              >
+                {showDetails ? "Show less" : "Learn more"}
+                <LuArrowDown aria-hidden="true" />
+              </button>
+              {announced && <span>Registration available soon</span>}
+            </div>
+          </div>
+          <div className="s-hero-metrics">
+            <div aria-label={`$${guaranteedPrizePool} guaranteed prize pool`}>
               <strong>${guaranteedPrizePool}</strong>
               <small>Guaranteed prize pool</small>
-            </span>
-          </div>
-          <div className="s-hero-metric">
-            <LuCalendarDays className="s-hero-metric-icon" aria-hidden="true" />
-            <span>
+            </div>
+            <div>
               <strong>
                 <time dateTime={seasonStart.slice(0, 7)}>{seasonMonth}</time>
               </strong>
-              <small>Starts</small>
-            </span>
+            </div>
           </div>
         </div>
-        {state.phase !== "announced" && (
-          <div className="s-header-actions">
-            <SeasonEntryButton />
-          </div>
-        )}
       </div>
-      <div className="s-season-visual" aria-hidden="true">
-        <Image
-          className="s-season-art"
-          src="/images/gyralis-games-header-v3.png"
-          width={1254}
-          height={1254}
-          sizes="(max-width: 640px) 260px, (max-width: 1200px) 65vw, 760px"
-          alt=""
-          priority
-        />
+      <div
+        className="s-ticket-reveal"
+        id={detailsId}
+        aria-hidden={!showDetails}
+      >
+        <div>
+          <div className="s-ticket-info">
+            {seasonHighlights.map(({ icon: Icon, title, description }) => (
+              <div className="s-info-ticket" key={title}>
+                <div className="s-info-stub" aria-hidden="true">
+                  <Icon />
+                </div>
+                <Image
+                  src="/images/season-ribbon.png"
+                  alt=""
+                  fill
+                  sizes="(max-width: 780px) 100vw, 352px"
+                />
+                <dl>
+                  <dt>{title}</dt>
+                  <dd>{description}</dd>
+                </dl>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </header>
   )
@@ -442,7 +517,7 @@ export function SeasonRules() {
       <SeasonRuleSection
         value="calendar"
         title="Season Calendar"
-        summary="Jan 1–31 · Registration opens Dec 25"
+        summary={`Jan 1–${seasonDayCount} · Registration opens Dec 25`}
       >
         <div className="s-timeline">
           {[
@@ -462,9 +537,9 @@ export function SeasonRules() {
               "Final entries, pool and payout structure can be published.",
             ],
             [
-              "Feb 1",
-              "Scoring ends",
-              "Includes all of January 31. Results enter review.",
+              `Jan ${seasonDayCount}`,
+              "Last day to claim",
+              "Scoring closes at the end of the day UTC. Results then enter review.",
             ],
             [
               "After review",
@@ -519,7 +594,8 @@ export function SeasonRules() {
               </span>
             </strong>
             <span>
-              Claim once per day in each regular Season Loop you qualify for.
+              You can claim from multiple regular Season Loops each day. Each
+              Loop has its own daily claim.
             </span>
           </li>
           <li>

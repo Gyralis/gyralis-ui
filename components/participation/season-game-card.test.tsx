@@ -42,8 +42,8 @@ describe("Season Games cards", () => {
   it("uses the shared Season heading and keeps the Season Games tab", () => {
     const html = renderToStaticMarkup(<GamesPage />)
     expect(html).toContain("<h1>Gyralis Claiming Season</h1>")
-    expect(html).toContain('aria-label="$100 guaranteed prize pool"')
-    expect(html).toContain("<strong>$100</strong>")
+    expect(html).toContain('aria-label="$150 guaranteed prize pool"')
+    expect(html).toContain("<strong>$150</strong>")
     expect(html).toContain(">Season Games</button>")
     expect(html).toContain(">Guaranteed prize pool</small>")
     expect(html.match(/s-game-status/g)).toHaveLength(seasonGames.length)

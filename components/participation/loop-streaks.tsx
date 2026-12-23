@@ -11,6 +11,7 @@ import { useAccount } from "wagmi"
 
 import { getSeasonStreaks } from "@/lib/participation/get-season-streaks"
 import { loopLogo } from "@/lib/participation/loop-artwork"
+import { seasonLabel } from "@/lib/participation/season-preview"
 import {
   findProfileStreak,
   getStreakCardState,
@@ -44,7 +45,7 @@ export function LoopStreaks({ activeSeasonId }: { activeSeasonId?: string }) {
     <section className="p-streaks" aria-labelledby="season-streaks-title">
       <header className="p-streaks-heading">
         <div>
-          <p className="p-eyebrow">SEASON 1</p>
+          <p className="p-eyebrow">{seasonLabel.toUpperCase()}</p>
           <div className="p-streaks-title">
             <h2 id="season-streaks-title">{seasonStreaksTitle}</h2>
             <StreakPointsInfo scope="season" />

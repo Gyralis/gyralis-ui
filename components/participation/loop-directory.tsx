@@ -9,7 +9,6 @@ import type { LoopCardData } from "@/data/loops-data"
 import {
   LuArrowRight,
   LuCoins,
-  LuLayers,
   LuSettings,
   LuShieldCheck,
 } from "react-icons/lu"
@@ -34,6 +33,7 @@ import { LoopStreaks, seasonStreaksTitle } from "./loop-streaks"
 import { useParticipationSearch } from "./participation-shell"
 import { EmptyState, FilterTabs, PageIntro } from "./participation-ui"
 import { useSeason } from "./season-context"
+import { SeasonHeader } from "./season-panels"
 import { SeasonPointsValue } from "./season-points-value"
 
 const chainIcons: Record<number, string> = {
@@ -261,26 +261,21 @@ function LoopDirectoryContent({ activeSeasonId }: LoopDirectoryProps) {
       <PageIntro
         title="Loops"
         description="Recurring participation opportunities across the Gyralis ecosystem."
+        action={
+          open &&
+          cards.length > 0 && (
+            <button
+              type="button"
+              className="p-text-link"
+              aria-haspopup="dialog"
+              onClick={(event) => open("all", event.currentTarget)}
+            >
+              Loop requirements <LuArrowRight aria-hidden="true" />
+            </button>
+          )
+        }
       />
-      <div className="p-directory-intro p-surface">
-        <LuLayers />
-        <div>
-          <h2>Make participation a habit.</h2>
-          <p>
-            Your daily routine starts here. Be eligible and stay in the Loop.
-          </p>
-        </div>
-        {open && cards.length > 0 && (
-          <button
-            type="button"
-            className="p-text-link"
-            aria-haspopup="dialog"
-            onClick={(event) => open("all", event.currentTarget)}
-          >
-            Loop requirements <LuArrowRight aria-hidden="true" />
-          </button>
-        )}
-      </div>
+      <SeasonHeader compact />
       <FilterTabs
         items={["Claim", seasonStreaksTitle]}
         value={showStreaks ? seasonStreaksTitle : "Claim"}

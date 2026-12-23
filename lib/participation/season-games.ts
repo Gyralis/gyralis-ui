@@ -2,7 +2,7 @@ import { upcomingGardensLoop } from "@/data/upcoming-loops"
 
 import type { PreviewState } from "./season-preview"
 
-export const seasonDayCount = 31
+export const seasonDayCount = 30
 
 export const claimRace = {
   name: "Gardens Race",
@@ -34,7 +34,7 @@ export const seasonGames = [
     id: "marathon",
     title: "All Season Long",
     type: "Full-Season participation",
-    description: "Claim every day in January.",
+    description: `Claim on all ${seasonDayCount} Season days.`,
     target: seasonDayCount,
     unit: "days",
     bonus: 30,
@@ -103,27 +103,27 @@ export type SeasonGameId = SeasonGame["id"]
 export const weekendSchedule = [
   {
     id: 1,
+    registerAt: "2027-01-02T00:00:00Z",
+    claimAt: "2027-01-03T00:00:00Z",
+    closeAt: "2027-01-04T00:00:00Z",
+  },
+  {
+    id: 2,
     registerAt: "2027-01-09T00:00:00Z",
     claimAt: "2027-01-10T00:00:00Z",
     closeAt: "2027-01-11T00:00:00Z",
   },
   {
-    id: 2,
+    id: 3,
     registerAt: "2027-01-16T00:00:00Z",
     claimAt: "2027-01-17T00:00:00Z",
     closeAt: "2027-01-18T00:00:00Z",
   },
   {
-    id: 3,
+    id: 4,
     registerAt: "2027-01-23T00:00:00Z",
     claimAt: "2027-01-24T00:00:00Z",
     closeAt: "2027-01-25T00:00:00Z",
-  },
-  {
-    id: 4,
-    registerAt: "2027-01-30T00:00:00Z",
-    claimAt: "2027-01-31T00:00:00Z",
-    closeAt: "2027-02-01T00:00:00Z",
   },
 ] as const
 

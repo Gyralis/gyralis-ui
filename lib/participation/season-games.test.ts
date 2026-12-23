@@ -5,6 +5,7 @@ import {
   createSeasonPreview,
   previewScore,
   previewStandings,
+  seasonDayWindow,
   seasonPhases,
   seasonPreviewReducer,
   seasonPrizePool,
@@ -13,10 +14,11 @@ import {
 
 describe("Season prize pool", () => {
   it.each([
-    [0, 100],
-    [99, 100],
-    [100, 100],
-    [101, 101],
+    [0, 150],
+    [100, 150],
+    [149, 150],
+    [150, 150],
+    [151, 151],
     [227, 227],
   ])("sets the pool for %i entries to $%i", (entries, pool) => {
     expect(seasonPrizePool(entries)).toBe(pool)
@@ -47,9 +49,24 @@ describe("Season preview stages", () => {
     ["2026-12-31T23:59:59Z", "registration"],
     ["2027-01-01T00:00:00Z", "late"],
     ["2027-01-04T00:00:00Z", "live"],
-    ["2027-02-01T00:00:00Z", "review"],
+    ["2027-01-30T23:59:59Z", "live"],
+    ["2027-01-31T00:00:00Z", "review"],
   ])("shows the correct Season phase at %s", (time, phase) => {
     expect(seasonWindow(Date.parse(time)).phase).toBe(phase)
+  })
+
+  it("closes after day 30 and counts only qualifying Season days", () => {
+    expect(seasonDayWindow(Date.parse("2027-01-30T23:59:59Z"))).toEqual({
+      period: 30,
+      nextDay: Date.parse("2027-01-31T00:00:00Z"),
+    })
+    const player = createSeasonPreview("prizes")
+    expect(completionBonuses(player).marathon).toBe(30)
+    player.participationPeriods = [
+      ...player.participationPeriods.slice(0, 29),
+      31,
+    ]
+    expect(completionBonuses(player).marathon).toBe(0)
   })
 
   it("credits the Early Bird bonus once at kickoff and includes it in the standings", () => {
@@ -167,10 +184,10 @@ function at(time: string) {
 }
 
 describe("Weekend Ritual timeline", () => {
-  it("starts the visual preview with Jan 17 claimed and its reward credited once", () => {
+  it("starts the visual preview with Jan 10 claimed and its reward credited once", () => {
     const state = createSeasonPreview("live")
     const timeline = weekendTimeline(state)
-    expect(state.weekendTime).toBe("2027-01-17T12:00:00Z")
+    expect(state.weekendTime).toBe("2027-01-10T12:00:00Z")
     expect(timeline.stops.map((stop) => stop.status)).toEqual([
       "missed",
       "claimed",
@@ -189,12 +206,12 @@ describe("Weekend Ritual timeline", () => {
   })
 
   it("has the four January Sunday claim dates in chronological order", () => {
-    const timeline = weekendTimeline(at("2027-01-16T12:00:00Z"))
+    const timeline = weekendTimeline(at("2027-01-09T12:00:00Z"))
     expect(timeline.stops.map((stop) => stop.claimAt.slice(0, 10))).toEqual([
+      "2027-01-03",
       "2027-01-10",
       "2027-01-17",
       "2027-01-24",
-      "2027-01-31",
     ])
     expect(timeline.stops.map((stop) => stop.position)).toEqual(
       [...timeline.stops.map((stop) => stop.position)].sort((a, b) => a - b)
@@ -203,9 +220,9 @@ describe("Weekend Ritual timeline", () => {
 
   it.each([
     ["2027-01-01T12:00:00Z", 0],
-    ["2027-01-09T00:00:00Z", 0],
-    ["2027-01-20T12:00:00Z", 50],
-    ["2027-02-01T00:00:00Z", 100],
+    ["2027-01-02T00:00:00Z", 0],
+    ["2027-01-13T12:00:00Z", 50],
+    ["2027-01-25T00:00:00Z", 100],
     ["2027-02-14T00:00:00Z", 100],
   ])("tracks elapsed time at %s without inventing claims", (time, progress) => {
     const timeline = weekendTimeline(at(time))
@@ -214,18 +231,18 @@ describe("Weekend Ritual timeline", () => {
   })
 
   it("moves toward a weekend before its claim window opens", () => {
-    const earlier = weekendTimeline(at("2027-01-14T00:00:00Z"))
-    const later = weekendTimeline(at("2027-01-16T12:00:00Z"))
+    const earlier = weekendTimeline(at("2027-01-07T00:00:00Z"))
+    const later = weekendTimeline(at("2027-01-09T12:00:00Z"))
     expect(later.progress).toBeGreaterThan(earlier.progress)
     expect(later.progress).toBeLessThan(later.stops[1].position)
   })
 
   it.each([
-    ["2027-01-15T23:59:59Z", "upcoming", false, false],
-    ["2027-01-16T00:00:00Z", "registered", true, false],
-    ["2027-01-17T00:00:00Z", "claim", true, false],
-    ["2027-01-17T23:59:59Z", "claim", true, false],
-    ["2027-01-18T00:00:00Z", "missed", false, true],
+    ["2027-01-08T23:59:59Z", "upcoming", false, false],
+    ["2027-01-09T00:00:00Z", "registered", true, false],
+    ["2027-01-10T00:00:00Z", "claim", true, false],
+    ["2027-01-10T23:59:59Z", "claim", true, false],
+    ["2027-01-11T00:00:00Z", "missed", false, true],
   ])(
     "respects registration and claim boundaries at %s",
     (time, status, current, closed) => {
@@ -239,22 +256,22 @@ describe("Weekend Ritual timeline", () => {
   )
 
   it("distinguishes registration, Season entry and a missed Saturday", () => {
-    expect(weekendTimeline(at("2027-01-16T00:00:00Z")).stops[1].status).toBe(
+    expect(weekendTimeline(at("2027-01-09T00:00:00Z")).stops[1].status).toBe(
       "registration"
     )
-    const visitor = { ...at("2027-01-16T00:00:00Z"), registered: false }
+    const visitor = { ...at("2027-01-09T00:00:00Z"), registered: false }
     expect(weekendTimeline(visitor).stops[1].status).toBe("entry-required")
-    expect(weekendTimeline(at("2027-01-17T00:00:00Z")).stops[1].status).toBe(
+    expect(weekendTimeline(at("2027-01-10T00:00:00Z")).stops[1].status).toBe(
       "missed"
     )
     // Missing Saturday registration must not mark Sunday as already elapsed.
-    expect(weekendTimeline(at("2027-01-17T00:00:00Z")).stops[1].closed).toBe(
+    expect(weekendTimeline(at("2027-01-10T00:00:00Z")).stops[1].closed).toBe(
       false
     )
   })
 
   it("checks only recorded claims and keeps calendar progress independent", () => {
-    const state = at("2027-01-18T00:00:00Z")
+    const state = at("2027-01-11T00:00:00Z")
     const before = weekendTimeline(state)
     state.weekends[1] = { id: 2, registered: true, claimed: true }
     const after = weekendTimeline(state)
@@ -273,7 +290,7 @@ describe("Weekend Ritual timeline", () => {
     expect(invalid.stops.every((stop) => stop.status === "unavailable")).toBe(
       true
     )
-    const state = at("2027-01-17T00:00:00Z")
+    const state = at("2027-01-10T00:00:00Z")
     state.weekends = []
     expect(weekendTimeline(state).stops[1].status).toBe("unavailable")
   })
@@ -304,9 +321,9 @@ describe("Revised game rewards", () => {
   })
 
   it("keeps a Sunday claim at three extra points, credits it once and updates its timeline stop", () => {
-    let state = at("2027-01-16T12:00:00Z")
+    let state = at("2027-01-09T12:00:00Z")
     state = seasonPreviewReducer(state, { type: "weekend-register", id: 2 })
-    state = { ...state, weekendTime: "2027-01-17T12:00:00Z" }
+    state = { ...state, weekendTime: "2027-01-10T12:00:00Z" }
     const before = previewScore(state)
     const claimed = seasonPreviewReducer(state, {
       type: "weekend-claim",

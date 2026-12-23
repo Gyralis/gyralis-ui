@@ -16,6 +16,7 @@ import {
   canEnter,
   guaranteedPrizePool,
   lateEntryClose,
+  seasonLabel,
   seasonMonth,
   seasonPhases,
   seasonStart,
@@ -86,7 +87,7 @@ function SeasonCountdown() {
       <div
         className="p-sp-countdown"
         role="timer"
-        aria-label="Time until Season 1 starts"
+        aria-label={`Time until ${seasonLabel} starts`}
       >
         {days}d {clock}
       </div>
@@ -109,7 +110,7 @@ function UpcomingSeason({ compact }: { compact: boolean }) {
       aria-label="Upcoming Season"
     >
       <header className="p-sp-header">
-        <p className="p-eyebrow">Season 1</p>
+        <p className="p-eyebrow">{seasonLabel}</p>
         {showAnnouncement ? (
           <span className="s-pill">Upcoming</span>
         ) : (
@@ -166,7 +167,7 @@ function PublicSeasonInformation() {
   return (
     <div className="p-sp-public-season">
       <div className="p-sp-header">
-        <h3>Season 01</h3>
+        <h3>{seasonLabel}</h3>
         <span
           className="p-sp-preview"
           title="Season information uses the selected preview stage."
@@ -215,8 +216,8 @@ export function SeasonPoints({ compact = false }: { compact?: boolean }) {
           <p>
             {isConnected
               ? canEnter(state.phase)
-                ? "Enter Season 01 to compete for a place on the leaderboard."
-                : "You haven’t entered Season 01. Registration is closed; follow the standings below."
+                ? `Enter ${seasonLabel} to compete for a place on the leaderboard.`
+                : `You haven’t entered ${seasonLabel}. Registration is closed; follow the standings below.`
               : "Connect your wallet to see how your claims and streaks add up this Season."}
           </p>
           {isConnected && canEnter(state.phase) && (
@@ -280,7 +281,7 @@ export function SeasonPoints({ compact = false }: { compact?: boolean }) {
       </header>
 
       <div className="p-sp-overview">
-        <p className="p-eyebrow p-sp-season-label">Season 1</p>
+        <p className="p-eyebrow p-sp-season-label">{seasonLabel}</p>
         <span className="p-sp-rank-label">Rank</span>
         <div className="p-sp-total">
           <SeasonPointsValue

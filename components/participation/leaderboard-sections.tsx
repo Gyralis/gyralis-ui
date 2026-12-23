@@ -7,6 +7,7 @@ import { LuArrowRight, LuInfo, LuTrophy } from "react-icons/lu"
 
 import {
   guaranteedPrizePool,
+  seasonLabel,
   seasonPrizePool,
 } from "@/lib/participation/season-preview"
 
@@ -30,7 +31,11 @@ function LeaderboardContent({ children }: { children: ReactNode }) {
   useEffect(() => {
     const view = params.get("view")
     setTab(
-      view === "season" ? "Season 1" : view === "loops" ? "By Loop" : "All time"
+      view === "season"
+        ? seasonLabel
+        : view === "loops"
+        ? "By Loop"
+        : "All time"
     )
   }, [params])
   return (
@@ -38,18 +43,18 @@ function LeaderboardContent({ children }: { children: ReactNode }) {
       <PageIntro
         title="Leaderboard"
         description={
-          tab === "Season 1"
+          tab === seasonLabel
             ? "Season Points (SP) rank this Season only. They do not increase all-time GP."
             : "All-time Gyralis participation rankings. Every return counts."
         }
       />
       <FilterTabs
-        items={["All time", "Season 1", "By Loop"]}
+        items={["All time", seasonLabel, "By Loop"]}
         value={tab}
         onChange={(value) => {
           setTab(value)
           router.replace(
-            value === "Season 1"
+            value === seasonLabel
               ? "/leaderboard?view=season"
               : value === "By Loop"
               ? "/leaderboard?view=loops"
@@ -62,7 +67,7 @@ function LeaderboardContent({ children }: { children: ReactNode }) {
       {tab === "All time" && (
         <div className="p-legacy-view p-live-leaderboard">{children}</div>
       )}
-      {tab === "Season 1" && <SeasonStandings />}
+      {tab === seasonLabel && <SeasonStandings />}
       {tab === "By Loop" && (
         <section className="p-surface p-directory-intro">
           <div>
@@ -154,7 +159,7 @@ function SeasonStandings() {
           <div className="p-table-wrap p-surface">
             <table className="p-table s-standings">
               <caption className="sr-only">
-                Season 1 sample standings, with component points and a
+                {seasonLabel} sample standings, with component points and a
                 provisional payout cutoff
               </caption>
               <thead>

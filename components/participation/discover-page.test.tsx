@@ -7,10 +7,13 @@ import { activeDirectoryLoops } from "@/lib/loops/loop-requirements"
 import { createSeasonPreview } from "@/lib/participation/season-preview"
 
 import { DiscoverPage } from "./discover-page"
-import { LoopOpportunityCard } from "./loop-directory"
+import { LoopDirectory, LoopOpportunityCard } from "./loop-directory"
 import { LoopPractice } from "./loop-practice"
 
 let search: string
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
+}))
 vi.mock("./participation-shell", () => ({
   useParticipationSearch: () => search,
   useClearParticipationSearch: () => vi.fn(),
@@ -19,7 +22,10 @@ vi.mock("./season-context", () => ({
   useSeason: () => ({ state: createSeasonPreview() }),
 }))
 vi.mock("./loop-claim-panel", () => ({ LoopClaimPanel: () => null }))
-vi.mock("./loop-streaks", () => ({ LoopStreaks: () => null }))
+vi.mock("./loop-streaks", () => ({
+  LoopStreaks: () => null,
+  seasonStreaksTitle: "Season claiming streaks",
+}))
 vi.mock("wagmi", () => ({ useAccount: () => ({}) }))
 
 describe("Loop cards in Explore and Loops", () => {
@@ -28,6 +34,21 @@ describe("Loop cards in Explore and Loops", () => {
     search = ""
   })
   afterEach(() => vi.unstubAllGlobals())
+
+  it("keeps the requirements action and puts the compact ticket above Loop tabs", () => {
+    const html = renderToStaticMarkup(
+      <LoopRequirementsContext.Provider value={vi.fn()}>
+        <LoopDirectory />
+      </LoopRequirementsContext.Provider>
+    )
+    expect(html).toContain("<h1>Loops</h1>")
+    expect(html).toContain("Loop requirements")
+    expect(html).toContain("s-season-header is-compact")
+    expect(html.indexOf("s-ticket-days")).toBeGreaterThan(0)
+    expect(html.indexOf('aria-label="Loop sections"')).toBeGreaterThan(
+      html.indexOf("s-ticket-days")
+    )
+  })
 
   it("labels the entry guide on compact, full-size and practice cards", () => {
     for (const loop of [
@@ -60,6 +81,8 @@ describe("Loop cards in Explore and Loops", () => {
     expect(html).not.toContain("Superfluid")
     const sections = [
       "s-season-header",
+      "s-ticket-days",
+      'aria-label="Discover categories"',
       "<h2>Active Loops</h2>",
       'href="/loops#loop-card-',
       "<h2>Upcoming Loops</h2>",

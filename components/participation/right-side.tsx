@@ -9,7 +9,11 @@ import {
 } from "react-icons/lu"
 import { useAccount } from "wagmi"
 
-import { seasonPhases, seasonStart } from "@/lib/participation/season-preview"
+import {
+  seasonLabel,
+  seasonPhases,
+  seasonStart,
+} from "@/lib/participation/season-preview"
 import { formatShortMonth } from "@/lib/utils/time"
 import { LoopsMarkee } from "@/components/loops/loops-markee"
 
@@ -45,7 +49,7 @@ export function SeasonSummary({ open, onToggle }: ToggleProps) {
         </>
       ) : (
         <>
-          <strong>Season 1</strong>
+          <strong>{seasonLabel}</strong>
           <span>
             {state.phase === "announced"
               ? `Upcoming ${formatShortMonth(seasonStart)}`
@@ -96,7 +100,7 @@ export function RightSide({ stacked = false }: { stacked?: boolean }) {
       id="participation-right-side"
       className="p-rail p-right-side"
       aria-hidden={!isPresent}
-      aria-label="Season 1, Markee and latest activity"
+      aria-label={`${seasonLabel}, Markee and latest activity`}
       initial={
         motionEnabled
           ? {
