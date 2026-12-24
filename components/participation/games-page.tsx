@@ -21,7 +21,7 @@ import { EmptyState, FilterTabs } from "./participation-ui"
 import { useSeason } from "./season-context"
 import { SeasonGameCard, SeasonGameDetails } from "./season-game-card"
 import { SeasonGameTitle } from "./season-game-labels"
-import { SeasonHeader, SeasonRules } from "./season-panels"
+import { SeasonPageHeader, SeasonRules } from "./season-panels"
 
 function GamesContent() {
   const router = useRouter()
@@ -58,8 +58,12 @@ function GamesContent() {
   )
   return (
     <>
-      <SeasonHeader pageHeader />
+      <SeasonPageHeader
+        title="Season Games"
+        description="Take your claims further."
+      />
       <FilterTabs
+        id="season-games"
         items={["Season Games", "Prizes & Rules"]}
         value={tab}
         onChange={changeTab}
@@ -80,12 +84,6 @@ function GamesContent() {
       )}
       {tab === "Season Games" && (
         <>
-          <div className="s-games-intro" id="season-games" tabIndex={-1}>
-            <div className="s-games-intro-copy">
-              <h2>Take your claims further.</h2>
-              <p>Complete Season Games to earn extra Season points.</p>
-            </div>
-          </div>
           {!state.registered && state.phase !== "announced" && (
             <div className="s-callout">
               <LuInfo aria-hidden="true" />

@@ -46,7 +46,17 @@
 .dashboard-chart-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.dashboard-chart-row {
   gap: 14px;
+}
+.dashboard-totals {
+  gap: clamp(16px, 2.5cqi, 24px);
+}
+.dashboard-retention,
+.dashboard-tokens {
+  grid-column: 1 / -1;
+  padding: 20px;
 }
 .dashboard-total {
   --highlight: #1ce783;
@@ -64,6 +74,7 @@
   --highlight: #83bdff;
 }
 .dashboard-total h3,
+.dashboard-retention h3,
 .dashboard-tokens h3,
 .dashboard-chart h3 {
   font-size: 15px;
@@ -117,8 +128,6 @@
 }
 .dashboard-tokens {
   --highlight: #ffbf58;
-  padding: 18px 20px;
-  margin-top: 14px;
 }
 .dashboard-tokens dl {
   display: grid;
@@ -253,6 +262,31 @@
   background: #ffffff04;
 }
 
+.dashboard-retention dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  gap: 16px;
+  margin-top: 16px;
+}
+.dashboard-retention dt {
+  display: flex;
+  align-items: center;
+  min-height: 20px;
+  font-size: 13px;
+  color: var(--p-text-muted);
+}
+.dashboard-retention .p-info-tooltip {
+  flex: none;
+  margin-block: -12px;
+}
+.dashboard-retention dd {
+  font-size: 24px;
+  font-weight: 600;
+}
+.dashboard-retention dl > div:last-child dd {
+  color: #1ce783;
+}
 @container dashboard (max-width: 879px) {
   .dashboard-loops .p-table :is(th, td) {
     padding-inline: 8px;
@@ -273,7 +307,11 @@
   .dashboard-totals {
     grid-template-columns: minmax(0, 1fr);
   }
+  .dashboard-retention dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .dashboard-total,
+  .dashboard-retention,
   .dashboard-tokens,
   .dashboard-chart {
     padding: 16px;
@@ -304,29 +342,4 @@
   .dashboard-tokens dl {
     grid-template-columns: repeat(auto-fit, minmax(min(122px, 100%), 1fr));
   }
-}
-
-.dashboard-retention {
-  padding: 20px;
-}
-.dashboard-retention h3 {
-  font-weight: 600;
-}
-.dashboard-retention dl {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 126px), 1fr));
-  gap: 16px;
-  margin-block: 16px;
-}
-.dashboard-retention dt {
-  font-size: 13px;
-  color: var(--p-text-muted);
-}
-.dashboard-retention dd {
-  font-size: 24px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-.dashboard-retention dl > div:last-child dd {
-  color: #1ce783;
 }

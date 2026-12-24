@@ -11,6 +11,12 @@ import GeneralLayout from "@/app/(general)/layout"
 
 const getData = vi.hoisted(() => vi.fn())
 vi.mock("@/lib/dashboard", () => ({ getDashboardPageData: getData }))
+vi.mock("@/components/ui/tooltip", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/ui/tooltip")>()),
+  TooltipContent: ({ children }: React.PropsWithChildren) => (
+    <span role="tooltip">{children}</span>
+  ),
+}))
 vi.mock("next/navigation", () => ({
   usePathname: () => "/dashboard",
   useRouter: () => ({}),
@@ -58,6 +64,27 @@ describe("Dashboard layout", () => {
     expect(html).not.toMatch(
       /Legacy header|Legacy footer|Dashboard sections|dashboard-header.png/
     )
+  })
+
+  it("links to the Gyralis site and social accounts at the bottom of the sidebar", () => {
+    const sidebar = render(<DashboardLoading />).split("</aside>")[0]
+    const footer = sidebar.split('class="p-sidebar-social"')[1]
+    expect(sidebar).not.toMatch(/About Gyralis|>Docs</)
+    expect(sidebar).toContain(
+      'href="https://github.com/orgs/Gyralis/repositories" target="_blank"'
+    )
+    expect(sidebar).toMatch(/>GitHub<svg [^>]*class="p-sidebar-external"/)
+    expect(footer).toContain('class="p-sidebar-social-logo"')
+    expect(
+      [...footer.matchAll(/<a href="([^"]+)" aria-label="([^"]+)"/g)].map(
+        (match) => match.slice(1)
+      )
+    ).toEqual([
+      ["https://www.gyralis.xyz/", "Gyralis website"],
+      ["https://discord.gg/9shxYYHsaT", "Gyralis Discord"],
+      ["https://x.com/gyralis_xyz", "Gyralis on X"],
+    ])
+    expect(footer).toContain("· v.3.0")
   })
 
   it("keeps the four scroll destinations labelled and in order without a second menu", async () => {
@@ -160,8 +187,15 @@ describe("Dashboard layout", () => {
     expect(html).toContain("<dt>10+ claims</dt><dd>90</dd>")
     expect(html).toContain("<dt>30+ claims</dt><dd>42</dd>")
     expect(html).toContain("<dt>100+ claims</dt><dd>8</dd>")
-    expect(html).toContain("<dt>Active in 30 days</dt><dd>79</dd>")
-    expect(html).toContain("Unique wallets across Base and Gnosis")
+    const retention = html
+      .split('class="dashboard-retention p-surface"')[1]
+      .split("</article>")[0]
+    expect(retention).toContain("<dt>Active in 30 days<button")
+    expect(retention).toContain('aria-label="How active wallets are counted"')
+    expect(retention).toContain(
+      '<span role="tooltip">Unique wallets across Base and Gnosis. Claim totals are all time. Active wallets registered or claimed in the last 30 days.</span></dt><dd>79</dd>'
+    )
+    expect(retention).not.toContain("dashboard-caption")
     expect(html).toContain("<dt>Registrations</dt><dd>21,325</dd>")
     expect(html).toContain(
       '<dt>Claim rate</dt><dd class="is-highlighted">88.9%</dd>'

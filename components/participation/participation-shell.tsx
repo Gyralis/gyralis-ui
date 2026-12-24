@@ -12,11 +12,11 @@ import Image from "next/image"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { AnimatePresence } from "framer-motion"
+import { FaDiscord, FaGithub, FaXTwitter } from "react-icons/fa6"
 import {
   LuBarChart2,
-  LuBookOpen,
   LuCompass,
-  LuInfo,
+  LuExternalLink,
   LuLayers,
   LuLayoutDashboard,
   LuMenu,
@@ -27,6 +27,7 @@ import {
 } from "react-icons/lu"
 import { MdOutlineGames } from "react-icons/md"
 
+import { SITE_CANONICAL, siteConfig } from "@/config/site"
 import { WalletConnect } from "@/components/blockchain/wallet-connect"
 import { LoopsMarkeeModal } from "@/components/loops/loops-markee"
 
@@ -257,18 +258,45 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
               <span>Dashboard</span>
             </Link>
             <a
-              href="https://github.com/orgs/Gyralis/repositories"
+              href={siteConfig.links.github}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
             >
-              <LuBookOpen />
-              Docs
+              <FaGithub aria-hidden="true" />
+              GitHub
+              <LuExternalLink
+                className="p-sidebar-external"
+                aria-hidden="true"
+              />
             </a>
-            <Link href="/">
-              <LuInfo />
-              About Gyralis
-            </Link>
           </div>
+          <footer className="p-sidebar-social" aria-label="Gyralis links">
+            <a
+              href={SITE_CANONICAL}
+              aria-label="Gyralis website"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span className="p-sidebar-social-logo" aria-hidden="true" />
+            </a>
+            <a
+              href={siteConfig.links.discord}
+              aria-label="Gyralis Discord"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <FaDiscord aria-hidden="true" />
+            </a>
+            <a
+              href={siteConfig.links.twitter}
+              aria-label="Gyralis on X"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <FaXTwitter aria-hidden="true" />
+            </a>
+            <span>· v.3.0</span>
+          </footer>
         </aside>
         <div className="p-app-main">
           <header className="p-topbar">

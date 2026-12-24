@@ -11,6 +11,7 @@ import {
 import { coverageNote } from "@/lib/dashboard/community"
 import { activeDirectoryLoops } from "@/lib/loops/loop-requirements"
 import { InfoNotice } from "@/components/ui/info-notice"
+import { InfoTooltip } from "@/components/ui/info-tooltip"
 import { DashboardCharts } from "@/components/dashboard/dashboard-charts"
 import { DashboardStatCard } from "@/components/dashboard/dashboard-stat-card"
 
@@ -93,11 +94,9 @@ function Overview({ data }: { data: DashboardPageData }) {
                 : formatPercent(overview.walletConversionPercent),
           }}
         />
-      </div>
-      <article className="dashboard-retention p-surface">
-        <h3>Wallet retention</h3>
-        {retention ? (
-          <>
+        <article className="dashboard-retention p-surface">
+          <h3>Wallet retention</h3>
+          {retention ? (
             <dl>
               {retention.thresholds.map(({ minimum, wallets }) => (
                 <div key={minimum}>
@@ -106,54 +105,57 @@ function Overview({ data }: { data: DashboardPageData }) {
                 </div>
               ))}
               <div>
-                <dt>Active in 30 days</dt>
+                <dt>
+                  Active in 30 days
+                  <InfoTooltip
+                    label="How active wallets are counted"
+                    message={`Unique wallets across ${retention.networks.join(
+                      " and "
+                    )}. Claim totals are all time. Active wallets registered or claimed in the last 30 days.`}
+                  />
+                </dt>
                 <dd>{number.format(retention.active30Days)}</dd>
               </div>
             </dl>
+          ) : (
             <p className="dashboard-caption">
-              Unique wallets across {retention.networks.join(" and ")}. Claim
-              totals are all time. Active wallets registered or claimed in the
-              last 30 days.
-            </p>
-          </>
-        ) : (
-          <p className="dashboard-caption">
-            Wallet activity is temporarily unavailable.
-          </p>
-        )}
-      </article>
-      <article className="dashboard-tokens p-surface">
-        <h3>
-          <LuCoins aria-hidden="true" />
-          Token distribution
-        </h3>
-        <dl>
-          {tokenSummaries.map((token) => (
-            <div key={token.tokenAddress ?? token.tokenSymbol}>
-              <dt>{token.tokenSymbol}</dt>
-              <dd>
-                <strong>
-                  {token.tokenSymbol === "HNY" && overview.claimedHny != null
-                    ? number.format(overview.claimedHny)
-                    : formatTokenAmount(token.totalClaimedAmount)}
-                </strong>{" "}
-                claimed
-              </dd>
-              <dd>
-                {formatTokenAmount(token.totalDistributedAmount)} distributed
-                (est.)
-              </dd>
-            </div>
-          ))}
-        </dl>
-        {tokenSummaries.length === 1 &&
-          overview.claimedAmountRatePercent != null && (
-            <p>
-              {formatPercent(overview.claimedAmountRatePercent)} of estimated
-              distribution claimed
+              Wallet activity is temporarily unavailable.
             </p>
           )}
-      </article>
+        </article>
+        <article className="dashboard-tokens p-surface">
+          <h3>
+            <LuCoins aria-hidden="true" />
+            Token distribution
+          </h3>
+          <dl>
+            {tokenSummaries.map((token) => (
+              <div key={token.tokenAddress ?? token.tokenSymbol}>
+                <dt>{token.tokenSymbol}</dt>
+                <dd>
+                  <strong>
+                    {token.tokenSymbol === "HNY" && overview.claimedHny != null
+                      ? number.format(overview.claimedHny)
+                      : formatTokenAmount(token.totalClaimedAmount)}
+                  </strong>{" "}
+                  claimed
+                </dd>
+                <dd>
+                  {formatTokenAmount(token.totalDistributedAmount)} distributed
+                  (est.)
+                </dd>
+              </div>
+            ))}
+          </dl>
+          {tokenSummaries.length === 1 &&
+            overview.claimedAmountRatePercent != null && (
+              <p>
+                {formatPercent(overview.claimedAmountRatePercent)} of estimated
+                distribution claimed
+              </p>
+            )}
+        </article>
+      </div>
     </DashboardSection>
   )
 }
