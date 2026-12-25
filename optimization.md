@@ -300,7 +300,7 @@ Reviewed December 18, 2026 using source, local HTTP responses, query lifecycle t
 - [x] **MILES-002 — Avoid redundant requests and preserve the card layout while loading.** Implemented and verified in code December 18, 2026.
   - The [shared query](lib/participation/milestones-query.ts) uses the time remaining in the server’s five-minute snapshot. Navigation can reuse an unfinished request. An expired response gets a 30-second delay while the server revalidates. Manual refresh remains available.
   - The [page](components/participation/milestones-page.tsx) reserves the refresh area and the same three responsive card positions during initial loading. A failed refresh retains the prior totals, network coverage and retry control.
-  - [Query tests](lib/participation/milestones-query.test.ts) verified zero additional requests on a fresh return or focus, one at expiry, one per manual refresh, one shared request across a quick return and recovery after failure. [Rendering tests](components/participation/milestones-page.test.tsx) confirmed the three placeholders without fabricated progress.
+  - [Query tests](lib/participation/milestones-query.test.ts) verified zero additional requests on a fresh return or focus, one at expiry, one per manual refresh, one shared request across a quick return and recovery after failure. Rendering tests confirmed the three placeholders without fabricated progress.
   - [ ] Future visual check on mobile. Compare the loading and loaded layouts at narrow widths with the coverage notice visible. Browser inspection remains pending under the code-only preference.
 
 ## Leaderboard — `/leaderboard`

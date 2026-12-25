@@ -4,7 +4,8 @@ Implemented for the standard and SuperLoop cards, including the shared right-sid
 
 ## Behavior
 
-- No continuous 60-second poll. Normal reads occur on mount/wallet change, manual refresh, or stale focus/reconnect.
+- Latest Activity belongs only to the connected wallet. Viewing a profile or searching the leaderboard never changes its wallet. The sidebar hides activity while disconnected or reconnecting.
+- All pages share the same wallet query client. Full activity stays fresh for 30 seconds. After that, navigation, focus or reconnect can refresh it in the background while cached rows remain visible. Expiry alone makes no request. A new wallet or a remounted sidebar uses the corresponding wallet cache.
 - Successful claim callbacks include the receipt logs already obtained by Wagmi. Known-contract Claim events provide the actual wallet, payout, period, transaction and log index. The row appears immediately, independently of scoring sync. Entry-only and reverted transactions do not add claims.
 - Receipt and indexed rows share canonical event identity. A matching indexed event replaces the receipt row only when the indexed watermark covers its block. Old responses cannot erase a newer indexed snapshot or an unindexed receipt.
 - One job per wallet and QueryClient combines simultaneous pending claims. It waits 250 ms to coalesce, then retries at additional delays of 2, 4, 8 and 16 seconds, stopping early when indexed. Each request is bounded by a timeout. New receipts arriving during the final request receive another bounded run; no new claims means no further background work.

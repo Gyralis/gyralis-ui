@@ -27,4 +27,4 @@ The cards and modal banners follow `canScore(phase)`. The modal applies the filt
 
 ## Automated checks
 
-Run `node_modules/.bin/vitest run components/participation/season-game-card.test.tsx lib/participation/season-games.test.ts` to check the modal markup and Season boundaries. The visual checks above remain separate.
+Run `node_modules/.bin/vitest run lib/participation/season-games.test.ts` to check Season boundaries. Check the modals manually using the steps above.

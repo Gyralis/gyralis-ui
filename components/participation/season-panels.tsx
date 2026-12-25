@@ -376,7 +376,8 @@ export function SeasonHeader({
   const serial = previewTicketSerial(state)
   const [showDetails, setShowDetails] = useState(false)
   const detailsId = useId()
-  const announced = state.phase === "announced"
+  const showRegistrationNotice =
+    !state.registered && (state.phase === "announced" || canEnter(state.phase))
   return (
     <header
       className={compact ? "s-season-header is-compact" : "s-season-header"}
@@ -424,10 +425,9 @@ export function SeasonHeader({
             </div>
             <p>One participation layer. Many ways to earn.</p>
             <div className="s-header-actions">
-              {!announced && <SeasonEntryButton />}
               <button
                 type="button"
-                className={announced ? "p-button" : "p-button secondary"}
+                className="p-button"
                 aria-expanded={showDetails}
                 aria-controls={detailsId}
                 onClick={() => setShowDetails((open) => !open)}
@@ -435,7 +435,9 @@ export function SeasonHeader({
                 {showDetails ? "Show less" : "Learn more"}
                 <LuArrowDown aria-hidden="true" />
               </button>
-              {announced && <span>Registration available soon</span>}
+              {showRegistrationNotice && (
+                <span>Registration available soon</span>
+              )}
             </div>
           </div>
           <div className="s-hero-metrics">
@@ -526,14 +528,14 @@ export function SeasonRules() {
       <SeasonRuleSection
         value="calendar"
         title="Season Calendar"
-        summary={`Jan 1–${seasonDayCount} · Registration opens Dec 25`}
+        summary={`Jan 1–${seasonDayCount} · Registration date TBA`}
       >
         <div className="s-timeline">
           {[
             [
-              "Dec 25",
-              "Registration opens",
-              "1 USDC entry. Full entry-fee refunds before the start.",
+              "TBA",
+              "Season registration",
+              "Registration details will be announced here.",
             ],
             [
               "Jan 1",

@@ -27,12 +27,13 @@ function useSeasonModel() {
   )
   const [pending, setPending] = useState<Operation | null>(null)
   const [failNext, setFailNext] = useState(false)
-  // Anchor the countdown to the selected scenario, even when the rail remounts.
-  const [clockOffset, setClockOffset] = useState(0)
+  // Preview dates must never open registration for visitors. Only an explicit
+  // scenario selection starts the simulated clock.
+  const [clockOffset, setClockOffset] = useState<number | null>(null)
   useEffect(() => {
-    if (state.phase === "prizes") return
+    if (clockOffset === null || state.phase === "prizes") return
     let timer: number
-    function syncPhase() {
+    const syncPhase = () => {
       window.clearTimeout(timer)
       const now = Date.now() + clockOffset
       const { phase, until } = seasonWindow(now)
@@ -84,7 +85,7 @@ function useSeasonModel() {
         ? standings.length
         : 227,
     pending,
-    countdownEndsAt: Date.parse(seasonStart) - clockOffset,
+    countdownEndsAt: Date.parse(seasonStart) - (clockOffset ?? 0),
     transact: setPending,
     failNext,
     setFailNext,

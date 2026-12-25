@@ -136,7 +136,7 @@ Make one normalized wallet query, group each provider exactly once, and use canc
 
 ## Every page: current data and recommended loading
 
-All seven participation routes inherit the shell/right rail. When open, `LatestActivity` fetches the explicitly viewed profile wallet on `/profile/[address]`, otherwise the connected wallet. `SeasonPoints` uses preview state. Hiding the rail unmounts its queries after the exit animation; CSS stacking alone does not make it a different resource.
+All seven participation routes share the shell and wallet query client. When open, `LatestActivity` follows only the connected wallet, including on public profiles and the leaderboard. Page changes refresh stale activity in the background. The section stays hidden while disconnected or reconnecting. `SeasonPoints` uses preview state. Hiding the rail unmounts its queries after the exit animation.
 
 | Page                                        | Current page data and actions                                                                                                                    | Proposed resource use                                                                                                                                        |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |

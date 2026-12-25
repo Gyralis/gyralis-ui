@@ -1,14 +1,16 @@
 "use client"
 
-import { useEffect, useState, type CSSProperties } from "react"
+import { useEffect, useRef, useState, type CSSProperties } from "react"
 import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import { LuCheckCircle2 } from "react-icons/lu"
-import { isAddress } from "viem"
 import { useAccount } from "wagmi"
 
-import { visibleActivityItems } from "@/lib/activity/activity-data"
+import {
+  activityEventKey,
+  visibleActivityItems,
+} from "@/lib/activity/activity-data"
 import { latestActivityQueryOptions } from "@/lib/activity/latest-activity-query"
 import {
   formatTokenAmount,
@@ -38,21 +40,28 @@ function relativeTime(date: Date, now: Date) {
 }
 
 export function LatestActivity() {
-  const { address } = useAccount()
+  const { address, isConnected, isReconnecting } = useAccount()
+  if (!isConnected || isReconnecting || !address) return null
+
+  const wallet = address.toLowerCase()
+  return <WalletActivity key={wallet} wallet={wallet} />
+}
+
+function WalletActivity({ wallet }: { wallet: string }) {
   const pathname = usePathname()
-  const profileAddress = pathname.match(
-    /^\/profile\/(0x[a-fA-F0-9]{40})\/?$/
-  )?.[1]
-  const wallet = (
-    profileAddress && isAddress(profileAddress, { strict: false })
-      ? profileAddress
-      : address
-  )?.toLowerCase()
+  const previousPath = useRef(pathname)
   const activity = useQuery(latestActivityQueryOptions(wallet))
+  const { isStale, refetch } = activity
+  useEffect(() => {
+    // The sidebar stays mounted across pages. Expiry alone must not start a poll.
+    if (previousPath.current === pathname) return
+    previousPath.current = pathname
+    if (isStale) void refetch({ cancelRefetch: false })
+  }, [pathname, isStale, refetch])
+
   const motion = useCardMotion()
   const items = visibleActivityItems(activity.data?.items ?? [])
-  const [expandedWallet, setExpandedWallet] = useState<string | null>(null)
-  const expanded = expandedWallet === wallet
+  const [expanded, setExpanded] = useState(false)
   const [now, setNow] = useState(() => new Date())
   const hasItems = items.length > 0
   useEffect(() => {
@@ -61,8 +70,6 @@ export function LatestActivity() {
     const timer = window.setInterval(() => setNow(new Date()), 60000)
     return () => window.clearInterval(timer)
   }, [hasItems])
-  // Personal activity belongs to a connected wallet or an explicitly viewed profile.
-  if (!wallet) return null
   const unavailable = activity.data?.unavailableChains.join(" and ")
   const warning = activity.isError
     ? "Couldn’t refresh activity. Showing the last update."
@@ -116,7 +123,7 @@ export function LatestActivity() {
                       const timestamp = date.toLocaleString()
                       return (
                         <li
-                          key={item.id}
+                          key={activityEventKey(item)}
                           style={
                             {
                               "--activity-delay": `${
@@ -211,7 +218,7 @@ export function LatestActivity() {
                     className="p-text-link min-h-11"
                     aria-controls="latest-activity-items"
                     aria-expanded={expanded}
-                    onClick={() => setExpandedWallet(expanded ? null : wallet)}
+                    onClick={() => setExpanded(!expanded)}
                   >
                     {expanded
                       ? "Show less"

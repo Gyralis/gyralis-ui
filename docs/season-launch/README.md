@@ -2,17 +2,18 @@
 
 **Scoring opens January 1, 2027 at 00:00 UTC.** The first three days are late registration. Eligible claims already count during those days.
 
-**Live scoring still needs configuration.** [Season configuration](../../config/seasons.ts) currently contains two past test Seasons and a commented example with an outdated start date. The frontend preview can change appearance on January 1 while live Season streaks still show “No active Season.”
+**Live scoring still needs configuration.** [Season configuration](../../config/seasons.ts) currently contains two past test Seasons and a commented example with an outdated start date. The public Season stays in the announcement state until live registration is enabled.
 
-## Before registration opens on December 25
+## Before registration opens
 
 - [ ] Add the approved Season ID, UTC boundaries and eligible Base Loop IDs to the [Season configuration](../../config/seasons.ts). Match each ID to the [scoring registry](../../config/scoring-loops.ts). Confirm the end is exclusive at February 1, 2027, 00:00 UTC.
 - [ ] Check the [Season provider](../../components/participation/season-context.tsx) against the live entry and scoring services. It currently simulates registration, refunds, standings, points and prizes. Keep preview labels visible wherever sample data remains.
+- [ ] Connect the [shared Season header](../../components/participation/season-panels.tsx) to live registration status. Replace “Registration available soon” with the entry action only when it works. Publish the confirmed opening date in the Season calendar.
 - [ ] Confirm the regular Loop roster and Weekend Loop schedule in the [Season Games checklist](games.md). Check the $100 guarantee in the header, entry dialog, rules and leaderboard.
 
 ## January 1 component checks
 
-The [preview clock](../../lib/participation/season-preview.ts) changes from `registration` to `late` at midnight UTC. Check a page left open across midnight and a fresh visit.
+Only an explicitly selected preview scenario runs the [preview clock](../../lib/participation/season-preview.ts). Verify the live transition to late registration at midnight UTC on both a page left open and a fresh visit.
 
 | Component                                                                                                                                 | What to update or verify                                                                                                                                                                                                           |
 | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
