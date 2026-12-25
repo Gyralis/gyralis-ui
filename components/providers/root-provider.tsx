@@ -4,10 +4,9 @@ import { ReactNode } from "react"
 import dynamic from "next/dynamic"
 import { usePathname } from "next/navigation"
 import { ThemeProvider } from "next-themes"
-import { Provider as RWBProvider } from "react-wrap-balancer"
 
 import { useIsMounted } from "@/lib/hooks/use-is-mounted"
-import HandleWalletEvents from "@/components/blockchain/handle-wallet-events"
+import { isParticipationRoute } from "@/lib/participation/routes"
 import { RainbowKit as ServerRainbowKit } from "@/components/providers/rainbow-kit"
 
 const RainbowKit = dynamic(
@@ -29,19 +28,19 @@ export default function RootProvider({ children }: RootProviderProps) {
   // behind their existing mount gate while allowing this route to render HTML.
   const serverRendered = pathname === "/leaderboard"
   const WalletProvider = serverRendered ? ServerRainbowKit : RainbowKit
-  return isMounted || serverRendered ? (
+  // Match the document behind the dark app shell, including during overscroll.
+  const darkPage = pathname === "/" || isParticipationRoute(pathname)
+  return (
     <ThemeProvider
       attribute="class"
+      forcedTheme={darkPage ? "dark" : undefined}
       defaultTheme="system"
       enableSystem
       disableTransitionOnChange
     >
-      {/* <RWBProvider> */}
-      <WalletProvider>
-        {children}
-        {/* <HandleWalletEvents></HandleWalletEvents> */}
-      </WalletProvider>
-      {/* </RWBProvider> */}
+      {(isMounted || serverRendered) && (
+        <WalletProvider>{children}</WalletProvider>
+      )}
     </ThemeProvider>
-  ) : null
+  )
 }

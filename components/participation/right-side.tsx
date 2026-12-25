@@ -20,7 +20,7 @@ import { LoopsMarkee } from "@/components/loops/loops-markee"
 import { useCardMotion } from "./card-motion-preview"
 import { LatestActivity } from "./latest-activity"
 import { useSeason } from "./season-context"
-import { SeasonPoints } from "./season-points"
+import { SeasonPoints, showSidebarAnnouncement } from "./season-points"
 import { SeasonPointsValue } from "./season-points-value"
 
 type ToggleProps = { open: boolean; onToggle: () => void }
@@ -28,11 +28,8 @@ type ToggleProps = { open: boolean; onToggle: () => void }
 export function SeasonSummary({ open, onToggle }: ToggleProps) {
   const { state, score, rank, entries } = useSeason()
   const { isConnected } = useAccount()
-  const showScore =
-    isConnected &&
-    state.registered &&
-    state.phase !== "announced" &&
-    state.phase !== "registration"
+  const announced = showSidebarAnnouncement(state.phase)
+  const showScore = isConnected && state.registered && !announced
   return (
     <button
       type="button"
@@ -51,7 +48,7 @@ export function SeasonSummary({ open, onToggle }: ToggleProps) {
         <>
           <strong>{seasonLabel}</strong>
           <span>
-            {state.phase === "announced"
+            {announced
               ? `Upcoming ${formatShortMonth(seasonStart)}`
               : seasonPhases[state.phase].label}
           </span>

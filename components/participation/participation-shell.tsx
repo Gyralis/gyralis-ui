@@ -27,7 +27,7 @@ import {
 } from "react-icons/lu"
 import { MdOutlineGames } from "react-icons/md"
 
-import { SITE_CANONICAL, siteConfig } from "@/config/site"
+import { siteConfig } from "@/config/site"
 import { WalletConnect } from "@/components/blockchain/wallet-connect"
 import { LoopsMarkeeModal } from "@/components/loops/loops-markee"
 
@@ -271,14 +271,13 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
             </a>
           </div>
           <footer className="p-sidebar-social" aria-label="Gyralis links">
-            <a
-              href={SITE_CANONICAL}
+            <Link
+              href="/"
               aria-label="Gyralis website"
-              target="_blank"
-              rel="noopener noreferrer"
+              onClick={() => setMenuOpen(false)}
             >
               <span className="p-sidebar-social-logo" aria-hidden="true" />
-            </a>
+            </Link>
             <a
               href={siteConfig.links.discord}
               aria-label="Gyralis Discord"
@@ -295,7 +294,7 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
             >
               <FaXTwitter aria-hidden="true" />
             </a>
-            <span>· v.3.0</span>
+            <span>v.3.0</span>
           </footer>
         </aside>
         <div className="p-app-main">

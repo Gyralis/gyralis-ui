@@ -66,7 +66,7 @@ describe("Dashboard layout", () => {
     )
   })
 
-  it("links to the Gyralis site and social accounts at the bottom of the sidebar", () => {
+  it("opens the local homepage in this tab and social accounts in new tabs", () => {
     const sidebar = render(<DashboardLoading />).split("</aside>")[0]
     const footer = sidebar.split('class="p-sidebar-social"')[1]
     expect(sidebar).not.toMatch(/About Gyralis|>Docs</)
@@ -75,16 +75,17 @@ describe("Dashboard layout", () => {
     )
     expect(sidebar).toMatch(/>GitHub<svg [^>]*class="p-sidebar-external"/)
     expect(footer).toContain('class="p-sidebar-social-logo"')
-    expect(
-      [...footer.matchAll(/<a href="([^"]+)" aria-label="([^"]+)"/g)].map(
-        (match) => match.slice(1)
-      )
-    ).toEqual([
-      ["https://www.gyralis.xyz/", "Gyralis website"],
-      ["https://discord.gg/9shxYYHsaT", "Gyralis Discord"],
-      ["https://x.com/gyralis_xyz", "Gyralis on X"],
-    ])
-    expect(footer).toContain("· v.3.0")
+    const links = footer.match(/<a [^>]+>/g) ?? []
+    expect(links).toHaveLength(3)
+    expect(links[0]).toContain('href="/"')
+    expect(links[0]).toContain('aria-label="Gyralis website"')
+    expect(links[0]).not.toContain("target=")
+    expect(links[1]).toContain('href="https://discord.gg/9shxYYHsaT"')
+    expect(links[1]).toContain('aria-label="Gyralis Discord"')
+    expect(links[2]).toContain('href="https://x.com/gyralis_xyz"')
+    expect(links[2]).toContain('aria-label="Gyralis on X"')
+    for (const link of links.slice(1)) expect(link).toContain('target="_blank"')
+    expect(footer).toContain("<span>v.3.0</span>")
   })
 
   it("keeps the four scroll destinations labelled and in order without a second menu", async () => {

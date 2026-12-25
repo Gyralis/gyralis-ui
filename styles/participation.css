@@ -216,7 +216,7 @@
   border-radius: 50%;
 }
 .p-sidebar-social > span {
-  margin-left: 3px;
+  margin: 0 17px 0 auto;
 }
 .p-app-main {
   margin-left: var(--p-sidebar-width);

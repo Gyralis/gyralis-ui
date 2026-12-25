@@ -4,8 +4,8 @@ import { useTheme } from "next-themes"
 import { Toaster as SileoToaster } from "sileo"
 
 export function Toaster() {
-  const { resolvedTheme } = useTheme()
-  const theme = resolvedTheme === "dark" ? "dark" : "light"
+  const { forcedTheme, resolvedTheme } = useTheme()
+  const theme = (forcedTheme ?? resolvedTheme) === "dark" ? "dark" : "light"
 
   return (
     <SileoToaster
