@@ -1,3 +1,9 @@
+# Sidebar footer — 2026-12-24
+
+The reference is the supplied Superfluid sidebar screenshot. The Gyralis footer uses the existing logo, Discord and X links, and a version label. The requested code-only checks leave the visual comparison of the expanded sidebar, narrow rail and mobile menu pending.
+
+final result: blocked
+
 # Season 02 ticket — 2026-12-22
 
 Explore and Games share the full ticket. Loops places the compact ticket between the page introduction and tabs. The existing Profile Seasons view inherits the shared ticket and retains its own heading.

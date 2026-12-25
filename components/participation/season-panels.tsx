@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useState, type ReactNode } from "react"
+import { useId, useState, type ComponentProps, type ReactNode } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { HiCalendarDays, HiFire, HiTrophy } from "react-icons/hi2"
@@ -44,7 +44,7 @@ import {
 } from "@/components/ui/dialog"
 import { InfoNotice } from "@/components/ui/info-notice"
 
-import { ProgressBar } from "./participation-ui"
+import { PageIntro, ProgressBar } from "./participation-ui"
 import { useSeason } from "./season-context"
 import { SeasonDayPills } from "./season-day-pills"
 import { SeasonPointsValue } from "./season-points-value"
@@ -352,6 +352,15 @@ const seasonHighlights = [
     description: "Top participants share the prize pool.",
   },
 ]
+
+export function SeasonPageHeader(props: ComponentProps<typeof PageIntro>) {
+  return (
+    <>
+      <PageIntro {...props} />
+      <SeasonHeader compact />
+    </>
+  )
+}
 
 export function SeasonHeader({
   pageHeader = false,

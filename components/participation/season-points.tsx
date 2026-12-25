@@ -20,6 +20,7 @@ import {
   seasonMonth,
   seasonPhases,
   seasonStart,
+  type SeasonPhase,
 } from "@/lib/participation/season-preview"
 import { formatShortMonth } from "@/lib/utils/time"
 
@@ -28,6 +29,11 @@ import { SeasonEntryButton } from "./season-panels"
 import { SeasonPointsValue } from "./season-points-value"
 
 const shortSeasonMonth = formatShortMonth(seasonStart)
+
+// Keep both sidebar views informational until Season entry is live.
+export function showSidebarAnnouncement(phase: SeasonPhase) {
+  return phase === "announced" || canEnter(phase)
+}
 
 function SeasonGuide() {
   return (
@@ -99,9 +105,14 @@ function SeasonCountdown() {
   )
 }
 
-function UpcomingSeason({ compact }: { compact: boolean }) {
+function UpcomingSeason({
+  compact,
+  announced,
+}: {
+  compact: boolean
+  announced: boolean
+}) {
   const { state } = useSeason()
-  const showAnnouncement = compact && state.phase === "announced"
   return (
     <section
       className={`p-season-points p-surface p-sp-upcoming${
@@ -111,7 +122,7 @@ function UpcomingSeason({ compact }: { compact: boolean }) {
     >
       <header className="p-sp-header">
         <p className="p-eyebrow">{seasonLabel}</p>
-        {showAnnouncement ? (
+        {compact && announced ? (
           <span className="s-pill">Upcoming</span>
         ) : (
           <time dateTime={seasonStart.slice(0, 7)}>
@@ -119,7 +130,7 @@ function UpcomingSeason({ compact }: { compact: boolean }) {
           </time>
         )}
       </header>
-      {state.phase === "announced" ? (
+      {announced ? (
         <>
           {compact ? (
             <div className="p-sp-welcome border-b border-white/5">
@@ -197,8 +208,11 @@ function PublicSeasonInformation() {
 export function SeasonPoints({ compact = false }: { compact?: boolean }) {
   const { state, score, rank, entries } = useSeason()
   const { isConnected } = useAccount()
-  if (state.phase === "announced" || state.phase === "registration") {
-    return <UpcomingSeason compact={compact} />
+  const announced = compact
+    ? showSidebarAnnouncement(state.phase)
+    : state.phase === "announced"
+  if (announced || state.phase === "registration") {
+    return <UpcomingSeason compact={compact} announced={announced} />
   }
   if (!isConnected || !state.registered) {
     return (

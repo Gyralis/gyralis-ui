@@ -39,9 +39,18 @@ describe("Season Games cards", () => {
     vi.unstubAllGlobals()
   })
 
-  it("uses the shared Season heading and keeps the Season Games tab", () => {
+  it("places the compact ticket between the Games introduction and tabs", () => {
     const html = renderToStaticMarkup(<GamesPage />)
-    expect(html).toContain("<h1>Gyralis Claiming Season</h1>")
+    expect(html).toContain("<h1>Season Games</h1>")
+    expect(html.match(/Take your claims further\./g)).toHaveLength(1)
+    expect(html).toContain('class="s-season-header is-compact"')
+    expect(html).toContain("<h2>Gyralis Claiming Season</h2>")
+    expect(html.indexOf("s-season-header")).toBeGreaterThan(
+      html.indexOf("Take your claims further.")
+    )
+    expect(html.indexOf('id="season-games"')).toBeGreaterThan(
+      html.indexOf("s-season-header")
+    )
     expect(html).toContain('aria-label="$150 guaranteed prize pool"')
     expect(html).toContain("<strong>$150</strong>")
     expect(html).toContain(">Season Games</button>")

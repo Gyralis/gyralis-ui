@@ -42,9 +42,13 @@ describe("Loop cards in Explore and Loops", () => {
       </LoopRequirementsContext.Provider>
     )
     expect(html).toContain("<h1>Loops</h1>")
+    expect(html).toContain("<p>Your daily routine starts here.</p>")
     expect(html).toContain("Loop requirements")
     expect(html).toContain("s-season-header is-compact")
-    expect(html.indexOf("s-ticket-days")).toBeGreaterThan(0)
+    expect(html).toContain("<h2>Gyralis Claiming Season</h2>")
+    expect(html.indexOf("s-ticket-days")).toBeGreaterThan(
+      html.indexOf("Loop requirements")
+    )
     expect(html.indexOf('aria-label="Loop sections"')).toBeGreaterThan(
       html.indexOf("s-ticket-days")
     )
@@ -76,13 +80,15 @@ describe("Loop cards in Explore and Loops", () => {
 
   it("shows the five For You sections in order, with upcoming Loops separate", () => {
     const html = renderToStaticMarkup(<DiscoverPage />)
-    expect(html).toContain("<h1>Gyralis Claiming Season</h1>")
+    expect(html).toContain("<h2>Gyralis Claiming Season</h2>")
     expect(html).toContain("s-season-header is-compact")
     expect(html.match(/class="s-info-ticket"/g)).toHaveLength(3)
     expect(html).toContain(">How it works</button>")
     expect(html).toContain('Upcoming<span class="p-tab-count">1</span>')
     expect(html).not.toContain("Superfluid")
     const sections = [
+      "<h1>Explore</h1>",
+      "<p>Explore Loops, games and the Gyralis ecosystem.</p>",
       "s-season-header",
       "s-ticket-days",
       'aria-label="Discover categories"',

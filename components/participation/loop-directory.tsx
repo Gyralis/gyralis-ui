@@ -31,9 +31,9 @@ import { LoopCardLayout } from "./loop-card-layout"
 import { LoopClaimPanel } from "./loop-claim-panel"
 import { LoopStreaks, seasonStreaksTitle } from "./loop-streaks"
 import { useParticipationSearch } from "./participation-shell"
-import { EmptyState, FilterTabs, PageIntro } from "./participation-ui"
+import { EmptyState, FilterTabs } from "./participation-ui"
 import { useSeason } from "./season-context"
-import { SeasonHeader } from "./season-panels"
+import { SeasonPageHeader } from "./season-panels"
 import { SeasonPointsValue } from "./season-points-value"
 
 const chainIcons: Record<number, string> = {
@@ -258,9 +258,9 @@ function LoopDirectoryContent({ activeSeasonId }: LoopDirectoryProps) {
   const activeCount = filtered.length
   return (
     <>
-      <PageIntro
+      <SeasonPageHeader
         title="Loops"
-        description="Recurring participation opportunities across the Gyralis ecosystem."
+        description="Your daily routine starts here."
         action={
           open &&
           cards.length > 0 && (
@@ -275,7 +275,6 @@ function LoopDirectoryContent({ activeSeasonId }: LoopDirectoryProps) {
           )
         }
       />
-      <SeasonHeader compact />
       <FilterTabs
         items={["Claim", seasonStreaksTitle]}
         value={showStreaks ? seasonStreaksTitle : "Claim"}

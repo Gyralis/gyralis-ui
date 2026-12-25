@@ -4,7 +4,7 @@ import { useEffect, useState, type CSSProperties } from "react"
 import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
-import { LuCheckCircle2, LuInfo } from "react-icons/lu"
+import { LuCheckCircle2 } from "react-icons/lu"
 import { isAddress } from "viem"
 import { useAccount } from "wagmi"
 
@@ -15,12 +15,7 @@ import {
   TOKEN_AMOUNT_FORMATS,
 } from "@/lib/utils/token-amount"
 import { InfoNotice } from "@/components/ui/info-notice"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+import { InfoTooltip } from "@/components/ui/info-tooltip"
 
 import { useCardMotion } from "./card-motion-preview"
 
@@ -40,36 +35,6 @@ function relativeTime(date: Date, now: Date) {
     day: "numeric",
     year: date.getFullYear() === now.getFullYear() ? undefined : "numeric",
   })
-}
-
-function ActivityWarning({ message }: { message: string }) {
-  const [open, setOpen] = useState(false)
-  return (
-    <TooltipProvider delayDuration={150}>
-      <Tooltip open={open} onOpenChange={setOpen}>
-        <TooltipTrigger
-          type="button"
-          className="p-activity-info"
-          aria-label="Activity history may be incomplete"
-          onClick={(event) => {
-            // Keep the explanation open on tap as well as hover and focus.
-            event.preventDefault()
-            setOpen(true)
-          }}
-        >
-          <LuInfo aria-hidden="true" />
-        </TooltipTrigger>
-        <TooltipContent
-          side="top"
-          sideOffset={6}
-          collisionPadding={12}
-          className="max-w-64 text-left"
-        >
-          {message}
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  )
 }
 
 export function LatestActivity() {
@@ -116,7 +81,12 @@ export function LatestActivity() {
     >
       <div className="p-section-title">
         <h2 id="latest-activity-title">Latest Activity</h2>
-        {hasItems && warning && <ActivityWarning message={warning} />}
+        {hasItems && warning && (
+          <InfoTooltip
+            label="Activity history may be incomplete"
+            message={warning}
+          />
+        )}
       </div>
       <>
         {activity.isPending && (

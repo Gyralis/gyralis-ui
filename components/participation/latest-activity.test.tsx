@@ -45,7 +45,7 @@ describe("Latest Activity warnings", () => {
     expect(html).toContain("Registered")
     expect(html).toContain('role="tooltip">Activity on Base may be incomplete.')
     expect(html).not.toContain("p-activity-warning")
-    expect(html.indexOf("p-activity-info")).toBeGreaterThan(
+    expect(html.indexOf("p-info-tooltip")).toBeGreaterThan(
       html.indexOf("Latest Activity")
     )
     expect(html).not.toContain("Refresh latest activity")
@@ -85,7 +85,7 @@ describe("Latest Activity warnings", () => {
       expect(html).toContain("gyralis-info-content")
       expect(html).toContain("<strong>No recent activity.</strong>")
       expect(html).toContain("Loop registrations and claims will appear here.")
-      expect(html).not.toContain("p-activity-info")
+      expect(html).not.toContain("p-info-tooltip")
       expect(html).not.toContain("<button")
     }
   )
@@ -93,7 +93,7 @@ describe("Latest Activity warnings", () => {
   it("omits the icon when history is available", () => {
     query.mockReturnValue({ data: { items: [receipt], unavailableChains: [] } })
     expect(renderToStaticMarkup(<LatestActivity />)).not.toContain(
-      "p-activity-info"
+      "p-info-tooltip"
     )
   })
 
@@ -101,6 +101,6 @@ describe("Latest Activity warnings", () => {
     query.mockReturnValue({ isError: true })
     const html = renderToStaticMarkup(<LatestActivity />)
     expect(html).toContain("Couldn’t load activity. Try again later.")
-    expect(html).not.toContain("p-activity-info")
+    expect(html).not.toContain("p-info-tooltip")
   })
 })

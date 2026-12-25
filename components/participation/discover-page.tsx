@@ -27,8 +27,8 @@ import {
 } from "./participation-ui"
 import { useSeason } from "./season-context"
 import { SeasonGameDescription, SeasonGameTitle } from "./season-game-labels"
+import { SeasonPageHeader } from "./season-panels"
 import { SeasonPointsValue } from "./season-points-value"
-import { SeasonHeader } from "./season-panels"
 import { LoopReminder, upcomingLoops } from "./upcoming-loop-alerts"
 
 function UpcomingLoopCard({ loop }: { loop: (typeof upcomingLoops)[number] }) {
@@ -234,7 +234,10 @@ function DiscoverContent() {
     !(showEcosystems && eco.length)
   return (
     <>
-      <SeasonHeader pageHeader compact />
+      <SeasonPageHeader
+        title="Explore"
+        description="Explore Loops, games and the Gyralis ecosystem."
+      />
       <FilterTabs
         items={[
           "For You",

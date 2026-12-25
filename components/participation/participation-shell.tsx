@@ -12,11 +12,11 @@ import Image from "next/image"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { AnimatePresence } from "framer-motion"
+import { FaDiscord, FaGithub, FaXTwitter } from "react-icons/fa6"
 import {
   LuBarChart2,
-  LuBookOpen,
   LuCompass,
-  LuInfo,
+  LuExternalLink,
   LuLayers,
   LuLayoutDashboard,
   LuMenu,
@@ -27,7 +27,9 @@ import {
 } from "react-icons/lu"
 import { MdOutlineGames } from "react-icons/md"
 
+import { siteConfig } from "@/config/site"
 import { WalletConnect } from "@/components/blockchain/wallet-connect"
+import { LoopsMarkeeModal } from "@/components/loops/loops-markee"
 
 import { useCardMotion } from "./card-motion-preview"
 import { RightSide, RightSideToggle, SeasonSummary } from "./right-side"
@@ -55,6 +57,7 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
   const router = useRouter()
   const [search, setSearch] = useState("")
   const [menuOpen, setMenuOpen] = useState(false)
+  const [markeeOpen, setMarkeeOpen] = useState(false)
   const [rightSideStacked, setRightSideStacked] = useState(false)
   const [panelOpen, setPanelOpen] = useState({ desktop: true, stacked: false })
   const layout = rightSideStacked ? "stacked" : "desktop"
@@ -144,6 +147,7 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
     function onKey(event: KeyboardEvent) {
       if (
         event.defaultPrevented ||
+        markeeOpen ||
         (!menuOpen && document.querySelector('[aria-modal="true"]'))
       )
         return
@@ -183,7 +187,7 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
     return () => {
       window.removeEventListener("keydown", onKey)
     }
-  }, [menuOpen])
+  }, [menuOpen, markeeOpen])
 
   return (
     <SearchContext.Provider value={{ search, clear: clearSearch }}>
@@ -254,18 +258,44 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
               <span>Dashboard</span>
             </Link>
             <a
-              href="https://github.com/orgs/Gyralis/repositories"
+              href={siteConfig.links.github}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
             >
-              <LuBookOpen />
-              Docs
+              <FaGithub aria-hidden="true" />
+              GitHub
+              <LuExternalLink
+                className="p-sidebar-external"
+                aria-hidden="true"
+              />
             </a>
-            <Link href="/">
-              <LuInfo />
-              About Gyralis
-            </Link>
           </div>
+          <footer className="p-sidebar-social" aria-label="Gyralis links">
+            <Link
+              href="/"
+              aria-label="Gyralis website"
+              onClick={() => setMenuOpen(false)}
+            >
+              <span className="p-sidebar-social-logo" aria-hidden="true" />
+            </Link>
+            <a
+              href={siteConfig.links.discord}
+              aria-label="Gyralis Discord"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <FaDiscord aria-hidden="true" />
+            </a>
+            <a
+              href={siteConfig.links.twitter}
+              aria-label="Gyralis on X"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <FaXTwitter aria-hidden="true" />
+            </a>
+            <span>v.3.0</span>
+          </footer>
         </aside>
         <div className="p-app-main">
           <header className="p-topbar">
@@ -335,7 +365,11 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
               }
             >
               {rightSideOpen && (
-                <RightSide key="right-side" stacked={rightSideStacked} />
+                <RightSide
+                  key="right-side"
+                  stacked={rightSideStacked}
+                  onOpenMarkee={() => setMarkeeOpen(true)}
+                />
               )}
             </AnimatePresence>
             <main tabIndex={-1} id="participation-content" className="p-page">
@@ -358,6 +392,7 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
             ))}
         </nav>
       </div>
+      {markeeOpen && <LoopsMarkeeModal onClose={() => setMarkeeOpen(false)} />}
     </SearchContext.Provider>
   )
 }

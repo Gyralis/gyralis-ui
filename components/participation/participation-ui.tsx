@@ -56,12 +56,14 @@ export function SectionTitle({
 }
 
 export function FilterTabs({
+  id,
   items,
   value,
   onChange,
   label,
   counts,
 }: {
+  id?: string
   items: readonly string[]
   value: string
   onChange: (value: string) => void
@@ -69,7 +71,13 @@ export function FilterTabs({
   counts?: Partial<Record<string, number>>
 }) {
   return (
-    <div className="p-tabs" role="group" aria-label={label}>
+    <div
+      id={id}
+      tabIndex={id ? -1 : undefined}
+      className="p-tabs"
+      role="group"
+      aria-label={label}
+    >
       {items.map((item) => (
         <button
           type="button"
