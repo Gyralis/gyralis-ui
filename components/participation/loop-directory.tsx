@@ -27,6 +27,7 @@ import {
 } from "@/lib/utils/token-amount"
 import MagicBento from "@/components/ui/magic-bento"
 
+import { LoopArtworkImage } from "./loop-artwork-image"
 import { LoopCardLayout } from "./loop-card-layout"
 import { LoopClaimPanel } from "./loop-claim-panel"
 import { LoopStreaks, seasonStreaksTitle } from "./loop-streaks"
@@ -132,13 +133,7 @@ export function LoopOpportunityCard({
         className="p-loop-art"
         aria-label={`View ${loop.title}`}
       >
-        <Image
-          src={loopArtwork(loop)}
-          alt=""
-          fill
-          sizes="(max-width: 640px) 90vw, 320px"
-          className={loopArtwork(loop).includes("images/") ? "is-orbit" : ""}
-        />
+        <LoopArtworkImage artwork={loopArtwork(loop)} />
         <div className="p-loop-art-heading">
           <span
             className="p-loop-kind"

@@ -3,6 +3,7 @@
 import { useId, useState, type ComponentProps, type ReactNode } from "react"
 import Image from "next/image"
 import Link from "next/link"
+import { useTheme } from "next-themes"
 import { HiCalendarDays, HiFire, HiTrophy } from "react-icons/hi2"
 import {
   LuArrowDown,
@@ -186,7 +187,7 @@ export function SeasonEntryButton() {
           if (!open && !pending) setDialog(null)
         }}
       >
-        <DialogContent className="participation-theme participation-dialog dark">
+        <DialogContent className="participation-theme participation-dialog">
           <DialogHeader>
             <p className="p-eyebrow">{seasonLabel} · Base</p>
             <DialogTitle>
@@ -372,6 +373,14 @@ export function SeasonHeader({
   compact?: boolean
 }) {
   const Heading = pageHeader ? "h1" : "h2"
+  const { resolvedTheme } = useTheme()
+  const light = resolvedTheme === "light"
+  const stub = light
+    ? "/images/season-stub-light.png"
+    : "/images/season-stub.png"
+  const ribbon = light
+    ? "/images/season-ribbon-light.png"
+    : "/images/season-ribbon.png"
   const { state } = useSeason()
   const serial = previewTicketSerial(state)
   const [showDetails, setShowDetails] = useState(false)
@@ -384,7 +393,8 @@ export function SeasonHeader({
       <div className="s-ticket">
         <div className="s-ticket-stub">
           <Image
-            src="/images/season-stub.png"
+            key={stub}
+            src={stub}
             alt=""
             fill
             sizes="(max-width: 680px) 100vw, 250px"
@@ -411,7 +421,8 @@ export function SeasonHeader({
         </div>
         <div className="s-ticket-body">
           <Image
-            src="/images/season-ribbon.png"
+            key={ribbon}
+            src={ribbon}
             alt=""
             fill
             sizes="(max-width: 680px) 100vw, (max-width: 1250px) 78vw, 840px"
@@ -464,7 +475,8 @@ export function SeasonHeader({
                   <Icon />
                 </div>
                 <Image
-                  src="/images/season-ribbon.png"
+                  key={ribbon}
+                  src={ribbon}
                   alt=""
                   fill
                   sizes="(max-width: 780px) 100vw, 352px"
@@ -722,7 +734,7 @@ export function SeasonRules() {
           if (!pending) setOpen(value)
         }}
       >
-        <DialogContent className="participation-theme participation-dialog dark">
+        <DialogContent className="participation-theme participation-dialog">
           <DialogHeader>
             <DialogTitle>
               {state.prizeClaimed

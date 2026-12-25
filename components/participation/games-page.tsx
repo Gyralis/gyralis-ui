@@ -134,7 +134,7 @@ function GamesContent() {
         }}
       >
         <DialogContent
-          className="participation-theme participation-dialog s-game-dialog dark"
+          className="participation-theme participation-dialog s-game-dialog"
           onOpenAutoFocus={(event) => {
             event.preventDefault()
             gameTitle.current?.focus({ preventScroll: true })

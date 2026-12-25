@@ -12,6 +12,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { AnimatePresence } from "framer-motion"
+import { useTheme } from "next-themes"
 import { FaDiscord, FaGithub, FaXTwitter } from "react-icons/fa6"
 import {
   LuBarChart2,
@@ -20,7 +21,9 @@ import {
   LuLayers,
   LuLayoutDashboard,
   LuMenu,
+  LuMoon,
   LuSearch,
+  LuSun,
   LuTrophy,
   LuUser,
   LuX,
@@ -28,6 +31,7 @@ import {
 import { MdOutlineGames } from "react-icons/md"
 
 import { SITE_CANONICAL, siteConfig } from "@/config/site"
+import { useIsMounted } from "@/lib/hooks/use-is-mounted"
 import { WalletConnect } from "@/components/blockchain/wallet-connect"
 import { LoopsMarkeeModal } from "@/components/loops/loops-markee"
 
@@ -51,6 +55,25 @@ const links = [
   { href: "/leaderboard", label: "Leaderboard", icon: LuBarChart2 },
   { href: "/profile", label: "Profile", icon: LuUser },
 ]
+
+function SidebarThemeToggle() {
+  const { resolvedTheme, setTheme } = useTheme()
+  const light = useIsMounted() && resolvedTheme === "light"
+  const nextTheme = light ? "dark" : "light"
+  const label = `Switch to ${nextTheme} mode`
+  const Icon = light ? LuMoon : LuSun
+  return (
+    <button
+      type="button"
+      className="p-theme-toggle"
+      aria-label={label}
+      title={label}
+      onClick={() => setTheme(nextTheme)}
+    >
+      <Icon aria-hidden="true" />
+    </button>
+  )
+}
 
 export function ParticipationShell({ children }: { children: ReactNode }) {
   const pathname = usePathname()
@@ -191,7 +214,7 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
 
   return (
     <SearchContext.Provider value={{ search, clear: clearSearch }}>
-      <div className="participation-app participation-theme dark">
+      <div className="participation-app participation-theme">
         <a href="#participation-content" className="p-skip-link">
           Skip to content
         </a>
@@ -296,6 +319,7 @@ export function ParticipationShell({ children }: { children: ReactNode }) {
               <FaXTwitter aria-hidden="true" />
             </a>
             <span>· v.3.0</span>
+            <SidebarThemeToggle />
           </footer>
         </aside>
         <div className="p-app-main">

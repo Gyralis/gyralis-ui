@@ -6,6 +6,8 @@ import { LuCheck } from "react-icons/lu"
 import type { DailyRewardEstimate } from "@/lib/loops/daily-reward"
 import { getStandardLoopTimerTitle } from "@/lib/loops/standard-loop-state"
 
+import { LoopArtworkImage } from "./loop-artwork-image"
+
 export type LoopCardPart = "logo" | "rewards" | "loopers"
 export const claimConfirmationMs = 2400
 type RenderHint = (part: LoopCardPart) => ReactNode
@@ -34,13 +36,7 @@ export function LoopCardLayout({
   const heading = (
     <>
       <div className="p-loop-art p-mini-loop-art">
-        <Image
-          src={artwork}
-          alt=""
-          fill
-          sizes="(max-width: 640px) 90vw, 320px"
-          className={artwork.includes("images/") ? "is-orbit" : ""}
-        />
+        <LoopArtworkImage artwork={artwork} />
       </div>
       <span className="p-mini-loop-logo">
         <Image src={logo} alt="" width={36} height={36} />

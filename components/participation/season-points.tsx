@@ -122,7 +122,7 @@ function UpcomingSeason({ compact }: { compact: boolean }) {
       {state.phase === "announced" ? (
         <>
           {compact ? (
-            <div className="p-sp-welcome border-b border-white/5">
+            <div className="p-sp-welcome border-b border-[var(--p-divider)]">
               <h2>
                 <time dateTime={seasonStart.slice(0, 7)}>{seasonMonth}</time>
               </h2>

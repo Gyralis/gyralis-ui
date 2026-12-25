@@ -4,12 +4,13 @@ import { useEffect, useLayoutEffect, useRef } from "react"
 import type { EIP1193Provider, WalletAdapter } from "@markee_team/sdk"
 import { MarkeeModal, MarkeeSign } from "@markee_team/sdk/react"
 import { useConnectModal } from "@rainbow-me/rainbowkit"
+import { useTheme } from "next-themes"
 import { useConfig } from "wagmi"
 import { getAccount } from "wagmi/actions"
 
 import { markeeFetch, placement } from "@/lib/markee/client"
 
-// The participation shell is always dark. The SDK mounts its modal under body.
+// The sign and modal use shadow DOM, so pass the resolved palette to the SDK.
 const options = {
   placement,
   fetch: markeeFetch,
@@ -41,7 +42,24 @@ const options = {
   },
 } as const
 
-const signTheme = {
+const lightTheme = {
+  ...options.theme,
+  mode: "light",
+  colors: {
+    ...options.theme.colors,
+    background: "#f6f9f8",
+    surface: "#ffffff",
+    text: "#16212a",
+    muted: "#52616d",
+    border: "#cfded9",
+    accentSurface: "#dcf6e9",
+    accentSurfaceText: "#146343",
+    accentBorder: "#07945a",
+    focusRing: "#067046",
+  },
+} as const
+
+const darkSignTheme = {
   ...options.theme,
   colors: {
     ...options.theme.colors,
@@ -54,8 +72,21 @@ const signTheme = {
   sign: { hoverBackground: "#10251f", hoverLogo: false },
 }
 
+const lightSignTheme = {
+  ...lightTheme,
+  colors: {
+    ...lightTheme.colors,
+    text: "#146343",
+    accent: "#dcf6e9",
+    accentText: "#146343",
+  },
+  sign: { hoverBackground: "#eaf4ef", hoverLogo: false },
+}
+
 export function LoopsMarkee({ onOpen }: { onOpen: () => void }) {
   const container = useRef<HTMLDivElement>(null)
+  const { resolvedTheme } = useTheme()
+  const signTheme = resolvedTheme === "light" ? lightSignTheme : darkSignTheme
 
   useEffect(() => {
     const root =
@@ -76,7 +107,10 @@ export function LoopsMarkee({ onOpen }: { onOpen: () => void }) {
 
   return (
     <div ref={container} className="relative mt-[4px] w-full max-w-[339px]">
-      <span className="pointer-events-none absolute left-3 top-[10px] z-10 text-[11px] leading-none text-[#a0acb8]">
+      <span
+        className="pointer-events-none absolute left-3 top-[10px] z-10 text-[11px] leading-none"
+        style={{ color: signTheme.colors.muted }}
+      >
         Sponsored
       </span>
       <MarkeeSign
@@ -272,6 +306,7 @@ function styleBidTooltips(root: ShadowRoot) {
 
 export function LoopsMarkeeModal({ onClose }: { onClose: () => void }) {
   const wallet = useMarkeeWallet()
+  const { resolvedTheme } = useTheme()
 
   useLayoutEffect(() => {
     const root = document.querySelector("[data-markee-modal]")?.shadowRoot
@@ -325,8 +360,8 @@ export function LoopsMarkeeModal({ onClose }: { onClose: () => void }) {
         .leaderboard-entry.winner .winner-badge {
           grid-column: 2;
           grid-row: 1 / span 2;
-          background: #332a17;
-          color: #f5ce78;
+          background: var(--markee-warning, #332a17);
+          color: var(--markee-warning-text, #f5ce78);
         }
       `)
 
@@ -379,5 +414,13 @@ export function LoopsMarkeeModal({ onClose }: { onClose: () => void }) {
     }
   }, [])
 
-  return <MarkeeModal {...options} open onClose={onClose} wallet={wallet} />
+  return (
+    <MarkeeModal
+      {...options}
+      theme={resolvedTheme === "light" ? lightTheme : options.theme}
+      open
+      onClose={onClose}
+      wallet={wallet}
+    />
+  )
 }

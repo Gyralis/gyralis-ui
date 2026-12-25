@@ -69,8 +69,8 @@
   flex-wrap: wrap;
   gap: 12px;
   padding: 14px 16px;
-  background: #10191f;
-  border: 1px solid #26353e;
+  background: var(--p-surface);
+  border: 1px solid var(--p-border);
   border-radius: 12px;
 }
 .p-motion-preview > div:first-child {
@@ -84,13 +84,13 @@
 .p-motion-preview > div:first-child svg {
   width: 16px;
   height: 16px;
-  color: #1ce783;
+  color: var(--p-green);
 }
 .p-motion-options {
   display: flex;
   gap: 4px;
   padding: 3px;
-  border: 1px solid #30404b;
+  border: 1px solid var(--p-border-strong);
   border-radius: 9px;
 }
 .p-motion-options button {
@@ -101,8 +101,8 @@
   font-size: 11px;
 }
 .p-motion-options button[aria-pressed="true"] {
-  color: #1ce783;
-  background: #143c30;
+  color: var(--p-green);
+  background: var(--p-selected);
 }
 .p-motion-options button:hover {
   color: var(--p-text-primary);

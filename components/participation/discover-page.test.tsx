@@ -11,6 +11,8 @@ import { LoopDirectory, LoopOpportunityCard } from "./loop-directory"
 import { LoopPractice } from "./loop-practice"
 
 let search: string
+let resolvedTheme: "light" | "dark"
+vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme }) }))
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }))
@@ -32,8 +34,35 @@ describe("Loop cards in Explore and Loops", () => {
   beforeEach(() => {
     vi.stubGlobal("React", React)
     search = ""
+    resolvedTheme = "dark"
   })
   afterEach(() => vi.unstubAllGlobals())
+
+  it.each(["light", "dark"] as const)(
+    "uses only the %s artwork for the ticket and Loop covers",
+    (theme) => {
+      resolvedTheme = theme
+      const light = theme === "light"
+      const explore = renderToStaticMarkup(<DiscoverPage />)
+      const directory = renderToStaticMarkup(<LoopDirectory />)
+      for (const page of [explore, directory]) {
+        for (const name of [
+          "season-stub",
+          "season-ribbon",
+          "gardens",
+          "merits",
+        ]) {
+          expect(page.includes(name + "-light.png")).toBe(light)
+          expect(page.includes(name + ".png")).toBe(!light)
+        }
+        expect(page).toContain("rwagmi-cover.png")
+        expect(page.includes("studio-light.png")).toBe(light)
+      }
+      const practice = renderToStaticMarkup(<LoopPractice />)
+      expect(practice).toContain("img_2.png")
+      expect(practice.includes("studio-light.png")).toBe(light)
+    }
+  )
 
   it("keeps the requirements action and puts the compact ticket above Loop tabs", () => {
     const html = renderToStaticMarkup(

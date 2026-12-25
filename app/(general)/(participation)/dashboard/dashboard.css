@@ -59,19 +59,19 @@
   padding: 20px;
 }
 .dashboard-total {
-  --highlight: #1ce783;
+  --highlight: var(--p-green);
   padding: 20px;
   background: radial-gradient(
       ellipse at top right,
       color-mix(in srgb, var(--highlight) 11%, transparent),
       transparent 74%
     ),
-    #10191f;
+    var(--p-surface);
   display: flex;
   flex-direction: column;
 }
 .dashboard-total + .dashboard-total {
-  --highlight: #83bdff;
+  --highlight: var(--p-sky);
 }
 .dashboard-total h3,
 .dashboard-retention h3,
@@ -107,7 +107,7 @@
 }
 .dashboard-total .dashboard-metrics {
   margin-top: auto;
-  border-top: 1px solid #ffffff0f;
+  border-top: 1px solid var(--p-divider);
   padding-top: 14px;
   justify-content: space-between;
 }
@@ -127,7 +127,7 @@
   color: var(--highlight);
 }
 .dashboard-tokens {
-  --highlight: #ffbf58;
+  --highlight: var(--p-amber);
 }
 .dashboard-tokens dl {
   display: grid;
@@ -165,8 +165,8 @@
   padding-block: 16px;
   font-size: 14px;
   font-weight: 500;
-  background: #10191f;
-  border-block: 1px solid #26353e;
+  background: var(--p-surface);
+  border-block: 1px solid var(--p-border);
 }
 .dashboard-loops .p-table th:first-child {
   position: sticky;
@@ -176,23 +176,23 @@
   padding-left: 18px;
   text-align: left;
   white-space: normal;
-  background: #090f13;
+  background: hsl(var(--background));
 }
 .dashboard-loops .p-table th[scope="row"] {
   color: var(--p-text-primary);
-  background: #10191f;
-  border-left: 1px solid #26353e;
+  background: var(--p-surface);
+  border-left: 1px solid var(--p-border);
   border-radius: 12px 0 0 12px;
 }
 .dashboard-loops .p-table :is(th, td):last-child {
   padding-right: 18px;
 }
 .dashboard-loops tbody td:last-child {
-  border-right: 1px solid #26353e;
+  border-right: 1px solid var(--p-border);
   border-radius: 0 12px 12px 0;
 }
 .dashboard-loops .p-table tbody tr:hover > :is(th, td) {
-  background: #152129;
+  background: var(--p-surface-hover);
 }
 .dashboard-loops .p-loop-title strong {
   font-weight: 600;
@@ -204,7 +204,7 @@
   color: var(--p-text-muted);
 }
 .dashboard-loops .dashboard-rate {
-  color: #1ce783;
+  color: var(--p-green);
 }
 .dashboard-charts {
   display: grid;
@@ -227,7 +227,7 @@
 }
 .dashboard-loops:focus-visible,
 .dashboard-periods:focus-visible {
-  outline: 2px solid #1ce783;
+  outline: 2px solid var(--p-green);
   outline-offset: 3px;
 }
 .dashboard-periods .p-table :is(th, td) {
@@ -244,8 +244,8 @@
   white-space: normal;
   width: 13em;
   min-width: 10.5em;
-  background: #10191f;
-  border-right: 1px solid #ffffff0f;
+  background: var(--p-surface);
+  border-right: 1px solid var(--p-divider);
 }
 .dashboard-periods th span {
   display: block;
@@ -256,10 +256,10 @@
 }
 .dashboard-periods tbody th[scope] {
   color: var(--p-text-primary);
-  border-bottom-color: #ffffff09;
+  border-bottom-color: var(--p-divider);
 }
 .dashboard-periods tbody tr:hover {
-  background: #ffffff04;
+  background: var(--p-hover);
 }
 
 .dashboard-retention dl {
@@ -285,7 +285,7 @@
   font-weight: 600;
 }
 .dashboard-retention dl > div:last-child dd {
-  color: #1ce783;
+  color: var(--p-green);
 }
 @container dashboard (max-width: 879px) {
   .dashboard-loops .p-table :is(th, td) {

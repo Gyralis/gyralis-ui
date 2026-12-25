@@ -26,6 +26,7 @@ import { IdentityHubDrawer } from "@/components/identity-hub/identity-hub-drawer
 import { RwagmiTokenEligibility } from "@/components/loops/rwagmi-token-eligibility"
 
 import { GardensCommunitySettings } from "./gardens-community-settings"
+import { LoopArtworkImage } from "./loop-artwork-image"
 
 export function LoopRequirementsProvider({
   children,
@@ -75,7 +76,7 @@ export function LoopRequirementsProvider({
         }}
       >
         <DialogContent
-          className={`participation-theme participation-dialog p-requirements-dialog dark${
+          className={`participation-theme participation-dialog p-requirements-dialog${
             showForm ? " is-setup" : ""
           }`}
           onOpenAutoFocus={(event) => {
@@ -188,11 +189,9 @@ export function LoopRequirementsGuide({
     <>
       <div className="p-requirements-banner">
         <div className="s-game-dialog-art">
-          <Image
-            src={"artwork" in loop ? loop.artwork : loopArtwork(loop)}
-            fill
-            sizes="540px"
-            alt=""
+          <LoopArtworkImage
+            artwork={"artwork" in loop ? loop.artwork : loopArtwork(loop)}
+            banner
           />
         </div>
         <Image

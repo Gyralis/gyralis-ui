@@ -343,13 +343,17 @@ export default async function DashboardPage() {
               Dates show when each period ended.
             </p>
             <DashboardCharts
-              loops={chartLoops.map(({ loopKey, meta }) => ({
-                loopKey,
-                title: meta.title,
-                shortTitle: meta.shortTitle,
-                color: loopKey === "1hive" ? "#1ce783" : "#83bdff",
-                softColor: loopKey === "1hive" ? "#1ce78359" : "#83bdff59",
-              }))}
+              loops={chartLoops.map(({ loopKey, meta }) => {
+                const color =
+                  loopKey === "1hive" ? "var(--p-green)" : "var(--p-sky)"
+                return {
+                  loopKey,
+                  title: meta.title,
+                  shortTitle: meta.shortTitle,
+                  color,
+                  softColor: `color-mix(in srgb, ${color} 35%, transparent)`,
+                }
+              })}
               tokenSymbol={chartLoops[0]?.meta.tokenSymbol ?? null}
               registrationsByPeriod={charts.registrationsByPeriod}
               claimsByPeriod={charts.claimsByPeriod}

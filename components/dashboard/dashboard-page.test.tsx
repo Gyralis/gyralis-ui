@@ -10,6 +10,9 @@ import ParticipationLayout from "@/app/(general)/(participation)/layout"
 import GeneralLayout from "@/app/(general)/layout"
 
 const getData = vi.hoisted(() => vi.fn())
+const theme = vi.hoisted(() => ({ resolvedTheme: "dark", setTheme: vi.fn() }))
+vi.mock("next-themes", () => ({ useTheme: () => theme }))
+vi.mock("@/lib/hooks/use-is-mounted", () => ({ useIsMounted: () => true }))
 vi.mock("@/lib/dashboard", () => ({ getDashboardPageData: getData }))
 vi.mock("@/components/ui/tooltip", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/components/ui/tooltip")>()),
@@ -51,7 +54,26 @@ function render(children: ReactNode) {
 
 describe("Dashboard layout", () => {
   beforeEach(() => vi.stubGlobal("React", React))
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    theme.resolvedTheme = "dark"
+    vi.unstubAllGlobals()
+  })
+
+  it.each([
+    ["dark", "light"],
+    ["light", "dark"],
+  ])("offers a switch from %s to %s in the sidebar footer", (current, next) => {
+    theme.resolvedTheme = current
+    const html = render(<DashboardLoading />)
+    expect(html).toContain('class="participation-app participation-theme"')
+    const footer = html
+      .split('class="p-sidebar-social"')[1]
+      .split("</footer>")[0]
+    expect(footer).toContain(`aria-label="Switch to ${next} mode"`)
+    expect(footer.indexOf("p-theme-toggle")).toBeGreaterThan(
+      footer.indexOf("· v.3.0")
+    )
+  })
 
   it("shares the app header and sidebar from the loading state onward", () => {
     expect(isParticipationRoute("/dashboard")).toBe(true)

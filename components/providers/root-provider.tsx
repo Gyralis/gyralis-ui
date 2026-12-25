@@ -4,10 +4,8 @@ import { ReactNode } from "react"
 import dynamic from "next/dynamic"
 import { usePathname } from "next/navigation"
 import { ThemeProvider } from "next-themes"
-import { Provider as RWBProvider } from "react-wrap-balancer"
 
 import { useIsMounted } from "@/lib/hooks/use-is-mounted"
-import HandleWalletEvents from "@/components/blockchain/handle-wallet-events"
 import { RainbowKit as ServerRainbowKit } from "@/components/providers/rainbow-kit"
 
 const RainbowKit = dynamic(
@@ -29,19 +27,17 @@ export default function RootProvider({ children }: RootProviderProps) {
   // behind their existing mount gate while allowing this route to render HTML.
   const serverRendered = pathname === "/leaderboard"
   const WalletProvider = serverRendered ? ServerRainbowKit : RainbowKit
-  return isMounted || serverRendered ? (
+  // Set the document theme before first paint, even when wallet UI waits for mount.
+  return (
     <ThemeProvider
       attribute="class"
-      defaultTheme="system"
+      defaultTheme="dark"
       enableSystem
       disableTransitionOnChange
     >
-      {/* <RWBProvider> */}
-      <WalletProvider>
-        {children}
-        {/* <HandleWalletEvents></HandleWalletEvents> */}
-      </WalletProvider>
-      {/* </RWBProvider> */}
+      {(isMounted || serverRendered) && (
+        <WalletProvider>{children}</WalletProvider>
+      )}
     </ThemeProvider>
-  ) : null
+  )
 }
