@@ -1,11 +1,5 @@
-import { getCurrentSeason } from "@/lib/scoring/seasons"
-import { LoopDirectory } from "@/components/participation/loop-directory"
-import { LoopRequirementsScope } from "@/components/participation/loop-requirements-scope"
+import { LoopsPageClient } from "@/components/loops/loops-page-client"
 
 export default function LoopsPage() {
-  return (
-    <LoopRequirementsScope>
-      <LoopDirectory activeSeasonId={getCurrentSeason()?.id} />
-    </LoopRequirementsScope>
-  )
+  return <LoopsPageClient />
 }

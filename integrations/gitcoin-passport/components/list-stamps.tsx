@@ -42,25 +42,14 @@ export const ListStamps = () => {
     const minutes = String(date.getMinutes()).padStart(2, "0")
     const day = String(date.getDate()).padStart(2, "0")
 
-    const months = [
-      "Jan",
-      "Feb",
-      "Mar",
-      "Apr",
-      "May",
-      "Jun",
-      "Jul",
-      "Aug",
-      "Sep",
-      "Oct",
-      "Nov",
-      "Dec",
-    ]
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
     const month = months[date.getMonth()]
     const year = date.getFullYear()
 
     return `${hours}:${minutes} ${day} ${month} ${year}`
   }
+
 
   return (
     <div>
@@ -141,17 +130,12 @@ export const ListStamps = () => {
       <div className="mb-2 mt-4 flex h-[28px] w-full flex-row items-center justify-between">
         <h3 className="font-semibold">All Stamps</h3>
         {!addressStampsLoading && (
-          <button
-            type="button"
-            aria-label="Refresh Passport stamps"
+          <span
             className="ml-2 flex size-7 cursor-pointer items-center justify-center rounded-md bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 hover:dark:bg-neutral-900"
             onClick={() => addressStampsRefetch()}
           >
-            <FiRefreshCcw
-              aria-hidden
-              className="text-neutral-600 dark:text-neutral-100"
-            />
-          </button>
+            <FiRefreshCcw className="text-neutral-600 dark:text-neutral-100" />
+          </span>
         )}
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">

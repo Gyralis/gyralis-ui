@@ -154,7 +154,7 @@ export function LoopCardBoxy({ loop }: LoopCardBoxyProps) {
               </p>
               <div className="mt-4 grid gap-3">
                 <ActionButton href="/eligibilities">
-                  How to enter this Loop
+                  How to qualify
                 </ActionButton>
                 <ActionButton href={`/leaderboard`} subtle>
                   View loop leaderboard

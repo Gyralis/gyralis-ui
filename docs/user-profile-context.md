@@ -35,9 +35,9 @@ Navbar connected wallet → React Query → /api/users/[address]/profile-summary
 - `[address]/loading.tsx` and `components/profile/profile-page-skeleton.tsx`: shared header/rank, table, and four-achievement skeleton. Also used during wallet resolution.
 - `[address]/error.tsx`: retry via router.refresh/reset; Back to loops. Failed fetches must not appear as zero-claim profiles.
 - `lib/profile/get-profile-page-data.ts`: validates/normalizes wallet; reads per-loop stats and rank. No unused user-profile/global-stats reads.
-- Profile excludes scoring IDs 1 and 2 only on the configured primary chain, matching scoring sync. Base ID 1 is Markee Gardens. The header, table and profile pill include the same earned claims and GP.
+- Exclude scoring loop IDs 1 and 2 at the DB query. Header/table/pill totals sum the SAME included loop records, avoiding historical global-stats mismatch.
 - Metadata comes from `data/loops-data.ts`, matched by chainId + loopId, not array position. Fields: title, sponsorName (fallback by), contract address, status, logos.
-- Only Markee Gardens (Base scoring ID 1) and True Loopers (Base scoring ID 6) belong to Archived Loops. Their names and logos come from Dashboard metadata. Unmatched records appear under Other recorded activity with their chain and Loop ID.
+- Logo fallback: communityLogoUrl → eligibilityLogoUrl → sponsorLogoUrl. Unknown metadata becomes Archived loop #ID.
 - Rank helper: `lib/db/clients/leaderboard.client.ts`; totalPoints DESC, totalClaims DESC, userAddress ASC. Missing rank → null/—.
 - Profile data: address, lastStatsUpdatedAt (ISO|null), loopStats, hasActivity, globalRank.
 - Each loop includes claims, claim/streak/total points, current/longest streak, last claimed period, earned milestone bonuses, and metadata.
@@ -151,7 +151,6 @@ Main composition: `components/profile/profile-page-view.tsx`.
 - CSS grid, NOT HTML table. Identical header/row/totals columns:
   `minmax(0,1fr) 90px 90px 220px 96px`, gap 16px, inner min-width 770px.
 - Columns: Loop | Current streak | Claims | Streak points | Total.
-- Active rows appear first. Collapsed Archived Loops and Other recorded activity groups show their GP subtotals when present. Historical rows have no current streak. Activity labels archived rows and keeps unmatched records separate.
 - Loop: non-circular logo, title, Sponsored by creator. No chain/loop ID/address/explorer in rows.
 - Current streak: primary green flame/value, glow for positive value.
 - Streak points: milestone icons beside +value GP; earned primary, unearned muted. Removed “1 of 4” text.
@@ -165,7 +164,7 @@ Main composition: `components/profile/profile-page-view.tsx`.
 
 - Four milestone bonus cards, NOT an activity feed.
 - Counts/progress use ALL active eligible catalog loops, including loops the wallet has never claimed from.
-- The active achievement roster includes Gnosis 1Hive #3 and Blockscout #4. RWAGMI is enabled for claims with achievementActive:false. Markee's old directory ID 5 differs from its Base scoring ID 1.
+- Current catalog: Gnosis 1Hive #3 and Blockscout #4 enabled. Markee #5 Base disabled and achievementActive:false. True Loopers #6 Base disabled.
 - 2 active loops × 4 milestones = 8 possible bonuses, not 4 “unlocked” categories.
 - Per-card counter uses earned active loops / all active loops. Historical inactive earnings remain in credited GP and details, not active denominator/logo strip.
 - All active loop logos shown at 24px, 4px gaps; unearned muted/grayscale, earned check overlay (NO green background).

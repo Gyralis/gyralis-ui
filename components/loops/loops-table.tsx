@@ -3,13 +3,11 @@
 import { useEffect, useMemo, useState } from "react"
 import Image from "next/image"
 import { LoopCardData } from "@/data/loops-data"
+import { formatUnits } from "viem"
 
 import { useLoopTokenBalance } from "@/lib/hooks/app/use-loop-token-balance"
 import { useLoopSettings } from "@/lib/hooks/app/use-next-period-start"
-import {
-  formatTokenAmount,
-  TOKEN_AMOUNT_FORMATS,
-} from "@/lib/utils/token-amount"
+import { trimFormattedBalance } from "@/lib/utils"
 import { LoopClaim } from "@/components/loops/loop-claim"
 import { LoopersModal } from "@/components/loops/loopers-modal"
 
@@ -74,10 +72,10 @@ function LoopTableRow({ loop }: { loop: LoopCardData }) {
   const balanceLabel = useMemo(() => {
     if (!loopBalance || loopBalance.value == null) return "--"
 
-    return `${formatTokenAmount(loopBalance.value, {
-      decimals: loopBalance.decimals,
-      ...TOKEN_AMOUNT_FORMATS.distribution,
-    })} ${loopBalance.symbol}`
+    return `${trimFormattedBalance(
+      formatUnits(loopBalance.value, loopBalance.decimals),
+      2
+    )} ${loopBalance.symbol}`
   }, [loopBalance])
 
   const distributionLabel = useMemo(() => {
@@ -93,10 +91,10 @@ function LoopTableRow({ loop }: { loop: LoopCardData }) {
 
     const distributedValue =
       (loopBalance.value * settings.percentPerPeriod) / 100n
-    const distributedAmount = formatTokenAmount(distributedValue, {
-      decimals: loopBalance.decimals,
-      ...TOKEN_AMOUNT_FORMATS.distribution,
-    })
+    const distributedAmount = trimFormattedBalance(
+      formatUnits(distributedValue, loopBalance.decimals),
+      2
+    )
 
     return `${percent} - ${distributedAmount} ${loopBalance.symbol}`
   }, [isLoading, loopBalance, settings])

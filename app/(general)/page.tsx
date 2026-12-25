@@ -3,7 +3,6 @@
 import { ReactNode, useEffect, useRef, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { useQuery } from "@tanstack/react-query"
 import { motion, useReducedMotion } from "framer-motion"
 import {
   FaArrowRight,
@@ -16,9 +15,7 @@ import {
   FaWallet,
 } from "react-icons/fa"
 import { LuArrowDown, LuChevronDown } from "react-icons/lu"
-import { z } from "zod"
 
-import { coverageNote, type CommunityCoverage } from "@/lib/dashboard/community"
 import { cn } from "@/lib/utils"
 import { GlowingEffect } from "@/components/ui/glowing-effect"
 import {
@@ -28,33 +25,15 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 
-const landingStats = z.object({
-  totalClaims: z.number().int().nonnegative(),
-  totalRegistrations: z.number().int().nonnegative(),
-  uniqueUsers: z.number().int().nonnegative(),
-  claimRatePercent: z.number().nullable(),
-  totalDistributedAmount: z.string().nullable(),
-  totalDistributedSymbol: z.string().nullable(),
-})
-
-async function loadLandingStats({ signal }: { signal: AbortSignal }) {
-  const response = await fetch("/api/loops/history/summary", {
-    cache: "no-store",
-    signal,
-  })
-  if (!response.ok) throw new Error("Statistics unavailable")
-  const payload = await response.json()
-  if (!payload.success) throw new Error("Statistics unavailable")
-  const coverage: CommunityCoverage = payload.coverage
-  return {
-    ...landingStats.parse(payload.stats),
-    checkedAt: new Intl.DateTimeFormat("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    }).format(new Date(coverage.checkedAt)),
-    note: coverageNote(coverage),
-  }
+type HeroHistorySummary = {
+  totalClaims: number
+  totalRegistrations: number
+  uniqueUsers: number
+  claimRatePercent: number | null
+  snapshotDate: string | null
+  recordedAt: string | null
+  totalDistributedAmount: string | null
+  totalDistributedSymbol: string | null
 }
 
 type LoopFeature = {
@@ -398,8 +377,7 @@ function TypewriterText({
   }, [shouldReduceMotion, startDelayMs, text])
 
   return (
-    <span className="relative inline-block">
-      <span className="sr-only">{text}</span>
+    <span aria-label={text} role="text" className="relative inline-block">
       {/* Invisible full text reserves the final width so typing doesn't shift the centered layout. */}
       <span aria-hidden="true" className="invisible">
         {text}
@@ -654,17 +632,74 @@ export default function HomePage() {
   const [activeFaq, setActiveFaq] = useState<string>(
     faqItems[0]?.question ?? ""
   )
-  const {
-    data: heroSummary,
-    isError,
-    isFetching,
-    refetch,
-  } = useQuery({
-    queryKey: ["landing-stats"],
-    queryFn: loadLandingStats,
-    staleTime: 300_000,
-    retry: 1,
+  const [heroSummary, setHeroSummary] = useState<HeroHistorySummary>({
+    totalClaims: 2858,
+    totalRegistrations: 3349,
+    uniqueUsers: 160,
+    claimRatePercent: 85.34,
+    snapshotDate: "2026-06-29",
+    recordedAt: null,
+    totalDistributedAmount: "188.231562112844065919",
+    totalDistributedSymbol: "HNY",
   })
+
+  useEffect(() => {
+    let cancelled = false
+
+    const loadHeroSummary = async () => {
+      try {
+        const response = await fetch("/api/loops/history/summary", {
+          cache: "no-store",
+        })
+        if (!response.ok) return
+
+        const payload = (await response.json()) as {
+          success?: boolean
+          snapshotDate?: string | null
+          recordedAt?: string | null
+          stats?: {
+            totalClaims?: number
+            totalRegistrations?: number
+            uniqueUsers?: number
+            claimRatePercent?: number | null
+            totalDistributedAmount?: string | null
+            totalDistributedSymbol?: string | null
+          }
+        }
+
+        if (!cancelled && payload.success && payload.stats) {
+          setHeroSummary({
+            totalClaims: payload.stats.totalClaims ?? 0,
+            totalRegistrations: payload.stats.totalRegistrations ?? 0,
+            uniqueUsers: payload.stats.uniqueUsers ?? 0,
+            claimRatePercent: payload.stats.claimRatePercent ?? null,
+            snapshotDate: payload.snapshotDate ?? null,
+            recordedAt: payload.recordedAt ?? null,
+            totalDistributedAmount:
+              payload.stats.totalDistributedAmount ?? null,
+            totalDistributedSymbol:
+              payload.stats.totalDistributedSymbol ?? null,
+          })
+        }
+      } catch {
+        // Keep the latest known snapshot fallback when the fetch fails.
+      }
+    }
+
+    void loadHeroSummary()
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const latestUpdatedLabel = heroSummary.recordedAt
+    ? new Intl.DateTimeFormat("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      }).format(new Date(heroSummary.recordedAt))
+    : heroSummary.snapshotDate ?? "--"
 
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-background text-foreground">
@@ -746,7 +781,9 @@ export default function HomePage() {
                   }}
                   className="mx-auto mt-10 max-w-3xl text-lg leading-8 text-muted-foreground sm:text-[1.15rem]"
                 >
-                  Gyralis helps communities reward people who keep showing up.
+                  Gyralis gives protocols and communities on-chain loops to
+                  reward verified recurring participation and build retention,
+                  trust, and momentum.
                 </motion.p>
               </div>
             </div>
@@ -755,10 +792,10 @@ export default function HomePage() {
               <div className="flex w-full flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
                 <div>
                   <div className="text-sm font-medium text-muted-foreground">
-                    Claim Rate
+                    Engagement Rate
                   </div>
                   <div className="mt-1 font-mono text-[2rem] font-semibold tracking-tight text-foreground sm:text-[2.4rem]">
-                    {heroSummary?.claimRatePercent == null ? (
+                    {heroSummary.claimRatePercent == null ? (
                       "--"
                     ) : (
                       <>
@@ -771,11 +808,9 @@ export default function HomePage() {
                     )}
                   </div>
                   <div className="mt-1 text-xs text-muted-foreground">
-                    {heroSummary
-                      ? `${heroSummary.totalClaims.toLocaleString()} claims across ${heroSummary.totalRegistrations.toLocaleString()} registrations`
-                      : isError
-                      ? "Statistics unavailable"
-                      : "Loading statistics…"}
+                    {heroSummary.totalClaims.toLocaleString()} claims across{" "}
+                    {heroSummary.totalRegistrations.toLocaleString()}{" "}
+                    registrations
                   </div>
                 </div>
 
@@ -883,88 +918,62 @@ export default function HomePage() {
               </div>
 
               <div className="flex items-center gap-3 font-mono text-sm text-muted-foreground">
-                <span role="status">
-                  {isError
-                    ? "Couldn’t refresh statistics."
-                    : heroSummary
-                    ? `Last checked ${heroSummary.checkedAt}`
-                    : "Loading statistics…"}
-                </span>
-                {isError && (
-                  <button
-                    type="button"
-                    className="underline"
-                    disabled={isFetching}
-                    onClick={() => void refetch()}
-                  >
-                    Try again
-                  </button>
-                )}
+                <span className="size-2 rounded-full bg-primary animate-pulse motion-reduce:animate-none" />
+                <span>Last updated {latestUpdatedLabel}</span>
               </div>
             </Reveal>
 
-            {heroSummary?.note && (
-              <p className="mb-4 text-sm text-muted-foreground">
-                {heroSummary.note}
-              </p>
-            )}
-            {heroSummary && (
-              <div className="grid auto-rows-fr gap-4 md:grid-cols-2 xl:grid-cols-4">
-                <Reveal className="h-full">
-                  <LandingStatCard
-                    title="Total Claims"
-                    value={
-                      <AnimatedStatValue value={heroSummary.totalClaims} />
-                    }
-                    helper="Across all tracked loops"
-                  />
-                </Reveal>
-                <Reveal delay={0.07} className="h-full">
-                  <LandingStatCard
-                    title="Registered Wallets"
-                    value={
-                      <AnimatedStatValue value={heroSummary.uniqueUsers} />
-                    }
-                    helper={`From ${heroSummary.totalRegistrations.toLocaleString()} total registrations`}
-                  />
-                </Reveal>
-                <Reveal delay={0.14} className="h-full">
-                  <LandingStatCard
-                    title="Claim Rate"
-                    value={
-                      heroSummary.claimRatePercent == null ? (
-                        "--"
-                      ) : (
-                        <AnimatedStatValue
-                          value={heroSummary.claimRatePercent}
-                          decimals={2}
-                        />
-                      )
-                    }
-                    suffix={heroSummary.claimRatePercent == null ? null : "%"}
-                    progress={heroSummary.claimRatePercent}
-                    helper="Claims over registrations"
-                  />
-                </Reveal>
-                <Reveal delay={0.21} className="h-full">
-                  <LandingStatCard
-                    title="Total Distributed"
-                    value={
-                      heroSummary.totalDistributedAmount == null ? (
-                        "--"
-                      ) : (
-                        <AnimatedStatValue
-                          value={Number(heroSummary.totalDistributedAmount)}
-                          decimals={0}
-                        />
-                      )
-                    }
-                    suffix={heroSummary.totalDistributedSymbol}
-                    helper="From all tracked loops"
-                  />
-                </Reveal>
-              </div>
-            )}
+            <div className="grid auto-rows-fr gap-4 md:grid-cols-2 xl:grid-cols-4">
+              <Reveal className="h-full">
+                <LandingStatCard
+                  title="Total Claims"
+                  value={<AnimatedStatValue value={heroSummary.totalClaims} />}
+                  helper="Across all tracked loops"
+                />
+              </Reveal>
+              <Reveal delay={0.07} className="h-full">
+                <LandingStatCard
+                  title="Verified Participants"
+                  value={<AnimatedStatValue value={heroSummary.uniqueUsers} />}
+                  helper={`From ${heroSummary.totalRegistrations.toLocaleString()} total registrations`}
+                />
+              </Reveal>
+              <Reveal delay={0.14} className="h-full">
+                <LandingStatCard
+                  title="Claim Rate"
+                  value={
+                    heroSummary.claimRatePercent == null ? (
+                      "--"
+                    ) : (
+                      <AnimatedStatValue
+                        value={heroSummary.claimRatePercent}
+                        decimals={2}
+                      />
+                    )
+                  }
+                  suffix={heroSummary.claimRatePercent == null ? null : "%"}
+                  progress={heroSummary.claimRatePercent}
+                  helper="Claims over registrations"
+                />
+              </Reveal>
+              <Reveal delay={0.21} className="h-full">
+                <LandingStatCard
+                  title="Total Distributed"
+                  value={
+                    heroSummary.totalDistributedAmount == null ? (
+                      "--"
+                    ) : (
+                      <AnimatedStatValue
+                        value={Number(heroSummary.totalDistributedAmount)}
+                        decimals={0}
+                      />
+                    )
+                  }
+                  suffix={heroSummary.totalDistributedSymbol}
+                  helper="From all tracked loops"
+                />
+              </Reveal>
+            </div>
           </div>
         </section>
 
@@ -1004,15 +1013,15 @@ export default function HomePage() {
                   <span className="text-foreground">
                     Bring your own eligibility
                   </span>{" "}
-                  and reward your users while finding new ones through the
-                  Gyralis ecosystem.
+                  and reward your users while find new ones through the Gyralis
+                  ecosystem.
                 </p>
                 <div className="mt-5 flex flex-wrap gap-3">
                   <Link
                     href="/eligibilities"
                     className="tamagotchi-button inline-flex items-center px-6 py-3 text-sm"
                   >
-                    View requirements
+                    Explore eligibilities
                   </Link>
                   <a
                     href="https://discord.gg/VgGQHDpn"
@@ -1112,10 +1121,9 @@ export default function HomePage() {
                         type="button"
                         onClick={() =>
                           setActiveFaq((current) =>
-                            current === item.question ? "" : item.question
+                            current === item.question ? current : item.question
                           )
                         }
-                        aria-controls={`faq-panel-${index}`}
                         aria-expanded={isOpen}
                         className="flex w-full items-start justify-between gap-6 text-left"
                       >
@@ -1137,8 +1145,6 @@ export default function HomePage() {
                       </button>
 
                       <motion.div
-                        id={`faq-panel-${index}`}
-                        aria-hidden={!isOpen}
                         initial={false}
                         animate={{
                           height: isOpen ? "auto" : 0,
@@ -1197,13 +1203,12 @@ export default function HomePage() {
                 </h2>
                 <div className="mt-5 max-w-xl space-y-4 text-lg leading-7 text-white/70">
                   <p>
-                    {heroSummary && (
-                      <span className="text-white">
-                        {heroSummary.uniqueUsers.toLocaleString()} registered
-                        wallets.{" "}
-                      </span>
-                    )}
-                    Claim rewards and build your streak across Loops.
+                    Join{" "}
+                    <span className="text-white">
+                      {heroSummary.uniqueUsers.toLocaleString()} verified humans
+                    </span>{" "}
+                    already claiming, returning, and building streaks across the
+                    ecosystem.
                   </p>
                 </div>
 

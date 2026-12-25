@@ -1,44 +1,37 @@
-import type { ReactNode } from "react"
+import { Card, CardContent } from "@/components/ui/card"
+import { cn } from "@/lib/utils"
 
 type DashboardStatCardProps = {
   label: string
   value: string
-  icon: ReactNode
-  highlightStat: string
-  stats: Record<string, string | null>
+  hint?: string | null
+  className?: string
 }
 
 export function DashboardStatCard({
   label,
   value,
-  icon,
-  highlightStat,
-  stats,
+  hint,
+  className,
 }: DashboardStatCardProps) {
   return (
-    <article className="p-surface dashboard-total">
-      <h3>
-        <span aria-hidden>{icon}</span>
-        {label}
-      </h3>
-      <strong>{value}</strong>
-      <dl className="dashboard-metrics">
-        {Object.entries(stats).map(
-          ([name, amount]) =>
-            amount != null && (
-              <div key={name}>
-                <dt>{name}</dt>
-                <dd
-                  className={
-                    name === highlightStat ? "is-highlighted" : undefined
-                  }
-                >
-                  {amount}
-                </dd>
-              </div>
-            )
-        )}
-      </dl>
-    </article>
+    <Card
+      className={cn(
+        "rounded-2xl border-border/70 bg-card/80 shadow-[0_24px_70px_-52px_hsl(var(--foreground)/0.2)] backdrop-blur-xl",
+        className
+      )}
+    >
+      <CardContent className="space-y-3 p-5">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+          {label}
+        </p>
+        <div className="space-y-1">
+          <p className="text-2xl font-semibold tracking-tight text-card-foreground sm:text-3xl">
+            {value}
+          </p>
+          {hint ? <p className="text-sm text-muted-foreground">{hint}</p> : null}
+        </div>
+      </CardContent>
+    </Card>
   )
 }

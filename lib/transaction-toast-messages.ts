@@ -1,7 +1,6 @@
-import {
-  formatTokenAmount,
-  TOKEN_AMOUNT_FORMATS,
-} from "@/lib/utils/token-amount"
+import { formatUnits } from "viem"
+
+import { trimFormattedBalance } from "@/lib/utils"
 
 export type TransactionAction = "claim" | "enter" | "remain"
 
@@ -18,11 +17,9 @@ export function getClaimedTokenTitle({
 }: ClaimedTokenTitleParams) {
   if (decimals == null || !symbol) return "Rewards claimed"
 
-  return `Claimed ${formatTokenAmount(amount, {
-    decimals,
-    symbol,
-    ...TOKEN_AMOUNT_FORMATS.details,
-  })}`
+  const value = trimFormattedBalance(formatUnits(amount, decimals), 4)
+
+  return `Claimed ${value} ${symbol}`
 }
 
 export function getRevertedTransactionToast(action: TransactionAction) {

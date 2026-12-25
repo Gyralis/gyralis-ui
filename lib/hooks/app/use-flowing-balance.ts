@@ -1,11 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { formatUnits } from "viem"
 
-import {
-  formatTokenAmount,
-  TOKEN_AMOUNT_FORMATS,
-} from "@/lib/utils/token-amount"
-
 export const SEC_TO_MONTH = 60 * 60 * 24 * 30
 
 export function useFlowingBalance({
@@ -81,19 +76,20 @@ export function useFlowingBalance({
 
 export function formatFlowingDisplayValue(
   value: string | undefined,
-  decimals = TOKEN_AMOUNT_FORMATS.estimate.maximumFractionDigits
+  decimals = 7
 ) {
-  return formatTokenAmount(value, {
-    maximumFractionDigits: decimals,
-    showSmallValues: false,
-    missingValue: "0",
-  })
+  if (!value) return "0"
+
+  const [whole, fraction = ""] = value.split(".")
+  const trimmedFraction = fraction.slice(0, decimals).replace(/0+$/, "")
+
+  return trimmedFraction ? `${whole}.${trimmedFraction}` : whole
 }
 
 export function formatMonthlyIncoming({
   flowRatePerSecond,
   decimals,
-  maximumFractionDigits = TOKEN_AMOUNT_FORMATS.details.maximumFractionDigits,
+  maximumFractionDigits = 4,
   symbol,
 }: {
   flowRatePerSecond?: bigint
@@ -103,11 +99,12 @@ export function formatMonthlyIncoming({
 }) {
   if (flowRatePerSecond == null) return "--"
 
-  return `${formatTokenAmount(flowRatePerSecond * BigInt(SEC_TO_MONTH), {
-    decimals,
+  const monthly =
+    Number(formatUnits(flowRatePerSecond, decimals)) * SEC_TO_MONTH
+
+  if (!Number.isFinite(monthly)) return "--"
+
+  return `${monthly.toLocaleString(undefined, {
     maximumFractionDigits,
-    rounding: "round",
-    useGrouping: true,
-    symbol,
-  })} / mo`
+  })} ${symbol} / mo`
 }

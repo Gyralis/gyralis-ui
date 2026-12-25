@@ -37,15 +37,14 @@ const wagmiConfig =
 
 export function RainbowKit({ children }: { children: ReactNode }) {
   const [queryClient] = useState(createWalletQueryClient)
-  const { forcedTheme, resolvedTheme } = useTheme()
-  const theme = forcedTheme ?? resolvedTheme
+  const { resolvedTheme } = useTheme()
   return (
     <>
       <WagmiProvider config={wagmiConfig}>
         <QueryClientProvider client={queryClient}>
           <RainbowKitProvider
             initialChain={1}
-            theme={theme === "dark" ? darkTheme() : lightTheme()}
+            theme={resolvedTheme === "dark" ? darkTheme() : lightTheme()}
           >
             {children}
           </RainbowKitProvider>

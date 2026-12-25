@@ -27,10 +27,6 @@ export interface LoopActionViewModel {
   amountLabel?: string
   disabled: boolean
   isPending: boolean
-  progress?: {
-    stage: "checkingEligibility" | "awaitingWallet" | "confirming"
-    transactionUrl?: string
-  }
   presentation?: "button" | "neutral" | "success"
   tooltip?: LoopActionTooltip
   execute: () => void | Promise<void>
@@ -59,7 +55,6 @@ export interface PeriodRewardAnimationViewModel {
 
 export interface LoopPeriodViewData {
   nextPeriodStart?: bigint
-  checkPeriod?: () => Promise<boolean>
   onCountdownComplete?: () => void | Promise<void>
   timerTitle: string
 }

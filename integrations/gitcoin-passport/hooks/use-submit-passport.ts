@@ -8,42 +8,32 @@ export const useSubmitPassport = () => {
   const queryClient = useQueryClient()
 
   const submitPassportMutation = useMutation({
-    mutationFn: async (wallet: typeof address) => {
-      if (!wallet) throw new Error("No address provided.")
+    mutationFn: async () => {
+      if (!address) throw new Error("No address provided.")
       const response = await fetch("/api/gitcoin-passport/submit-passport", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          address: wallet,
+          address,
         }),
       })
       const data = await response.json()
       if (response.ok) {
-        if (
-          (typeof data?.score !== "string" &&
-            typeof data?.score !== "number") ||
-          String(data.score).trim() === "" ||
-          !Number.isFinite(Number(data.score))
-        ) {
-          throw new Error("The updated score is unavailable. Please try again.")
-        }
         return data as AddressScoreResponse
       }
-      if (data?.detail) throw new Error(String(data.detail))
+      if (data.detail) throw new Error(String(data.detail))
       throw new Error(response.statusText)
     },
-    onSuccess: async (data, wallet) => {
-      // A pending GET for the previous score must not overwrite this response.
-      const queryKey = ["score", wallet]
-      await queryClient.cancelQueries({ queryKey, exact: true })
-      queryClient.setQueryData(queryKey, data)
+    onSuccess: (data) => {
+      if (!address) return
+      queryClient.setQueryData(["score", address], data)
     },
   })
 
   const submitPassport = async () => {
-    return await submitPassportMutation.mutateAsync(address)
+    return await submitPassportMutation.mutateAsync()
   }
 
   return {

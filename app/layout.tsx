@@ -1,7 +1,5 @@
 import "@/styles/app.css"
 import "@/styles/globals.css"
-import "@/styles/participation.css"
-import "@/styles/magic-bento.css"
 
 import { ReactNode } from "react"
 import { env } from "@/env.mjs"
@@ -10,7 +8,6 @@ import { siteConfig } from "@/config/site"
 import { fontBaloo, fontSans } from "@/lib/fonts"
 import { cn } from "@/lib/utils"
 import { Toaster } from "@/components/ui/toaster"
-import { UpcomingLoopAlerts } from "@/components/participation/upcoming-loop-alerts"
 import RootProvider from "@/components/providers/root-provider"
 
 const url = env.NEXT_PUBLIC_SITE_URL || "https://www.gyralis.xyz/"
@@ -38,7 +35,7 @@ export const metadata = {
 }
 
 export const viewport = {
-  themeColor: "#090f13",
+  themeColor: "#feefc4",
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -55,7 +52,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <RootProvider>
             {children}
             <Toaster />
-            <UpcomingLoopAlerts />
           </RootProvider>
         </body>
       </html>

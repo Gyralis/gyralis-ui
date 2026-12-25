@@ -1,6 +1,6 @@
-import { useCallback, useMemo } from "react"
-import { isAddress, zeroAddress, type Address } from "viem"
-import { useReadContract } from "wagmi"
+import { useMemo } from "react"
+import { isAddress, type Address } from "viem"
+import { useReadContracts } from "wagmi"
 
 import {
   getLoopContractAbi,
@@ -28,32 +28,32 @@ export function useStandardLoopSettings({
 }: UseStandardLoopSettingsParams) {
   const abi = useMemo(() => getLoopContractAbi(chainId, "loop"), [chainId])
   const validAddress = Boolean(address && isAddress(address))
-  const detailsQuery = useReadContract({
-    address: address ?? zeroAddress,
-    abi,
-    functionName: loopContractMethods.loop.getDetails,
-    chainId,
-    query: {
-      enabled: enabled && validAddress,
-    },
-  })
-  const periodQuery = useReadContract({
-    address: address ?? zeroAddress,
-    abi,
-    functionName: loopContractMethods.loop.getCurrentPeriod,
-    chainId,
+  const query = useReadContracts({
+    allowFailure: false,
+    contracts: [
+      {
+        address: address as Address,
+        abi,
+        functionName: loopContractMethods.loop.getDetails,
+        chainId,
+      },
+      {
+        address: address as Address,
+        abi,
+        functionName: loopContractMethods.loop.getCurrentPeriod,
+        chainId,
+      },
+    ],
     query: {
       enabled: enabled && validAddress,
     },
   })
 
   const data = useMemo<StandardLoopSettingsData | undefined>(() => {
-    if (!detailsQuery.data || periodQuery.data == null) return undefined
+    if (!query.data) return undefined
 
-    const settings = detailsQuery.data as readonly [
-      Address,
-      bigint,
-      bigint,
+    const [settings, currentPeriod] = query.data as readonly [
+      readonly [Address, bigint, bigint, bigint],
       bigint
     ]
 
@@ -62,25 +62,16 @@ export function useStandardLoopSettings({
       periodLength: settings[1],
       percentPerPeriod: settings[2],
       firstPeriodStart: settings[3],
-      currentPeriod: periodQuery.data as bigint,
+      currentPeriod,
     }
-  }, [detailsQuery.data, periodQuery.data])
-
-  const refetchDetails = detailsQuery.refetch
-  const refetchCurrentPeriod = periodQuery.refetch
-  // Explicit refresh/retry still reloads both parts, including owner configuration.
-  const refetch = useCallback(
-    () => Promise.all([refetchDetails(), refetchCurrentPeriod()]),
-    [refetchDetails, refetchCurrentPeriod]
-  )
+  }, [query.data])
 
   return {
     data,
-    error: detailsQuery.error ?? periodQuery.error,
-    isError: detailsQuery.isError || periodQuery.isError,
-    isFetching: detailsQuery.isFetching || periodQuery.isFetching,
-    isLoading: detailsQuery.isLoading || periodQuery.isLoading,
-    refetch,
-    refetchCurrentPeriod,
+    error: query.error,
+    isError: query.isError,
+    isFetching: query.isFetching,
+    isLoading: query.isLoading,
+    refetch: query.refetch,
   }
 }

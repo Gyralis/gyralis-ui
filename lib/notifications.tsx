@@ -5,9 +5,10 @@ import { sileo } from "sileo"
 
 export type NotificationType = "error" | "info" | "success" | "warning"
 
-export type NotificationLink =
-  | { href: string; label: string }
-  | { onClick: () => void; label: string }
+export interface NotificationLink {
+  href: string
+  label: string
+}
 
 export interface NotificationOptions {
   title: string
@@ -26,8 +27,7 @@ function getDuration(options: NotificationOptions) {
 }
 
 export function notify(options: NotificationOptions) {
-  const { link } = options
-  const isExternalLink = link && "href" in link && link.href.startsWith("http")
+  const isExternalLink = options.link?.href.startsWith("http") === true
 
   return sileo.show({
     title: options.title,
@@ -37,17 +37,16 @@ export function notify(options: NotificationOptions) {
     styles: isExternalLink
       ? { button: "sileo-external-link-button" }
       : undefined,
-    button: link
+    button: options.link
       ? {
-          title: link.label,
+          title: options.link.label,
           onClick: () => {
-            if ("onClick" in link) return link.onClick()
-            if (isExternalLink) {
-              window.open(link.href, "_blank", "noopener,noreferrer")
+            if (isExternalLink && options.link) {
+              window.open(options.link.href, "_blank", "noopener,noreferrer")
               return
             }
 
-            window.location.assign(link.href)
+            if (options.link) window.location.assign(options.link.href)
           },
         }
       : undefined,

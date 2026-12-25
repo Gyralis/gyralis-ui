@@ -42,7 +42,6 @@ export const env = createEnv({
     GITCOIN_PASSPORT_API_KEY: z.string().min(1).optional(),
     GARDENS_1HIVE_SUBGRAPH_ENDPOINT: z.string().url().optional(),
     GARDENS_MARKEE_SUBGRAPH_ENDPOINT: z.string().url().optional(),
-    GARDENS_SUBGRAPH_ENDPOINTS: z.string().optional(),
   },
   client: {
     NEXT_PUBLIC_USE_PUBLIC_PROVIDER: z.enum(["true", "false"]).default("true"),
@@ -85,7 +84,6 @@ export const env = createEnv({
       process.env.GARDENS_1HIVE_SUBGRAPH_ENDPOINT,
     GARDENS_MARKEE_SUBGRAPH_ENDPOINT:
       process.env.GARDENS_MARKEE_SUBGRAPH_ENDPOINT,
-    GARDENS_SUBGRAPH_ENDPOINTS: process.env.GARDENS_SUBGRAPH_ENDPOINTS,
     NEXT_PUBLIC_USE_PUBLIC_PROVIDER:
       process.env.NEXT_PUBLIC_USE_PUBLIC_PROVIDER,
     NEXT_PUBLIC_ALCHEMY_API_KEY: process.env.NEXT_PUBLIC_ALCHEMY_API_KEY,

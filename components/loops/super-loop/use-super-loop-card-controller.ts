@@ -2,23 +2,16 @@
 
 import { useCallback, useMemo } from "react"
 import type { LoopCardData } from "@/data/loops-data"
-import { isAddress } from "viem"
+import { formatUnits, isAddress } from "viem"
 import { useAccount } from "wagmi"
 
 import { formatMonthlyIncoming } from "@/lib/hooks/app/use-flowing-balance"
 import { useLoopTokenBalance } from "@/lib/hooks/app/use-loop-token-balance"
-import { useRefreshLatestActivityAfterAction } from "@/lib/hooks/app/use-refresh-latest-activity-after-claim"
 import { useRefreshTotalClaimsAfterClaim } from "@/lib/hooks/app/use-refresh-total-claims-after-claim"
-import { useSyncProfileAfterClaim } from "@/lib/hooks/app/use-sync-profile-after-claim"
 import { useSuperLoopClaim } from "@/lib/hooks/loops/super/use-super-loop-claim"
 import { useSuperLoopParticipation } from "@/lib/hooks/loops/super/use-super-loop-participation"
 import { useSuperLoopSettings } from "@/lib/hooks/loops/super/use-super-loop-settings"
 import { useSuperLoopStatus } from "@/lib/hooks/loops/super/use-super-loop-status"
-import {
-  formatDailyRewardAmount,
-  type DailyRewardEstimate,
-} from "@/lib/loops/daily-reward"
-import type { LoopActionConfirmation } from "@/lib/loops/loop-action-confirmation"
 import {
   calculateSuperLoopEstimatedPeriodPayout,
   getSuperLoopRewardTooltip,
@@ -34,10 +27,7 @@ import {
   getSuperLoopTimerTitle,
   reconcileSuperLoopConfirmedStatus,
 } from "@/lib/loops/super-loop-status"
-import {
-  formatTokenAmount,
-  TOKEN_AMOUNT_FORMATS,
-} from "@/lib/utils/token-amount"
+import { trimFormattedBalance } from "@/lib/utils"
 import { createLoopSectionState } from "@/components/loops/sections/create-loop-section-state"
 import type {
   LoopActionStatus,
@@ -78,9 +68,6 @@ export function useSuperLoopCardController(loop: LoopCardData) {
     chainId: loop.chainId,
     enabled: validAddress,
   })
-  const refreshLatestActivityAfterAction = useRefreshLatestActivityAfterAction(
-    balance.data?.decimals
-  )
   const refetchBalance = balance.refetch
   const refetchParticipation = participation.refetch
   const refetchSettings = settings.refetch
@@ -115,20 +102,6 @@ export function useSuperLoopCardController(loop: LoopCardData) {
     isLoading: statusReads.isLoading,
     userPhase: statusReads.data.userPhase,
   })
-  const syncProfileAfterClaim = useSyncProfileAfterClaim({
-    contractAddress: address,
-    loopId: loop.id,
-    periodNumber: statusReads.data.currentPeriod,
-  })
-  const handleClaimConfirmed = useCallback(
-    async (confirmation: LoopActionConfirmation) => {
-      await Promise.allSettled([
-        refreshTotalClaimsAfterClaim(confirmation),
-        syncProfileAfterClaim(confirmation),
-      ])
-    },
-    [refreshTotalClaimsAfterClaim, syncProfileAfterClaim]
-  )
   const claim = useSuperLoopClaim({
     address,
     chainId: loop.chainId,
@@ -137,8 +110,7 @@ export function useSuperLoopCardController(loop: LoopCardData) {
     eligibilityProvider: loop.eligibilityProvider,
     hasClaimed: Boolean(claimerStatus?.hasClaimed),
     isClaimable: statusReads.data.isClaimable === true,
-    onClaimConfirmed: handleClaimConfirmed,
-    onActionConfirmed: refreshLatestActivityAfterAction,
+    onClaimConfirmed: refreshTotalClaimsAfterClaim,
     onConfirmed: refreshAfterAction,
     tokenDecimals: balance.data?.decimals,
     tokenSymbol: balance.data?.payoutSymbol,
@@ -183,18 +155,14 @@ export function useSuperLoopCardController(loop: LoopCardData) {
       !statusReads.isError)
   const estimatedPeriodPayoutLabel =
     balance.data && estimatedPeriodPayout != null && estimatedPeriodPayout > 0n
-      ? formatTokenAmount(estimatedPeriodPayout, {
-          decimals: balance.data.decimals,
-          ...TOKEN_AMOUNT_FORMATS.estimate,
-          symbol: balance.data.payoutSymbol,
-        })
+      ? `${trimFormattedBalance(
+          formatUnits(estimatedPeriodPayout, balance.data.decimals),
+          7
+        )} ${balance.data.payoutSymbol}`
       : undefined
   const claimableRewardValue =
     balance.data && claimableAmount > 0n
-      ? formatTokenAmount(claimableAmount, {
-          decimals: balance.data.decimals,
-          ...TOKEN_AMOUNT_FORMATS.claim,
-        })
+      ? Number(formatUnits(claimableAmount, balance.data.decimals)).toFixed(3)
       : undefined
   const claimableRewardLabel =
     balance.data && claimableRewardValue
@@ -208,10 +176,9 @@ export function useSuperLoopCardController(loop: LoopCardData) {
       : undefined
   const claimedRewardValue =
     balance.data && claimedRewardAmount != null
-      ? formatTokenAmount(claimedRewardAmount, {
-          decimals: balance.data.decimals,
-          ...TOKEN_AMOUNT_FORMATS.claim,
-        })
+      ? Number(formatUnits(claimedRewardAmount, balance.data.decimals)).toFixed(
+          3
+        )
       : undefined
   const rewardsTooltip = getSuperLoopRewardTooltip({
     claimableRewardLabel,
@@ -223,11 +190,9 @@ export function useSuperLoopCardController(loop: LoopCardData) {
     status === "claimed" ? claimedRewardAmount ?? 0n : claimableAmount
   const amountLabel =
     balance.data && displayedAmount > 0n
-      ? formatTokenAmount(displayedAmount, {
-          decimals: balance.data.decimals,
-          ...TOKEN_AMOUNT_FORMATS.claim,
-          symbol: balance.data.payoutSymbol,
-        })
+      ? `${Number(formatUnits(displayedAmount, balance.data.decimals)).toFixed(
+          3
+        )} ${balance.data.payoutSymbol}`
       : undefined
   const actionStatus: LoopActionStatus = fundingUnavailable
     ? "unavailable"
@@ -255,15 +220,6 @@ export function useSuperLoopCardController(loop: LoopCardData) {
           !validAddress ||
           ["checking", "entered", "active", "claimed"].includes(status))),
     isPending: claim.isPending,
-    progress: claim.isPending
-      ? {
-          stage:
-            claim.submissionStage !== "idle"
-              ? claim.submissionStage
-              : "confirming",
-          transactionUrl: claim.transactionUrl,
-        }
-      : undefined,
     presentation: fundingUnavailable
       ? "neutral"
       : getSuperLoopActionPresentation({
@@ -367,19 +323,6 @@ export function useSuperLoopCardController(loop: LoopCardData) {
             nextPeriodStart:
               settings.data.firstPeriodStart +
               settings.data.periodLength * (currentPeriod + 1n),
-            checkPeriod: async () => {
-              const result = await statusReads.refetchCurrentPeriod({
-                cancelRefetch: false,
-              })
-              if (
-                result.isError ||
-                typeof result.data !== "bigint" ||
-                result.data <= currentPeriod
-              )
-                return false
-              void refreshCardData()
-              return true
-            },
             onCountdownComplete: refreshCardData,
             timerTitle: getSuperLoopTimerTitle(status),
           }
@@ -399,7 +342,6 @@ export function useSuperLoopCardController(loop: LoopCardData) {
   }, [
     configError,
     refreshCardData,
-    statusReads.refetchCurrentPeriod,
     retryPeriod,
     settings.data,
     settings.error,
@@ -427,26 +369,8 @@ export function useSuperLoopCardController(loop: LoopCardData) {
     retryParticipation,
   ])
 
-  const dailyRewards = createLoopSectionState<DailyRewardEstimate>({
-    data:
-      balance.data && balance.data.flowRatePerSecond != null
-        ? {
-            value: formatDailyRewardAmount({
-              flowRatePerSecond: balance.data.flowRatePerSecond,
-              decimals: balance.data.decimals,
-            }),
-            symbol: balance.data.payoutSymbol,
-          }
-        : undefined,
-    error: configError ?? balance.error,
-    errorMessage: "Daily rewards could not be loaded",
-    isFetching: balance.isFetching,
-    retry: refetchBalance,
-  })
-
   return {
     action,
-    dailyRewards,
     distribution,
     error:
       statusReads.error ??

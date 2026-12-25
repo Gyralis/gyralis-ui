@@ -1,10 +1,7 @@
 import { HTMLAttributes } from "react"
 import { useAccount, useBalance } from "wagmi"
 
-import {
-  formatTokenAmount,
-  TOKEN_AMOUNT_FORMATS,
-} from "@/lib/utils/token-amount"
+import { trimFormattedBalance } from "@/lib/utils"
 
 interface WalletBalanceProps
   extends Omit<HTMLAttributes<HTMLSpanElement>, "children"> {
@@ -13,7 +10,7 @@ interface WalletBalanceProps
 
 export const WalletBalance = ({
   className,
-  decimals = TOKEN_AMOUNT_FORMATS.details.maximumFractionDigits,
+  decimals = 4,
   ...props
 }: WalletBalanceProps) => {
   const { address } = useAccount()
@@ -25,10 +22,7 @@ export const WalletBalance = ({
 
   return (
     <span className={className} {...props}>
-      {formatTokenAmount(balance.value, {
-        decimals: balance.decimals,
-        maximumFractionDigits: decimals,
-      })}
+      {trimFormattedBalance(balance.formatted, decimals)}
     </span>
   )
 }

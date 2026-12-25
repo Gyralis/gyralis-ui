@@ -57,10 +57,7 @@ export function useSyncProfileAfterClaim({
 
       const wallet = connectedAccount.toLowerCase()
       const transactionHash = confirmation.transactionHash.toLowerCase()
-      const syncKey = `${
-        confirmation.chainId
-      }:${transactionHash}:${wallet}:${contractAddress.toLowerCase()}:${loopId}`
-      const existing = syncRequests.get(syncKey)
+      const existing = syncRequests.get(transactionHash)
       if (existing) return existing
 
       const request = (async () => {
@@ -74,22 +71,15 @@ export function useSyncProfileAfterClaim({
             wallet: connectedAccount,
           })
 
-          await Promise.all([
-            queryClient.invalidateQueries({
-              queryKey: ["profile-summary", wallet],
-            }),
-            queryClient.invalidateQueries({
-              queryKey: ["season-streaks", wallet],
-            }),
-          ])
+          await queryClient.invalidateQueries({
+            queryKey: ["profile-summary", wallet],
+          })
         } catch (error) {
           console.error("[profile-claim-sync] failed", error)
-        } finally {
-          syncRequests.delete(syncKey)
         }
       })()
 
-      syncRequests.set(syncKey, request)
+      syncRequests.set(transactionHash, request)
       await request
     },
     [connectedAccount, contractAddress, loopId, periodNumber, queryClient]
