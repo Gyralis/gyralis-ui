@@ -1,14 +1,21 @@
 import "server-only"
 
 import { unstable_cache } from "next/cache"
+import { loopDashboardMeta } from "@/data/loop-dashboard-meta"
 import { LoopCardData, LoopCardsData } from "@/data/loops-data"
+import { env } from "@/env.mjs"
 import { isAddress } from "viem"
 
 import { getGlobalLeaderboardRank } from "@/lib/db/clients/leaderboard.client"
 import { getUserLoopStatsForUser } from "@/lib/db/clients/loop-stats.client"
 import { normalizeDbAddress } from "@/lib/db/ids"
-import { ignoredScoringLoopIds } from "@/lib/scoring/loop-filters"
+import { isIncludedScoringLoopId } from "@/lib/scoring/loop-filters"
 import { parseEarnedStreakBonuses } from "@/lib/scoring/responses"
+import {
+  BASE_MARKEE_SCORING_LOOP_ID,
+  BASE_SCORING_CHAIN_ID,
+  BASE_TRUE_LOOPERS_SCORING_LOOP_ID,
+} from "@/lib/scoring/subgraph-client"
 import { EarnedStreakBonus } from "@/lib/scoring/types"
 
 import {
@@ -30,7 +37,7 @@ export interface ProfileLoopMetadata {
   address: string | null
   chainId: number
   chainName: string
-  contractType: LoopCardData["contractType"] | "archived"
+  contractType: LoopCardData["contractType"] | null
   logoUrl?: string
   communityLogoUrl?: string
   eligibilityLogoUrl?: string
@@ -76,11 +83,36 @@ const loopMetadataByKey = new Map(
   LoopCardsData.map((loop) => [loopMetadataKey(loop.chainId, loop.id), loop])
 )
 
+// Historical scoring IDs are distinct from directory and factory IDs.
+const archivedBaseLoops = new Map([
+  [BASE_MARKEE_SCORING_LOOP_ID, loopDashboardMeta["markee-gardens"]],
+  [BASE_TRUE_LOOPERS_SCORING_LOOP_ID, loopDashboardMeta["true-loopers"]],
+])
+
 function truncateAddress(address: string) {
   return `${address.slice(0, 6)}…${address.slice(-4)}`
 }
 
 function toLoopMetadata(stats: LoopStatsRecord): ProfileLoopMetadata {
+  const archive =
+    stats.chainId === BASE_SCORING_CHAIN_ID &&
+    archivedBaseLoops.get(stats.loopId)
+  if (archive) {
+    return {
+      id: stats.loopId,
+      title: archive.title,
+      by: archive.by,
+      sponsorName: archive.by,
+      address: null,
+      chainId: stats.chainId,
+      chainName: archive.chainName,
+      contractType: archive.contractType,
+      logoUrl: archive.logoSrc,
+      enabled: false,
+      archived: true,
+    }
+  }
+
   const loop = loopMetadataByKey.get(
     loopMetadataKey(stats.chainId, stats.loopId)
   )
@@ -101,21 +133,21 @@ function toLoopMetadata(stats: LoopStatsRecord): ProfileLoopMetadata {
       eligibilityLogoUrl: loop.eligibilityLogoUrl,
       sponsorLogoUrl: loop.sponsorLogoUrl,
       enabled: loop.enabled,
-      archived: !loop.enabled,
+      archived: false,
     }
   }
 
   return {
     id: stats.loopId,
-    title: `Archived loop #${stats.loopId}`,
-    by: "Gyralis",
-    sponsorName: "Gyralis",
+    title: `Loop #${stats.loopId}`,
+    by: "",
+    sponsorName: "",
     address: null,
     chainId: stats.chainId,
     chainName: chainNameById[stats.chainId] ?? `Chain ${stats.chainId}`,
-    contractType: "archived",
+    contractType: null,
     enabled: false,
-    archived: true,
+    archived: false,
   }
 }
 
@@ -148,9 +180,12 @@ export function formatProfileAddress(address: string) {
 }
 
 async function fetchProfileStats(address: string) {
-  const loopStats = await getUserLoopStatsForUser(address, {
-    excludedLoopIds: ignoredScoringLoopIds,
-  })
+  // Match scoring sync. Gnosis #1 is excluded, but Base #1 is Markee.
+  const loopStats = (await getUserLoopStatsForUser(address)).filter(
+    (loop) =>
+      loop.chainId !== env.GYRALIS_SUBGRAPH_CHAIN_ID ||
+      isIncludedScoringLoopId(loop.loopId)
+  )
   const latestUpdate = loopStats.reduce<Date | null>(
     (latest, loop) =>
       !latest || loop.updatedAt > latest ? loop.updatedAt : latest,
@@ -183,7 +218,7 @@ export async function getProfileStatsData(rawAddress: string) {
   const address = normalizeDbAddress(rawAddress)
   return unstable_cache(
     () => fetchProfileStats(address),
-    ["profile-stats-v1", address],
+    ["profile-stats-v2", address],
     {
       revalidate: PROFILE_CACHE_SECONDS,
       tags: [PROFILE_STATS_CACHE_TAG, profileStatsCacheTag(address)],

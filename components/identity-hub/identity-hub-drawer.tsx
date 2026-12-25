@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Image from "next/image"
 import { FiExternalLink } from "react-icons/fi"
 import {
@@ -21,6 +21,7 @@ import {
   Sheet,
   SheetClose,
   SheetContent,
+  SheetDescription,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
@@ -155,7 +156,7 @@ const IdentityHubMethodCard = ({
 
       <div className="mb-4 overflow-hidden rounded-[1.2rem] border border-border/50 bg-muted/20">
         <div>
-          <div className="flex min-h-[72px] items-center justify-between gap-4 bg-background/90 px-4 py-4">
+          <div className="flex min-h-[72px] items-center justify-between gap-4 bg-background/90 p-4">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
               Passport score
             </p>
@@ -168,9 +169,9 @@ const IdentityHubMethodCard = ({
             )}
           </div>
           <div className="mx-4 border-t border-border/50" />
-          <div className="flex min-h-[72px] items-center justify-between gap-4 bg-background/90 px-4 py-4">
+          <div className="flex min-h-[72px] items-center justify-between gap-4 bg-background/90 p-4">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Last submitted
+              Last updated
             </p>
             {method.status === "loading" ? (
               <Skeleton className="h-5 w-32" />
@@ -208,9 +209,11 @@ const IdentityHubMethodCard = ({
 export const IdentityHubDrawer = ({
   className,
   compact = false,
+  trigger = "score",
 }: {
   className?: string
   compact?: boolean
+  trigger?: "score" | "text"
 }) => {
   const { address } = useAccount()
   const [open, setOpen] = useState(false)
@@ -218,13 +221,19 @@ export const IdentityHubDrawer = ({
   const [sheetSide, setSheetSide] = useState<"right" | "bottom">("right")
   const [hasSubmittedPassportForAddress, setHasSubmittedPassportForAddress] =
     useState(false)
-  const { toast } = useToast()
+  const { toast, dismiss } = useToast()
   const drawerWidth = guideOpen ? 800 : 500
 
   const scoreQuery = useGetScore({
-    enabled: Boolean(address),
+    enabled: Boolean(address) && (trigger === "score" || open),
   })
-  const refetchScore = scoreQuery.refetch
+  const currentWallet = useRef(address)
+  useEffect(() => {
+    currentWallet.current = address
+    return () => {
+      currentWallet.current = undefined
+    }
+  }, [address])
   const { submitPassport, isLoading: isSubmittingPassport } =
     useSubmitPassport()
   const triggerScore = scoreQuery.data?.score
@@ -237,31 +246,34 @@ export const IdentityHubDrawer = ({
     Boolean(address) && !scoreQuery.isLoading && !hasTriggerScore
 
   const submitPassportForScoring = useCallback(async () => {
-    if (!address) return
-
+    if (!address || isSubmittingPassport) return
+    const pending = toast({ title: "Score update requested", type: "info" })
     try {
-      await submitPassport()
-      localStorage.setItem(submittedPassportStorageKey(address), "true")
+      // The refresh endpoint returns a fresh, uncached Passport score.
+      const result = await submitPassport()
+      if (currentWallet.current !== address) return
+      try {
+        localStorage.setItem(submittedPassportStorageKey(address), "true")
+      } catch {
+        // Blocked storage should not turn a successful fetch into a failure.
+      }
       setHasSubmittedPassportForAddress(true)
-      window.setTimeout(() => {
-        void refetchScore()
-      }, 2500)
       toast({
-        title: "Passport score updated",
-        description:
-          "GyraHub requested your latest Passport score for this wallet.",
+        title: "Score updated",
+        description: `Human Passport score: ${Number(result.score).toFixed(2)}`,
         type: "success",
       })
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Failed to submit passport."
+      if (currentWallet.current !== address) return
       toast({
-        title: "Submit failed",
-        description: message,
+        title: "Score update failed",
+        description: error instanceof Error ? error.message : "Try again.",
         type: "error",
       })
+    } finally {
+      dismiss(pending)
     }
-  }, [address, refetchScore, submitPassport, toast])
+  }, [address, dismiss, isSubmittingPassport, submitPassport, toast])
 
   useEffect(() => {
     if (!address) {
@@ -269,9 +281,13 @@ export const IdentityHubDrawer = ({
       return
     }
 
-    setHasSubmittedPassportForAddress(
-      localStorage.getItem(submittedPassportStorageKey(address)) === "true"
-    )
+    try {
+      setHasSubmittedPassportForAddress(
+        localStorage.getItem(submittedPassportStorageKey(address)) === "true"
+      )
+    } catch {
+      setHasSubmittedPassportForAddress(false)
+    }
   }, [address])
 
   useEffect(() => {
@@ -305,7 +321,7 @@ export const IdentityHubDrawer = ({
         {
           id: "passport",
           title: "Human Passport",
-          summary: "Submitting your wallet for Passport scoring.",
+          summary: "Score update requested.",
           status: "loading" as const,
           statusLabel: "Updating...",
           onAction: null,
@@ -422,43 +438,57 @@ export const IdentityHubDrawer = ({
         setOpen(nextOpen)
       }}
     >
-      <SheetTrigger asChild>
-        <button
-          aria-label="Open GyraHub"
-          className={cn(
-            "inline-flex shrink-0 items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold shadow-sm backdrop-blur transition-colors",
-            hasTriggerScore
-              ? "bg-background/70 text-foreground hover:bg-accent/60 dark:bg-white/[0.05] dark:hover:bg-white/[0.08]"
-              : triggerNeedsAttention
-              ? "bg-amber-50 text-amber-900 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-200 dark:hover:bg-amber-950"
-              : "bg-background/70 hover:bg-accent/60 hover:text-accent-foreground dark:bg-white/[0.04] dark:hover:bg-white/[0.07]",
-            compact ? "h-10 text-xs" : "h-10",
-            className
-          )}
-        >
-          <PiFingerprintLight
+      {trigger === "text" ? (
+        <SheetTrigger className={className}>Open GyraHub</SheetTrigger>
+      ) : (
+        <SheetTrigger asChild>
+          <button
+            aria-label="Open GyraHub"
             className={cn(
-              "size-4",
-              triggerNeedsAttention ? "text-amber-600" : "text-primary"
+              "inline-flex shrink-0 items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold shadow-sm backdrop-blur transition-colors",
+              hasTriggerScore
+                ? "bg-background/70 text-foreground hover:bg-accent/60 dark:bg-white/[0.05] dark:hover:bg-white/[0.08]"
+                : triggerNeedsAttention
+                ? "bg-amber-50 text-amber-900 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-200 dark:hover:bg-amber-950"
+                : "bg-background/70 hover:bg-accent/60 hover:text-accent-foreground dark:bg-white/[0.04] dark:hover:bg-white/[0.07]",
+              compact ? "h-10 text-xs" : "h-10",
+              className
             )}
-          />
-          {!hasTriggerScore && <span className={compact ? "hidden sm:inline" : undefined}>GyraHub</span>}
-          {address && scoreQuery.isLoading && (
-            <HiArrowPath className="size-4 animate-spin text-muted-foreground" />
-          )}
-          {hasTriggerScore && (
-            <span className="text-xs font-bold tabular-nums text-foreground">
-              {triggerScoreValue.toFixed(2)}
-            </span>
-          )}
-          {triggerNeedsAttention && (
-            <span className={`${compact ? "hidden sm:inline-flex" : "inline-flex"} items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800 dark:bg-amber-900 dark:text-amber-200`}>
-              <HiExclamationTriangle className="size-3.5" />
-              <span className={compact ? "hidden sm:inline" : undefined}>Check</span>
-            </span>
-          )}
-        </button>
-      </SheetTrigger>
+          >
+            <PiFingerprintLight
+              className={cn(
+                "size-4",
+                triggerNeedsAttention ? "text-amber-600" : "text-primary"
+              )}
+            />
+            {!hasTriggerScore && (
+              <span className={compact ? "hidden sm:inline" : undefined}>
+                GyraHub
+              </span>
+            )}
+            {address && scoreQuery.isLoading && (
+              <HiArrowPath className="size-4 animate-spin text-muted-foreground" />
+            )}
+            {hasTriggerScore && (
+              <span className="text-xs font-bold tabular-nums text-foreground">
+                {triggerScoreValue.toFixed(2)}
+              </span>
+            )}
+            {triggerNeedsAttention && (
+              <span
+                className={`${
+                  compact ? "hidden sm:inline-flex" : "inline-flex"
+                } items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800 dark:bg-amber-900 dark:text-amber-200`}
+              >
+                <HiExclamationTriangle className="size-3.5" />
+                <span className={compact ? "hidden sm:inline" : undefined}>
+                  Check
+                </span>
+              </span>
+            )}
+          </button>
+        </SheetTrigger>
+      )}
       <SheetContent
         side={sheetSide}
         className="!overflow-hidden !p-0 transition-[width,max-width] duration-300 ease-out"
@@ -479,7 +509,7 @@ export const IdentityHubDrawer = ({
               : "md:grid-cols-[minmax(0,1fr)]"
           )}
         >
-          <div className="flex h-full min-w-0 flex-col bg-background px-3 py-4 md:px-4 md:py-4">
+          <div className="flex h-full min-w-0 flex-col bg-background px-3 py-4 md:p-4">
             <div className="flex-1">
               <SheetHeader className="pr-10 text-left">
                 <div className="flex items-start justify-between gap-3">
@@ -489,10 +519,9 @@ export const IdentityHubDrawer = ({
                         <PiFingerprintLight className="size-6 shrink-0" />
                         <span>GyraHub</span>
                       </SheetTitle>
-                      <p className="mt-1 text-sm text-muted-foreground text-left">
-                        Your identity checkpoint for submission and score
-                        updates
-                      </p>
+                      <SheetDescription className="mt-1 text-left">
+                        Manage your Human Passport score and Loop eligibility.
+                      </SheetDescription>
                     </div>
                   </div>
                   <button
@@ -511,7 +540,7 @@ export const IdentityHubDrawer = ({
               </SheetHeader>
 
               <div className="mt-4 overflow-hidden rounded-[1.2rem] border border-border/50 bg-muted/20 shadow-sm">
-                <div className="flex min-h-[72px] items-center justify-between gap-4 bg-background/90 px-4 py-4">
+                <div className="flex min-h-[72px] items-center justify-between gap-4 bg-background/90 p-4">
                   <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                     Connected wallet
                   </p>

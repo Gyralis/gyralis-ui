@@ -1,10 +1,13 @@
 import type { LoopContractType } from "@/lib/contracts/loop-contracts"
 
+import type { CommunityCoverage } from "./community"
+
 export type DashboardLoopKey =
   | "1hive"
   | "blockscout"
   | "markee-gardens"
   | "true-loopers"
+  | "rwagmi"
 
 export interface DashboardLoopMeta {
   loopKey: DashboardLoopKey
@@ -58,9 +61,12 @@ export interface DashboardLoopSummary {
 }
 
 export interface DashboardOverviewCards {
+  claimedHny: number | null
+  retention: ReturnType<typeof import("./community").walletRetention>
   globalUniqueRegisteredUsers: number
   globalUniqueClaimUsers: number
-  globalRegisteredButNeverClaimedUsers: number
+  globalRegisteredButNeverClaimedUsers: number | null
+  walletConversionPercent: number | null
   totalRegistrations: number
   totalClaims: number
   claimParticipationRatePercent: number | null
@@ -173,6 +179,7 @@ export interface DashboardTables {
 }
 
 export interface DashboardPageData {
+  coverage: CommunityCoverage
   generatedAt: string | null
   indexedBlocks: Array<{
     chainId: number

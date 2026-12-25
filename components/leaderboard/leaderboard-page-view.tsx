@@ -10,6 +10,7 @@ import {
 import { useQuery } from "@tanstack/react-query"
 import { FaBolt, FaFire, FaSearch, FaUsers } from "react-icons/fa"
 import { FaFire as StreakFlame } from "react-icons/fa6"
+import { useAccount } from "wagmi"
 
 import {
   LEADERBOARD_PAGE_SIZE,
@@ -46,7 +47,7 @@ export function LeaderboardRowsSkeleton({
       className="space-y-4 py-6"
     >
       <p className="text-sm text-muted-foreground">
-        {searching ? "Searching Looper ..." : "Loading leaderboard…"}
+        {searching ? "Searching…" : "Loading leaderboard…"}
       </p>
       {Array.from({ length: 5 }, (_, index) => (
         <Skeleton key={index} className="h-12 w-full rounded-md" />
@@ -85,6 +86,8 @@ export function LeaderboardPageView({
   initialRows?: GlobalLeaderboardResponse
   initialSummary?: GlobalLeaderboardSummary
 }) {
+  const { address, isConnected } = useAccount()
+  const wallet = isConnected ? address?.toLowerCase() : undefined
   const params = useSearchParams()
   const pathname = usePathname()
   const search = normalizeLeaderboardSearch(params.get("address") ?? "")
@@ -179,23 +182,22 @@ export function LeaderboardPageView({
   const loadingRows = pendingSearch || rows.isPending || rows.isFetching
 
   return (
-    <main className="min-w-0 px-4 py-8 sm:py-12">
+    <section
+      className="min-w-0 px-4 py-8 sm:py-12"
+      aria-label="Live all-time leaderboard"
+    >
       <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-6">
         <Card className="min-w-0 rounded-3xl border-border/70 bg-card p-5 text-card-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.10),inset_0_-1px_0_rgba(0,0,0,0.05),0_8px_32px_rgba(28,231,131,0.06),0_4px_16px_rgba(140,75,255,0.04),0_2px_8px_rgba(0,0,0,0.08)] sm:p-8">
           <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:gap-8">
             <header className="min-w-0">
               <div className="flex items-start gap-2">
-                <h1 className="min-w-0 font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                  All-Time{" "}
-                  <span className="text-primary">Gyralis Leaderboard</span>
-                </h1>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  Ranked by total Gyra Points, including streak bonuses.
+                </p>
                 <LeaderboardInfo
                   updatedAt={summary.data?.lastStatsUpdatedAt ?? null}
                 />
               </div>
-              <p className="mt-2 max-w-md text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                Loopers ranked by total Gyra Points, including streak bonuses.
-              </p>
             </header>
             <section aria-label="Overall leaderboard stats" className="min-w-0">
               <div className="grid grid-cols-2 gap-3">
@@ -242,8 +244,8 @@ export function LeaderboardPageView({
           </div>
         </Card>
         <Card className="min-w-0 max-w-full rounded-3xl p-5 sm:p-8">
-          <div className="flex w-full items-center gap-3 sm:gap-4">
-            <div className="flex min-w-0 flex-1 items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-3 sm:gap-4">
+            <div className="flex min-w-0 flex-auto basis-52 items-center gap-2">
               <FaSearch aria-hidden="true" className="shrink-0 text-primary" />
               <Input
                 id="leaderboard-search"
@@ -268,6 +270,25 @@ export function LeaderboardPageView({
                 </Button>
               )}
             </div>
+            {wallet && (
+              <button
+                type="button"
+                className="p-button small min-h-11"
+                onClick={() => {
+                  const next = new URLSearchParams(params.toString())
+                  next.set("address", wallet)
+                  next.delete("page")
+                  setDraft(wallet)
+                  window.history.pushState(
+                    null,
+                    "",
+                    `${pathname}?${next.toString()}`
+                  )
+                }}
+              >
+                Find my rank
+              </button>
+            )}
             <div
               aria-live="polite"
               className="shrink-0 text-right text-base text-muted-foreground"
@@ -279,6 +300,12 @@ export function LeaderboardPageView({
                 <span aria-label="Loading result count">…</span>
               ) : rows.data ? (
                 <>
+                  {search === wallet &&
+                    rows.data.entries[0]?.globalRank != null && (
+                      <span className="sr-only">
+                        Your global rank is {rows.data.entries[0].globalRank}.{" "}
+                      </span>
+                    )}
                   <span className="font-semibold tabular-nums text-foreground">
                     {number.format(total)}
                   </span>{" "}
@@ -339,81 +366,98 @@ export function LeaderboardPageView({
                         </div>
                       ))}
                     </div>
-                    {rows.data.entries.map((entry) => (
-                      <div
-                        role="row"
-                        key={entry.id}
-                        className={`${grid} border-b border-border/50 py-4 text-right text-sm font-bold tabular-nums hover:bg-muted/30`}
-                      >
+                    {rows.data.entries.map((entry) => {
+                      const mine = wallet === entry.userAddress.toLowerCase()
+                      return (
                         <div
-                          role="cell"
-                          className="text-left text-muted-foreground"
-                        >
-                          {entry.globalRank == null
-                            ? "—"
-                            : `#${number.format(entry.globalRank)}`}
-                        </div>
-                        <div role="cell" className="text-left">
-                          <Link
-                            href={`/profile/${entry.userAddress}`}
-                            title={entry.userAddress}
-                            aria-label={`View profile for ${entry.userAddress}`}
-                            className="rounded text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                          >
-                            {entry.userAddress.slice(0, 6)}…
-                            {entry.userAddress.slice(-4)}
-                          </Link>
-                        </div>
-                        <div
-                          role="cell"
-                          className={`flex items-center justify-end gap-1.5 ${
-                            entry.longestStreak > 0
-                              ? "text-primary"
-                              : "text-muted-foreground"
+                          role="row"
+                          key={entry.id}
+                          className={`${grid} border-b border-border/50 py-4 text-right text-sm font-bold tabular-nums ${
+                            mine
+                              ? "rounded-lg bg-primary/10 ring-1 ring-inset ring-primary/40"
+                              : "hover:bg-muted/30"
                           }`}
                         >
-                          <StreakFlame
-                            aria-hidden="true"
-                            className={`size-[13px] ${
+                          <div
+                            role="cell"
+                            className="text-left text-muted-foreground"
+                          >
+                            {entry.globalRank == null
+                              ? "—"
+                              : `#${number.format(entry.globalRank)}`}
+                          </div>
+                          <div role="cell" className="text-left">
+                            <Link
+                              href={`/profile/${entry.userAddress}`}
+                              title={entry.userAddress}
+                              aria-label={`View profile for ${entry.userAddress}`}
+                              className="rounded text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              {entry.userAddress.slice(0, 6)}…
+                              {entry.userAddress.slice(-4)}
+                            </Link>
+                            {mine && (
+                              <span className="ml-2 text-xs text-primary">
+                                You
+                              </span>
+                            )}
+                          </div>
+                          <div
+                            role="cell"
+                            className={`flex items-center justify-end gap-1.5 ${
                               entry.longestStreak > 0
-                                ? "drop-shadow-[0_0_10px_hsl(var(--primary)/0.45)]"
-                                : ""
+                                ? "text-primary"
+                                : "text-muted-foreground"
                             }`}
-                          />
-                          <span>
-                            {entry.longestStreak > 49
-                              ? "+50"
-                              : number.format(entry.longestStreak)}
-                          </span>
+                          >
+                            <StreakFlame
+                              aria-hidden="true"
+                              className={`size-[13px] ${
+                                entry.longestStreak > 0
+                                  ? "drop-shadow-[0_0_10px_hsl(var(--primary)/0.45)]"
+                                  : ""
+                              }`}
+                            />
+                            <span>
+                              {entry.longestStreak > 49
+                                ? "+50"
+                                : number.format(entry.longestStreak)}
+                            </span>
+                          </div>
+                          <div
+                            role="cell"
+                            className="text-right text-sm font-bold leading-5 tabular-nums text-foreground"
+                          >
+                            +{number.format(entry.totalClaims)}
+                            <span className="ml-1 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                              GP
+                            </span>
+                          </div>
+                          <div
+                            role="cell"
+                            className="text-right text-base font-extrabold leading-5 tabular-nums text-foreground"
+                          >
+                            {number.format(entry.totalPoints)}
+                            <span className="ml-1 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                              GP
+                            </span>
+                          </div>
                         </div>
-                        <div
-                          role="cell"
-                          className="text-right text-sm font-bold leading-5 tabular-nums text-foreground"
-                        >
-                          +{number.format(entry.totalClaims)}
-                          <span className="ml-1 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
-                            GP
-                          </span>
-                        </div>
-                        <div
-                          role="cell"
-                          className="text-right text-base font-extrabold leading-5 tabular-nums text-foreground"
-                        >
-                          {number.format(entry.totalPoints)}
-                          <span className="ml-1 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
-                            GP
-                          </span>
-                        </div>
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
                 </div>
                 {rows.data.entries.length === 0 && (
-                  <p className="py-10 text-center text-sm text-muted-foreground">
+                  <p
+                    role="status"
+                    className="py-10 text-center text-sm text-muted-foreground"
+                  >
                     {total > 0
                       ? "No loopers on this page. Return to an earlier page."
                       : search
-                      ? "Looper not found. Try another address"
+                      ? wallet && search === wallet
+                        ? "You’re unranked. Make a scored claim to join the leaderboard."
+                        : "No matching wallet found."
                       : "No scored claims yet. The first loopers will appear here."}
                   </p>
                 )}
@@ -433,6 +477,6 @@ export function LeaderboardPageView({
           )}
         </Card>
       </div>
-    </main>
+    </section>
   )
 }
