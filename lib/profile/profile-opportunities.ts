@@ -7,11 +7,22 @@ import { isIncludedScoringLoopId } from "@/lib/scoring/loop-filters"
 
 type ClaimSummary = Pick<ProfileLoopStats, "chainId" | "loopId" | "totalClaims">
 
+export function groupProfileLoops(loops: ProfileLoopStats[]) {
+  return {
+    active: loops.filter(({ metadata }) => metadata.enabled),
+    archived: loops.filter(({ metadata }) => metadata.archived),
+    other: loops.filter(
+      ({ metadata }) => !metadata.enabled && !metadata.archived
+    ),
+  }
+}
+
 export interface AchievementLoopStatus {
   key: string
   title: string
   logoUrl?: string
   active: boolean
+  archived: boolean
   earned: boolean
 }
 
@@ -39,6 +50,7 @@ export function getAchievementLoopStatuses(
       logoUrl:
         loop.communityLogoUrl ?? loop.eligibilityLogoUrl ?? loop.sponsorLogoUrl,
       active: true,
+      archived: false,
       earned:
         statsByLoop
           .get(key)
@@ -53,7 +65,6 @@ export function getAchievementLoopStatuses(
     const key = `${loop.chainId}-${loop.loopId}`
     if (
       !activeKeys.has(key) &&
-      isIncludedScoringLoopId(loop.loopId) &&
       loop.earnedStreakBonuses.some((bonus) => bonus.streak === streak)
     ) {
       statuses.push({
@@ -61,6 +72,7 @@ export function getAchievementLoopStatuses(
         title: loop.metadata.title,
         logoUrl: loop.metadata.logoUrl,
         active: false,
+        archived: loop.metadata.archived,
         earned: true,
       })
     }
@@ -93,7 +105,7 @@ export function getNextStreakMilestone(loop: ProfileLoopStats) {
   if (
     !loop.metadata.enabled ||
     loop.metadata.archived ||
-    loop.metadata.contractType === "archived" ||
+    !loop.metadata.contractType ||
     !loop.metadata.address ||
     !isAddress(loop.metadata.address) ||
     !isIncludedScoringLoopId(loop.loopId) ||

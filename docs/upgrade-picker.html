@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Choose upgrades · Gyralis</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: dark;
+        --green: #46e69c;
+        --muted: #aabac4;
+        --edge: #293943;
+        background: #090f13;
+        color: #f3f6f8;
+        font: 16px/1.5 system-ui, sans-serif;
+      }
+      body {
+        margin: 0;
+      }
+      main {
+        max-width: 1080px;
+        margin: auto;
+        padding: 36px 22px 140px;
+      }
+      header small {
+        color: var(--green);
+        font-weight: 750;
+        letter-spacing: 0.16em;
+      }
+      h1 {
+        font-size: clamp(30px, 5vw, 44px);
+        line-height: 1.1;
+        letter-spacing: -0.04em;
+        margin: 12px 0;
+      }
+      p {
+        margin: 0;
+        color: var(--muted);
+      }
+      nav,
+      .bar,
+      .heading,
+      footer {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      nav {
+        margin: 26px 0 18px;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      input[type="search"],
+      select,
+      textarea {
+        border: 1px solid #364852;
+        background: #121e25;
+        border-radius: 10px;
+        padding: 10px 14px;
+        min-height: 44px;
+        font-size: 14px;
+      }
+      button,
+      select,
+      label,
+      input[type="checkbox"] {
+        cursor: pointer;
+      }
+      button {
+        font-weight: 600;
+      }
+      button:hover:enabled,
+      select:hover {
+        border-color: var(--green);
+      }
+      :focus-visible {
+        outline: 3px solid #83bdff;
+        outline-offset: 3px;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      button[aria-pressed="true"] {
+        background: #13372b;
+        color: var(--green);
+        border-color: #288b61;
+      }
+      input[type="search"] {
+        flex: 1;
+        min-width: 12em;
+      }
+      #groups {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+        gap: 16px;
+      }
+      section {
+        border: 1px solid var(--edge);
+        border-radius: 16px;
+        background: #10191f;
+        overflow: hidden;
+      }
+      section:first-child {
+        grid-column: 1/-1;
+        border-color: #346452;
+      }
+      section:first-child .items {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .heading {
+        padding: 14px 18px;
+        justify-content: space-between;
+        background: #142129;
+      }
+      h2 {
+        font-size: 17px;
+        letter-spacing: -0.02em;
+        margin: 0;
+      }
+      .heading button {
+        font-size: 13px;
+        color: var(--green);
+        padding: 5px 9px;
+        min-height: 34px;
+        background: transparent;
+      }
+      label {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 13px 18px;
+        border-top: 1px solid #ffffff0d;
+        font-size: 14px;
+        min-height: 50px;
+      }
+      label:hover {
+        background: #ffffff06;
+      }
+      label:has(:checked) {
+        background: #122e25;
+      }
+      input[type="checkbox"] {
+        accent-color: var(--green);
+        margin: 1px 0 0;
+        width: 19px;
+        height: 19px;
+        flex: none;
+      }
+      code {
+        font-size: 12px;
+        color: var(--muted);
+        margin-right: 6px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      footer {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: #10191ff7;
+        border-top: 1px solid #34434c;
+        box-shadow: 0 -6px 24px #0003;
+      }
+      .bar {
+        width: 100%;
+        max-width: 1080px;
+        margin: auto;
+        padding: 14px 22px calc(14px + env(safe-area-inset-bottom));
+      }
+      .summary {
+        margin-right: auto;
+      }
+      #status {
+        font-size: 12px;
+      }
+      #copy {
+        background: var(--green);
+        border-color: transparent;
+        color: #071a12;
+      }
+      dialog {
+        width: min(560px, 94%);
+        background: #10191f;
+        border: 1px solid var(--edge);
+        border-radius: 16px;
+        padding: 22px;
+      }
+      dialog::backdrop {
+        background: #000b;
+      }
+      textarea {
+        width: 100%;
+        margin: 15px 0;
+      }
+      @media (max-width: 720px) {
+        main {
+          padding: 24px 14px 155px;
+        }
+        #groups,
+        section:first-child .items {
+          grid-template-columns: 1fr;
+        }
+        .bar {
+          padding-inline: 14px;
+          gap: 8px;
+        }
+        .summary {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          justify-content: space-between;
+        }
+        #copy {
+          flex: 1;
+        }
+        nav {
+          gap: 8px;
+        }
+        nav input {
+          width: 100%;
+          flex-basis: 100% !important;
+        }
+        select {
+          flex: 1;
+          min-width: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <small>GYRALIS &nbsp; / &nbsp; DEC 22, 2026</small>
+        <h1>Choose upgrades</h1>
+        <p>
+          Tick the tasks you want to work on. Copy your selection and paste it
+          into chat.
+        </p>
+      </header>
+      <nav aria-label="Filter upgrades">
+        <input
+          id="search"
+          type="search"
+          placeholder="Search tasks or IDs"
+          aria-label="Search tasks or IDs"
+        />
+        <select id="area" aria-label="Page or area">
+          <option value="">All areas</option>
+        </select>
+        <button id="only" aria-pressed="false">Selected only</button>
+      </nav>
+      <div id="groups"></div>
+      <p id="empty" hidden>
+        No matching tasks. <button id="show">Show all tasks</button>
+      </p>
+      <noscript
+        >Open this file in a browser with JavaScript enabled to select
+        tasks.</noscript
+      >
+    </main>
+    <footer>
+      <div class="bar">
+        <div class="summary">
+          <strong id="count" aria-live="polite"></strong>
+          <p id="status" role="status"></p>
+        </div>
+        <button id="clear">Clear selection</button>
+        <button id="copy">Copy selection</button>
+      </div>
+    </footer>
+    <dialog id="manual">
+      <h2>Copy these tasks into chat</h2>
+      <textarea
+        id="output"
+        aria-label="Your selected tasks"
+        rows="10"
+        readonly
+      ></textarea>
+      <form method="dialog"><button>Close</button></form>
+    </dialog>
+    <script>
+      const groups = [
+        [
+          "Season 1 · Launch",
+          [
+            ["S01", "Configure Season 1 scoring and UTC dates."],
+            ["S02", "Connect registration and refunds to live transactions."],
+            ["S03", "Save registration per wallet across visits."],
+            ["S04", "Connect live Season Points and rankings across pages."],
+            ["S05", "Resolve the 28-day versus 30-day streak bonus."],
+            ["S06", "Confirm eligible Loops and the Rule of 3 roster."],
+            [
+              "S07",
+              "Deploy and configure All Gardens Communities for Claim Race.",
+            ],
+            [
+              "S08",
+              "Confirm Weekend Ritual dates and enable registration and claims.",
+            ],
+            [
+              "S09",
+              "Advance Season progress daily, including on pages left open.",
+            ],
+            [
+              "S10",
+              "Finalize prizes, winner ordering, ties and late-entry rules.",
+            ],
+          ],
+        ],
+        [
+          "Landing",
+          [
+            ["L01", "Add Explore Loops to the hero."],
+            ["L02", "Shorten the introduction."],
+            ["L03", "Replace the hardcoded June statistics fallback."],
+            ["L04", "Change “verified humans” to “registered wallets”."],
+            ["L05", "Show distributed amounts by token."],
+          ],
+        ],
+        [
+          "Explore",
+          [
+            ["E01", "Replace November reward examples with current estimates."],
+            ["E02", "Label per-wallet amounts on Loop cards."],
+            [
+              "E03",
+              "Fix the Superfluid filter pointing to archived True Loopers.",
+            ],
+            ["E04", "Clear the search input when clearing filters."],
+            ["E05", "Show View all Loops when more than three are active."],
+            ["E06", "Personalize For You using wallet activity."],
+          ],
+        ],
+        [
+          "Loops",
+          [
+            [
+              "LOOPS-002",
+              "Retry when the timer reaches zero before the chain advances.",
+            ],
+            ["LOOPS-003", "Skip unused Gnosis requests after claims."],
+            [
+              "LOOPS-004",
+              "Align Soneium test cards with registration support.",
+            ],
+            ["LOOPS-005", "Simplify the introductory banner."],
+            ["LOOPS-006", "Highlight claimable cards with a green border."],
+            ["LOOPS-007", "Sort cards by action availability."],
+            ["LOOPS-008", "Connect claim streaks to the January Season."],
+          ],
+        ],
+        [
+          "Games",
+          [
+            ["G01", "Replace GTD Prize Pool with Guaranteed prize pool."],
+            ["G02", "Show reward conditions beside SP amounts."],
+            ["G03", "Use consistent status badges across games."],
+            [
+              "GAMES-001",
+              "Show when Half Season In can no longer be completed.",
+            ],
+            [
+              "GAMES-008",
+              "Make calendar days easy to inspect on touchscreens.",
+            ],
+            ["GAMES-009", "Restore focus after closing a game dialog."],
+            ["GAMES-005", "Handle missing Weekend Ritual records safely."],
+            ["G08", "Update the Season header automatically at kickoff."],
+          ],
+        ],
+        [
+          "Milestones",
+          [
+            ["M01", "Advance wallet targets when goals are reached."],
+            ["M02", "Advance HNY targets when goals are reached."],
+            ["M03", "Record achievement dates."],
+            ["M04", "Add milestones for returning participants."],
+          ],
+        ],
+        [
+          "Leaderboard",
+          [
+            ["B01", "Fix pagination for wallet searches."],
+            ["B02", "Show real rankings under By Loop."],
+            ["B03", "Add Find my rank."],
+            ["B04", "Highlight the connected wallet."],
+            ["B05", "Add gold, silver and bronze accents for the top three."],
+            ["B06", "Remove repeated headings."],
+          ],
+        ],
+        [
+          "Profile",
+          [
+            ["P01", "Replace the demo profile with a Connect wallet prompt."],
+            ["P02", "Shorten the profile introduction."],
+            ["P03", "Merge Activity into Overview."],
+            ["P04", "Show global rank."],
+            ["P05", "Improve the header and level display."],
+            ["P06", "Distinguish public profiles from your own in the copy."],
+            ["P07", "Show Season stats for the wallet being viewed."],
+            ["P08", "Add a personal claim calendar."],
+            ["P09", "Add profile sharing."],
+            ["P10", "Show achievement completion dates."],
+            ["P11", "Show personal reward history by token."],
+          ],
+        ],
+        [
+          "Dashboard",
+          [
+            [
+              "DASH-003",
+              "Verify Base indexing recovery for Dashboard and Milestones.",
+            ],
+            ["DASH-006", "Explain how claim rate is calculated."],
+            ["DASH-007", "Preserve chart history during outages."],
+            ["DASH-008", "Detect stalled indexing."],
+            ["DASH-009", "Optimize retries and share token metadata."],
+            ["DASH-010", "Page through long Loop histories."],
+            ["DASH-011", "Show readable indexing timestamps."],
+          ],
+        ],
+        [
+          "Dashboard · Retention",
+          [
+            ["R01", "Count wallets with at least 5 claims."],
+            ["R02", "Count wallets with at least 10 claims."],
+            ["R03", "Count wallets with at least 30 claims."],
+            ["R04", "Count wallets with at least 100 claims."],
+            ["R05", "Show active wallets over 7 days."],
+            ["R06", "Show active wallets over 30 days."],
+            ["R07", "Count wallets participating in multiple Loops."],
+            ["R08", "Show average claims per claiming wallet."],
+          ],
+        ],
+        [
+          "Eligibilities",
+          [
+            ["Q01", "Rename the page to Loop requirements."],
+            ["Q02", "Remove archived Markee from active instructions."],
+            ["Q03", "Update RWAGMI instructions."],
+            ["Q04", "Share requirements with the Loops dialog."],
+            ["Q05", "Simplify the hero and provider cards."],
+          ],
+        ],
+        [
+          "Right sidebar",
+          [
+            ["A01", "Move Latest Activity above Markee."],
+            ["A02", "Hide placeholder Markee values."],
+            [
+              "A03",
+              "Distinguish unavailable activity from no recent activity.",
+            ],
+            ["A04", "Check Season transitions on December 25 and January 1."],
+          ],
+        ],
+        [
+          "GyraHub",
+          [
+            ["H01", "Shorten the introduction."],
+            ["H02", "Show “Score update requested” while refreshing."],
+            ["H03", "Show “Score updated” after the new result arrives."],
+          ],
+        ],
+        [
+          "Platform",
+          [
+            ["X01", "Add claim reminders."],
+            ["X02", "Add notifications for upcoming Loops."],
+            ["X03", "Verify desktop and mobile layouts in a browser."],
+            ["X04", "Check keyboard navigation and accessibility."],
+          ],
+        ],
+      ]
+      const byId = (id) => document.getElementById(id)
+      const storageKey = "gyralis.upgrades.2026-12-22"
+      const rows = [],
+        sections = []
+      let saved = new Set(),
+        local = true,
+        undo = null
+      try {
+        saved = new Set(JSON.parse(localStorage.getItem(storageKey) || "[]"))
+      } catch {
+        local = false
+      }
+      function add(parent, tag, text) {
+        const node = document.createElement(tag)
+        if (text) node.textContent = text
+        parent.append(node)
+        return node
+      }
+      for (const [name, tasks] of groups) {
+        byId("area").add(new Option(name, name))
+        const panel = add(byId("groups"), "section")
+        const heading = add(panel, "div")
+        heading.className = "heading"
+        add(heading, "h2", name)
+        const toggle = add(heading, "button")
+        const items = add(panel, "div")
+        items.className = "items"
+        const entries = tasks.map(([id, text]) => {
+          const label = add(items, "label")
+          const box = add(label, "input")
+          box.type = "checkbox"
+          box.checked = saved.has(id)
+          box.onchange = changed
+          const copy = add(label, "span")
+          add(copy, "code", id)
+          copy.append(text)
+          const row = { id, text, box, label, name }
+          rows.push(row)
+          return row
+        })
+        toggle.onclick = () => {
+          const visible = entries.filter((row) => !row.label.hidden)
+          const check = !visible.every((row) => row.box.checked)
+          for (const row of visible) row.box.checked = check
+          changed()
+        }
+        sections.push({ name, panel, entries, toggle })
+      }
+      function selected() {
+        return rows.filter((row) => row.box.checked)
+      }
+      function changed() {
+        undo = null
+        save()
+      }
+      function save() {
+        try {
+          localStorage.setItem(
+            storageKey,
+            JSON.stringify(selected().map((row) => row.id))
+          )
+          local = true
+        } catch {
+          local = false
+        }
+        update()
+      }
+      function update() {
+        const query = byId("search").value.trim().toLowerCase()
+        const area = byId("area").value
+        const only = byId("only").getAttribute("aria-pressed") === "true"
+        for (const row of rows) {
+          row.label.hidden = Boolean(
+            (area && area !== row.name) ||
+              (only && !row.box.checked) ||
+              ![row.name, row.id, row.text]
+                .join(" ")
+                .toLowerCase()
+                .includes(query)
+          )
+        }
+        for (const { panel, entries, toggle, name } of sections) {
+          const visible = entries.filter((row) => !row.label.hidden)
+          panel.hidden = !visible.length
+          const action = visible.every((row) => row.box.checked)
+            ? "Deselect"
+            : "Select"
+          toggle.textContent =
+            action + (visible.length === entries.length ? " all" : " visible")
+          toggle.setAttribute("aria-label", toggle.textContent + " in " + name)
+        }
+        const n = selected().length
+        byId("empty").hidden = rows.some((row) => !row.label.hidden)
+        byId("count").textContent = n + " of " + rows.length + " selected"
+        byId("status").textContent = local
+          ? "Saved in this browser"
+          : "This session only"
+        byId("clear").textContent = undo ? "Undo clear" : "Clear selection"
+        byId("clear").disabled = !n && !undo
+        byId("copy").disabled = !n
+      }
+      byId("search").oninput = update
+      byId("area").onchange = update
+      byId("only").onclick = () => {
+        const btn = byId("only")
+        btn.setAttribute(
+          "aria-pressed",
+          String(btn.getAttribute("aria-pressed") !== "true")
+        )
+        update()
+      }
+      byId("show").onclick = () => {
+        byId("search").value = ""
+        byId("area").value = ""
+        byId("only").setAttribute("aria-pressed", "false")
+        update()
+      }
+      byId("clear").onclick = () => {
+        if (undo) {
+          for (const row of undo) row.box.checked = true
+          undo = null
+        } else {
+          undo = selected()
+          for (const row of undo) row.box.checked = false
+        }
+        save()
+      }
+      byId("copy").onclick = async () => {
+        const lines = selected().map(
+          (row) => "- " + row.name + " [" + row.id + "] " + row.text
+        )
+        const message = ["Please work on these Gyralis tasks.", ...lines].join(
+          "\n"
+        )
+        try {
+          await navigator.clipboard.writeText(message)
+          byId("status").textContent = "Copied. Paste into chat."
+        } catch {
+          byId("output").value = message
+          byId("manual").showModal()
+          byId("output").select()
+        }
+      }
+      update()
+    </script>
+  </body>
+</html>

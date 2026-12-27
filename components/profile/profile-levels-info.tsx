@@ -1,4 +1,5 @@
-import { FaExternalLinkAlt, FaInfoCircle } from "react-icons/fa"
+import { FaExternalLinkAlt } from "react-icons/fa"
+import { LuInfo } from "react-icons/lu"
 
 import { ProfileDetails } from "@/components/profile/profile-details"
 
@@ -14,7 +15,7 @@ export function ProfileLevelsInfo() {
           aria-label="About beta Looper levels"
           className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
-          <FaInfoCircle className="size-4" aria-hidden="true" />
+          <LuInfo className="size-4" aria-hidden="true" />
         </button>
       }
     >

@@ -8,6 +8,9 @@ dependencies:
   '@connext/sdk':
     specifier: 2.0.4-alpha.2
     version: 2.0.4-alpha.2(sinon@21.0.2)(ts-node@10.9.2)(typescript@5.9.3)
+  '@markee_team/sdk':
+    specifier: 0.1.0-beta.26
+    version: 0.1.0-beta.26(react@18.3.1)
   '@prisma/client':
     specifier: 4.16.2
     version: 4.16.2(prisma@4.16.2)
@@ -4811,7 +4814,7 @@ packages:
       yargs: 17.7.2
     optionalDependencies:
       node-libcurl: 4.1.0
-      uWebSockets.js: github.com/uNetworking/uWebSockets.js/dddd8ffd1b2c28a66022160923ca92f064cdacb4
+      uWebSockets.js: github.com/uNetworking/uWebSockets.js/c452ac24524cac8eedc6c08b3025038c6e349712
     transitivePeerDependencies:
       - bufferutil
       - encoding
@@ -6130,6 +6133,18 @@ packages:
       - supports-color
     dev: true
     optional: true
+
+  /@markee_team/sdk@0.1.0-beta.26(react@18.3.1):
+    resolution: {integrity: sha512-Z3zWfJ4YzQpl/b37gRwdz/LSRQeHBLCEiRy4Kf3rH6uuN5Cjnz3UF7EceCiegLBe1d/K6cdQ09B/99AB/L5ZBw==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      react: ^18.2.0 || ^19.0.0
+    peerDependenciesMeta:
+      react:
+        optional: true
+    dependencies:
+      react: 18.3.1
+    dev: false
 
   /@maticnetwork/maticjs-web3@1.0.4(@maticnetwork/maticjs@3.6.0-beta.11):
     resolution: {integrity: sha512-cMnp42jjGNfVZRL80yUYfD9abcyUC2VpKvjFQtU44A3A0M9sbCtOOMMkE4k8FWoccxIPi891rtc+nowdNahKxg==}
@@ -23762,10 +23777,10 @@ packages:
     dev: true
     optional: true
 
-  github.com/uNetworking/uWebSockets.js/dddd8ffd1b2c28a66022160923ca92f064cdacb4:
-    resolution: {tarball: https://codeload.github.com/uNetworking/uWebSockets.js/tar.gz/dddd8ffd1b2c28a66022160923ca92f064cdacb4}
+  github.com/uNetworking/uWebSockets.js/c452ac24524cac8eedc6c08b3025038c6e349712:
+    resolution: {tarball: https://codeload.github.com/uNetworking/uWebSockets.js/tar.gz/c452ac24524cac8eedc6c08b3025038c6e349712}
     name: uWebSockets.js
-    version: 20.69.0
+    version: 20.72.0
     requiresBuild: true
     dev: true
     optional: true

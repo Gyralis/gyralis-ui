@@ -89,8 +89,15 @@
 }
 
 @layer base {
-  .app-shell-background {
+  /* The browser exposes the document canvas beyond the scroll limits. */
+  html {
+    background-color: #090f13;
+  }
+  html.light {
     background-color: hsl(var(--background));
+  }
+  .app-shell-background {
+    background-color: inherit;
     background-image: radial-gradient(
         circle at top left,
         hsl(var(--primary) / 0.34),

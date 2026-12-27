@@ -26,7 +26,7 @@ export const siteConfig: SiteConfig = {
   localeDefault: "en",
   links: {
     docs: "",
-    discord: "",
+    discord: "https://discord.gg/9shxYYHsaT",
     twitter: "https://x.com/gyralis_xyz",
     github: "https://github.com/orgs/Gyralis/repositories",
   },

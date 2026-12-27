@@ -15,6 +15,24 @@ import {
 } from "viem"
 import { base, gnosis } from "viem/chains"
 
+import archive from "./base-archive.json"
+import {
+  communityTotals,
+  walletRetention,
+  type ChainSnapshot,
+  type CommunityCoverage,
+  type IndexedLoop,
+  type Network,
+  type WalletTotals,
+} from "./community"
+import { chartPeriods, completedPeriods } from "./completed-periods"
+import {
+  HistoryMismatch,
+  readEventHistory,
+  type EventHistory,
+  type IndexedEvent,
+} from "./event-history"
+import { COMMUNITY_CACHE_SECONDS, networkReader } from "./network-cache"
 import type {
   DashboardCurrentPeriodOverview,
   DashboardDistributionByPeriodRow,
@@ -27,7 +45,6 @@ import type {
   GetDashboardDataOptions,
 } from "./types"
 
-const REVALIDATE_SECONDS = 300
 const EVENT_PAGE_SIZE = 1000
 const DEFAULT_PERIODS_BACK = 7
 
@@ -43,6 +60,16 @@ const erc20Abi = parseAbi([
 ])
 
 const liveLoopSources = {
+  rwagmi: {
+    subgraphId: "0xe714bc7f58726490a15d2197bcded598223f5319",
+    address: "0xe714bc7F58726490a15d2197BCded598223f5319",
+    chain: base,
+    contractType: "loop",
+    fallbackTokenSymbol: "RWAGMI",
+    fallbackTokenDecimals: 18,
+    payoutTokenAddress: null,
+    getEndpoint: () => env.GYRALIS_BASE_SUBGRAPH_URL,
+  },
   "true-loopers": {
     subgraphId: "0xb7902fae80eb57abac621dc68eb30ffff42f76f0",
     address: "0xb7902fAE80EB57aBac621dc68eb30FFff42F76F0",
@@ -104,13 +131,6 @@ interface SubgraphLoop {
   periods: SubgraphPeriod[]
 }
 
-interface SubgraphEvent {
-  id: string
-  periodNumber: string
-  timestamp: string
-  account: { id: string }
-}
-
 interface LoopSchedule {
   currentPeriod: number
   firstPeriodStart: bigint
@@ -123,14 +143,29 @@ interface LoopSchedule {
 interface LiveLoopData {
   loopKey: DashboardLoopKey
   loop: SubgraphLoop
-  registerEvents: SubgraphEvent[]
-  claimEvents: SubgraphEvent[]
+  history: EventHistory
   schedule: LoopSchedule
 }
 
-const dashboardQuery = `
-  query Dashboard($loopIds: [ID!]!) {
-    _meta { block { number } hasIndexingErrors }
+interface DashboardIndex {
+  _meta: {
+    deployment: string
+    block: { number: number; hash: string; timestamp: number | null }
+    hasIndexingErrors: boolean
+  }
+  previous?: { block: { number: number; hash: string } }
+  loops: SubgraphLoop[]
+}
+
+function dashboardQuery(checkpoint: boolean) {
+  return `
+  query Dashboard($loopIds: [ID!]!${checkpoint ? ", $hash: Bytes!" : ""}) {
+    _meta { deployment block { number hash timestamp } hasIndexingErrors }
+    ${
+      checkpoint
+        ? "previous: _meta(block: { hash: $hash }) { block { number hash } }"
+        : ""
+    }
     loops(where: { id_in: $loopIds }, orderBy: id, orderDirection: asc) {
       id
       token
@@ -146,19 +181,29 @@ const dashboardQuery = `
     }
   }
 `
+}
 
-function eventQuery(entity: "registerEvents" | "claimEvents") {
+function eventQuery(
+  entity: "registerEvents" | "claimEvents",
+  incremental: boolean
+) {
   return `
-    query Events($loopId: ID!, $first: Int!, $afterId: ID!) {
+    query Events($loopId: ID!, $first: Int!, $afterId: ID!, $blockNumber: Int!${
+      incremental ? ", $afterBlock: BigInt!" : ""
+    }) {
       ${entity}(
+        block: { number: $blockNumber }
         first: $first
         orderBy: id
         orderDirection: asc
-        where: { loop: $loopId, id_gt: $afterId }
+        where: { loop: $loopId, id_gt: $afterId${
+          incremental ? ", blockNumber_gt: $afterBlock" : ""
+        } }
       ) {
         id
         periodNumber
         timestamp
+        ${entity === "claimEvents" ? "payout" : ""}
         account { id }
       }
     }
@@ -174,7 +219,8 @@ async function querySubgraph<T>(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ query, variables }),
-    next: { revalidate: REVALIDATE_SECONDS },
+    cache: "no-store",
+    signal: AbortSignal.timeout(10000),
   })
   if (!response.ok) {
     throw new Error(
@@ -195,28 +241,58 @@ async function querySubgraph<T>(
   return payload.data
 }
 
-async function fetchAllEvents(
+async function fetchEvents(
   endpoint: string,
   entity: "registerEvents" | "claimEvents",
-  loopId: string
-): Promise<SubgraphEvent[]> {
-  const events: SubgraphEvent[] = []
+  loopId: string,
+  blockNumber: number,
+  expected: number,
+  afterBlock?: number
+): Promise<IndexedEvent[]> {
+  const events: IndexedEvent[] = []
   let afterId = ""
 
-  for (;;) {
-    const data = await querySubgraph<Record<typeof entity, SubgraphEvent[]>>(
+  if (!Number.isSafeInteger(expected) || expected < 0)
+    throw new Error("Invalid Loop totals")
+  while (events.length < expected) {
+    const data = await querySubgraph<Record<typeof entity, IndexedEvent[]>>(
       endpoint,
-      eventQuery(entity),
-      { loopId, first: EVENT_PAGE_SIZE, afterId }
+      eventQuery(entity, afterBlock != null),
+      {
+        loopId,
+        blockNumber,
+        first: EVENT_PAGE_SIZE,
+        afterId,
+        afterBlock: afterBlock?.toString(),
+      }
     )
     const page = data[entity]
-    events.push(...page)
-    if (page.length < EVENT_PAGE_SIZE) return events
-    afterId = page[page.length - 1]?.id ?? afterId
+    if (!page.length) throw new HistoryMismatch("Missing indexed events")
+    for (const event of page) {
+      if (
+        event.id <= afterId ||
+        !/^\d+$/.test(event.periodNumber) ||
+        !/^\d+$/.test(event.timestamp) ||
+        !/^0x[0-9a-f]{40}$/i.test(event.account.id) ||
+        (entity === "claimEvents" && !/^\d+$/.test(event.payout ?? ""))
+      )
+        throw new HistoryMismatch("Invalid indexed event")
+      afterId = event.id
+      events.push(event)
+    }
   }
+  if (events.length !== expected)
+    throw new HistoryMismatch("Event count mismatch")
+  return events
 }
 
+type TokenMetadataCache = Map<
+  string,
+  Promise<[PromiseSettledResult<string>, PromiseSettledResult<number>]>
+>
+
 async function fetchLoopSchedule(
+  metadata: TokenMetadataCache,
   source: LiveLoopSource,
   fallbackPeriod: number,
   fallbackToken: string | null
@@ -252,18 +328,24 @@ async function fetchLoopSchedule(
       }),
     ])
     const tokenAddress = source.payoutTokenAddress ?? details[0]
-    const [tokenSymbolResult, tokenDecimalsResult] = await Promise.allSettled([
-      client.readContract({
-        address: tokenAddress,
-        abi: erc20Abi,
-        functionName: "symbol",
-      }),
-      client.readContract({
-        address: tokenAddress,
-        abi: erc20Abi,
-        functionName: "decimals",
-      }),
-    ])
+    const key = `${source.chain.id}:${tokenAddress.toLowerCase()}`
+    let pending = metadata.get(key)
+    if (!pending) {
+      pending = Promise.allSettled([
+        client.readContract({
+          address: tokenAddress,
+          abi: erc20Abi,
+          functionName: "symbol",
+        }),
+        client.readContract({
+          address: tokenAddress,
+          abi: erc20Abi,
+          functionName: "decimals",
+        }),
+      ])
+      metadata.set(key, pending)
+    }
+    const [tokenSymbolResult, tokenDecimalsResult] = await pending
     const tokenSymbol =
       tokenSymbolResult.status === "fulfilled"
         ? tokenSymbolResult.value
@@ -311,13 +393,6 @@ function percent(numerator: number, denominator: number): number | null {
   return Number(((numerator / denominator) * 100).toFixed(2))
 }
 
-function eventTimestamp(events: SubgraphEvent[]): number {
-  return events.reduce(
-    (latest, event) => Math.max(latest, Number(event.timestamp)),
-    0
-  )
-}
-
 function periodWindow(schedule: LoopSchedule, period: number) {
   if (schedule.firstPeriodStart === 0n || schedule.periodLength === 0n) {
     return { start: null, end: null }
@@ -344,18 +419,9 @@ const longDate = new Intl.DateTimeFormat("en-US", {
 })
 
 function buildPeriodStats(data: LiveLoopData): DashboardPeriodStats[] {
-  const firstRegistrationPeriod = new Map<string, number>()
-  for (const event of data.registerEvents) {
-    const account = event.account.id.toLowerCase()
-    const period = Number(event.periodNumber)
-    const current = firstRegistrationPeriod.get(account)
-    if (current == null || period < current)
-      firstRegistrationPeriod.set(account, period)
-  }
-
   let cumulativeUniqueUsers = 0
   const newUsersByPeriod = new Map<number, number>()
-  for (const period of firstRegistrationPeriod.values()) {
+  for (const period of Object.values(data.history.firstRegistrationPeriods)) {
     newUsersByPeriod.set(period, (newUsersByPeriod.get(period) ?? 0) + 1)
   }
 
@@ -433,12 +499,8 @@ function sumDecimalAmounts(amounts: string[]): string {
 
 function buildLoopSummary(data: LiveLoopData): DashboardLoopSummary {
   const periods = buildPeriodStats(data)
-  const uniqueUsers = new Set(
-    data.registerEvents.map((event) => event.account.id.toLowerCase())
-  )
-  const uniqueClaimUsers = new Set(
-    data.claimEvents.map((event) => event.account.id.toLowerCase())
-  )
+  const registered = Object.keys(data.history.firstRegistrationPeriods)
+  const claimed = new Set(Object.keys(data.history.claims))
   const registrations = Number(data.loop.registersCount)
   const claims = Number(data.loop.claimsCount)
   const totalDistributedAmount = sumAmounts(periods, "totalRegisteredAmount")
@@ -447,22 +509,18 @@ function buildLoopSummary(data: LiveLoopData): DashboardLoopSummary {
     data.schedule.tokenDecimals
   )
   const totalUnclaimedAmount = sumAmounts(periods, "totalUnclaimedAmount")
-  const latestTimestamp = Math.max(
-    eventTimestamp(data.registerEvents),
-    eventTimestamp(data.claimEvents)
-  )
+  const latestTimestamp = data.history.latestTimestamp
 
   return {
     loopKey: data.loopKey,
     meta: loopDashboardMeta[data.loopKey],
     currentPeriod: data.schedule.currentPeriod,
     lastProcessedPeriod: data.schedule.currentPeriod,
-    uniqueUserCount: uniqueUsers.size,
-    uniqueClaimUserCount: uniqueClaimUsers.size,
-    registeredButNeverClaimedCount: Math.max(
-      uniqueUsers.size - uniqueClaimUsers.size,
-      0
-    ),
+    uniqueUserCount: registered.length,
+    uniqueClaimUserCount: claimed.size,
+    registeredButNeverClaimedCount: registered.filter(
+      (wallet) => !claimed.has(wallet)
+    ).length,
     claimParticipationRatePercent: percent(claims, registrations),
     totalRegistrationsCount: registrations,
     totalClaimsCount: claims,
@@ -502,7 +560,7 @@ function buildMetricRows(
           const period = loop.periods.find(
             (item) => item.period === periodNumber
           )
-          return [loop.loopKey, period ? select(period) : 0]
+          return [loop.loopKey, period ? select(period) : null]
         })
       ),
     }
@@ -565,108 +623,255 @@ function buildCurrentPeriodOverview(
   }
 }
 
-async function loadDashboardPageData(
-  options: GetDashboardDataOptions = {}
-): Promise<DashboardPageData> {
-  const requestedLoopKeys = (
-    options.loopKeys?.length ? options.loopKeys : [...defaultDashboardLoopKeys]
-  ).filter(
-    (key): key is keyof typeof liveLoopSources =>
-      loopDashboardMeta[key]?.isVisibleInDashboard && key in liveLoopSources
-  )
-  const configuredSources = requestedLoopKeys
-    .map((loopKey) => ({
-      loopKey,
-      source: liveLoopSources[loopKey],
-      endpoint: liveLoopSources[loopKey].getEndpoint(),
-    }))
-    .filter(
-      (
-        entry
-      ): entry is typeof entry & {
-        endpoint: string
-      } => Boolean(entry.endpoint)
-    )
-
-  if (!configuredSources.length) {
-    throw new Error(
-      "At least one dashboard subgraph endpoint must be configured"
-    )
-  }
-
-  const groups = new Map<
-    string,
-    {
-      endpoint: string
-      chain: Chain
-      sources: typeof configuredSources
-    }
-  >()
-  for (const entry of configuredSources) {
-    const groupKey = `${entry.source.chain.id}:${entry.endpoint}`
-    const group = groups.get(groupKey)
-    if (group) {
-      group.sources.push(entry)
-    } else {
-      groups.set(groupKey, {
-        endpoint: entry.endpoint,
-        chain: entry.source.chain as Chain,
-        sources: [entry],
-      })
-    }
-  }
-
-  const subgraphResults = await Promise.all(
-    [...groups.values()].map(async (group) => {
-      const dashboard = await querySubgraph<{
-        _meta: { block: { number: number }; hasIndexingErrors: boolean }
-        loops: SubgraphLoop[]
-      }>(group.endpoint, dashboardQuery, {
-        loopIds: group.sources.map((entry) => entry.source.subgraphId),
-      })
-      const liveLoops = await Promise.all(
-        group.sources.map(async (entry): Promise<LiveLoopData> => {
-          const { loopKey, source } = entry
-          // A loop entity is created by the subgraph only after its first
-          // activity event. Until then, its absence is the indexed zero state.
-          const loop: SubgraphLoop = dashboard.loops.find(
-            (item) => item.id.toLowerCase() === source.subgraphId.toLowerCase()
-          ) ?? {
-            id: source.subgraphId,
-            token: null,
-            registersCount: "0",
-            claimsCount: "0",
-            totalPayout: "0",
-            periods: [],
-          }
-          const fallbackPeriod = loop.periods.reduce(
-            (latest, period) =>
-              Number(period.totalClaims) > 0
-                ? Math.max(latest, Number(period.periodNumber))
-                : latest,
-            0
-          )
-          const [registerEvents, claimEvents, schedule] = await Promise.all([
-            fetchAllEvents(group.endpoint, "registerEvents", loop.id),
-            fetchAllEvents(group.endpoint, "claimEvents", loop.id),
-            fetchLoopSchedule(source, fallbackPeriod, loop.token),
-          ])
-          return { loopKey, loop, registerEvents, claimEvents, schedule }
-        })
-      )
+// Last verified public Base aggregates, used only when both the index and
+// the server cache are unavailable. This archive contains no wallet lists.
+function archivedBase(): ChainSnapshot {
+  return {
+    ...archive.snapshot,
+    network: "Base",
+    loops: archive.snapshot.loops.map((entry) => {
+      const loopKey = entry.summary.loopKey as DashboardLoopKey
       return {
-        chain: group.chain,
-        meta: dashboard._meta,
-        liveLoops,
+        ...entry,
+        summary: {
+          ...entry.summary,
+          loopKey,
+          meta: loopDashboardMeta[loopKey],
+        },
+      }
+    }),
+  }
+}
+
+async function loadNetwork(
+  network: Network,
+  previous?: ChainSnapshot
+): Promise<ChainSnapshot> {
+  const chain = network === "Base" ? base : gnosis
+  const loopKeys = defaultDashboardLoopKeys.filter(
+    (key) => liveLoopSources[key].chain.id === chain.id
+  )
+  const endpoint = liveLoopSources[loopKeys[0]].getEndpoint()
+  if (
+    !endpoint ||
+    (network === "Gnosis" && env.GYRALIS_SUBGRAPH_CHAIN_ID !== gnosis.id)
+  )
+    throw new Error("Missing network index")
+  const loopIds = loopKeys.map((key) => liveLoopSources[key].subgraphId)
+  // Check the prior block against this deployment before reusing wallet history.
+  // A missing checkpoint (e.g. after a reorg) falls back to a clean read.
+  const fullIndex = () =>
+    querySubgraph<DashboardIndex>(endpoint, dashboardQuery(false), { loopIds })
+  const dashboard = previous?.blockHash
+    ? await querySubgraph<DashboardIndex>(endpoint, dashboardQuery(true), {
+        loopIds,
+        hash: previous.blockHash,
+      }).catch((error: unknown) => {
+        // An unavailable checkpoint can follow a reorg. A transport failure
+        // should leave the previous snapshot in place until the next refresh.
+        if (
+          error instanceof Error &&
+          /(?:block|hash).*(?:not found|unknown|missing|not available)|(?:unknown|missing|no) block/i.test(
+            error.message
+          )
+        )
+          return fullIndex()
+        throw error
+      })
+    : await fullIndex()
+  const checkpoint =
+    previous?.blockHash &&
+    previous.deployment === dashboard._meta.deployment &&
+    previous.blockNumber === dashboard.previous?.block.number &&
+    previous.blockHash === dashboard.previous.block.hash
+      ? previous
+      : undefined
+  const blockNumber = dashboard._meta.block.number
+  if (
+    dashboard._meta.hasIndexingErrors !== false ||
+    !Number.isSafeInteger(blockNumber) ||
+    blockNumber < (previous?.blockNumber ?? 0)
+  )
+    throw new Error("Invalid indexed block")
+  const metadata: TokenMetadataCache = new Map()
+  const loops = await Promise.all(
+    loopKeys.map(async (loopKey): Promise<IndexedLoop> => {
+      const source = liveLoopSources[loopKey]
+      const loop = dashboard.loops.find(
+        (item) => item.id.toLowerCase() === source.subgraphId
+      )
+      if (!loop) throw new Error("Incomplete Loop index")
+      const fallbackPeriod = loop.periods.reduce(
+        (latest, period) =>
+          Number(period.totalClaims) > 0
+            ? Math.max(latest, Number(period.periodNumber))
+            : latest,
+        0
+      )
+      const priorLoop = checkpoint?.loops.find(
+        (item) => item.summary.loopKey === loopKey
+      )
+      const [history, schedule] = await Promise.all([
+        readEventHistory(
+          loop,
+          (entity, expected, after) =>
+            fetchEvents(
+              endpoint,
+              entity,
+              loop.id,
+              blockNumber,
+              expected,
+              after
+            ),
+          checkpoint && priorLoop
+            ? { block: checkpoint.blockNumber, loop: priorLoop }
+            : undefined
+        ),
+        fetchLoopSchedule(metadata, source, fallbackPeriod, loop.token),
+      ])
+      return {
+        summary: buildLoopSummary({ loopKey, loop, history, schedule }),
+        registrations: Object.keys(history.firstRegistrationPeriods),
+        firstRegistrationPeriods: history.firstRegistrationPeriods,
+        claims: history.claims,
+        lastActivityByWallet: history.lastActivityByWallet,
+        tokenAddress: schedule.tokenAddress,
+        tokenSymbol: schedule.tokenSymbol,
+        tokenDecimals: schedule.tokenDecimals,
       }
     })
   )
-  const liveLoops = subgraphResults.flatMap((result) => result.liveLoops)
+  return {
+    network,
+    chainId: chain.id,
+    blockNumber,
+    blockHash: dashboard._meta.block.hash,
+    blockTimestamp: dashboard._meta.block.timestamp ?? undefined,
+    deployment: dashboard._meta.deployment,
+    checkedAt: new Date().toISOString(),
+    loops,
+  }
+}
 
-  const loopSummaries = liveLoops.map(buildLoopSummary)
+// Keep failed refreshes out of the Data Cache. A failed index cannot evict
+// either its own verified history or the other network's newer snapshot.
+const refreshNetwork = networkReader(loadNetwork)
+const cachedNetwork = unstable_cache(
+  async (network: Network) => refreshNetwork(network),
+  ["community-by-chain-v2"],
+  { revalidate: COMMUNITY_CACHE_SECONDS }
+)
+
+async function getCommunityData(
+  options: GetDashboardDataOptions = {},
+  address?: string
+) {
+  const requested = options.loopKeys?.length
+    ? options.loopKeys
+    : defaultDashboardLoopKeys
+  const keys = requested.filter(
+    (key) =>
+      loopDashboardMeta[key]?.isVisibleInDashboard && key in liveLoopSources
+  )
+  const wanted = [
+    ...new Set(keys.map((key) => liveLoopSources[key].chain.name)),
+  ]
+  const results = await Promise.allSettled(
+    wanted.map((network) => cachedNetwork(network))
+  )
+  const snapshots: ChainSnapshot[] = results.flatMap((result) =>
+    result.status === "fulfilled" ? [result.value] : []
+  )
+  // A new server instance can reuse the checkpoint warmed by the shared Data Cache.
+  for (const snapshot of snapshots) refreshNetwork.remember(snapshot)
+  const unavailable: Network[] = []
+  let legacy: WalletTotals | undefined
+  for (const [index, result] of results.entries()) {
+    if (result.status === "fulfilled") continue
+    const network = wanted[index]
+    if (network === "Base") {
+      const saved = archivedBase()
+      const archivedKeys = saved.loops.map((loop) => loop.summary.loopKey)
+      const completeRoster =
+        keys.length === archivedKeys.length + 2 &&
+        [...archivedKeys, "1hive", "blockscout"].every((key) =>
+          keys.includes(key as DashboardLoopKey)
+        )
+      if (
+        (keys.length === 1 && archivedKeys.includes(keys[0])) ||
+        (completeRoster && snapshots.some((s) => s.network === "Gnosis"))
+      ) {
+        snapshots.push(saved)
+        if (completeRoster) legacy = archive.totals
+        continue
+      }
+    }
+    unavailable.push(network)
+  }
+  const loops = snapshots
+    .flatMap((s) => s.loops)
+    .filter((loop) => keys.includes(loop.summary.loopKey))
+  const totals = communityTotals(loops, legacy, address)
+  const coverage: CommunityCoverage = {
+    networks: snapshots.map((s) => s.network),
+    checkedAt: snapshots
+      .map((s) => s.checkedAt)
+      .sort()
+      .at(-1)!,
+    cached: snapshots
+      .filter(
+        (s) =>
+          Date.now() - Date.parse(s.checkedAt) >= COMMUNITY_CACHE_SECONDS * 1000
+      )
+      .map(({ network, checkedAt }) => ({ network, checkedAt })),
+    unavailable,
+    walletCountAsOf: legacy?.checkedAt,
+  }
+  const indexedBlocks = snapshots.map((s) => ({
+    chainId: s.chainId,
+    chainName: s.network,
+    blockNumber: s.blockNumber,
+    hasIndexingErrors: false,
+  }))
+  const cutoffs = new Map(
+    snapshots.map((snapshot) => [
+      snapshot.network,
+      snapshot.blockTimestamp ?? Date.parse(snapshot.checkedAt) / 1000,
+    ])
+  )
+  return { loops, totals, coverage, indexedBlocks, cutoffs }
+}
+
+export async function getCommunityStats(address?: string) {
+  const { totals, coverage } = await getCommunityData({}, address)
+  const { claims, registrations, loopers, claimers, hny, personal } = totals
+  return {
+    ...coverage,
+    claims,
+    registrations,
+    loopers,
+    claimers,
+    hny,
+    personal,
+  }
+}
+
+export async function getDashboardPageData(
+  options: GetDashboardDataOptions = {}
+): Promise<DashboardPageData> {
+  const { loops, totals, coverage, indexedBlocks, cutoffs } =
+    await getCommunityData(options)
+  const loopSummaries = loops.map((loop) => loop.summary)
   // Period numbers and cadences are chain-specific. The comparative charts stay
   // on the Gnosis cohort while all loop cards and claim totals are cross-chain.
-  const chartLoopSummaries = loopSummaries.filter(
+  const closedLoops = loopSummaries.map((loop) => ({
+    ...loop,
+    periods: completedPeriods(
+      loop,
+      cutoffs.get(loop.meta.chainName as Network) ?? 0
+    ),
+  }))
+  const chartLoopSummaries = closedLoops.filter(
     (loop) => loop.meta.chainName === "Gnosis"
   )
   const maxPeriod = chartLoopSummaries.reduce(
@@ -674,28 +879,8 @@ async function loadDashboardPageData(
     0
   )
   const periodsBack = options.periodsBack ?? DEFAULT_PERIODS_BACK
-  const periods = Array.from(
-    { length: Math.min(periodsBack, maxPeriod) },
-    (_, index) => maxPeriod - Math.min(periodsBack, maxPeriod) + 1 + index
-  )
-  const globalUsers = new Set(
-    liveLoops.flatMap((loop) =>
-      loop.registerEvents.map((event) => event.account.id.toLowerCase())
-    )
-  )
-  const globalClaimUsers = new Set(
-    liveLoops.flatMap((loop) =>
-      loop.claimEvents.map((event) => event.account.id.toLowerCase())
-    )
-  )
-  const totalRegistrations = loopSummaries.reduce(
-    (sum, loop) => sum + loop.totalRegistrationsCount,
-    0
-  )
-  const totalClaims = loopSummaries.reduce(
-    (sum, loop) => sum + loop.totalClaimsCount,
-    0
-  )
+  const periods = chartPeriods(chartLoopSummaries, periodsBack)
+  const { claims: totalClaims, registrations: totalRegistrations } = totals
   const tokenSummaryMap = new Map<
     string,
     DashboardTokenSummary & {
@@ -704,18 +889,14 @@ async function loadDashboardPageData(
       unclaimed: string
     }
   >()
-  for (const liveLoop of liveLoops) {
-    const summary = loopSummaries.find(
-      (loop) => loop.loopKey === liveLoop.loopKey
-    )
-    if (!summary) continue
-    const tokenKey = `${loopDashboardMeta[liveLoop.loopKey].chainName}:${(
-      liveLoop.schedule.tokenAddress ?? liveLoop.schedule.tokenSymbol
+  for (const { summary, tokenAddress, tokenSymbol, tokenDecimals } of loops) {
+    const tokenKey = `${summary.meta.chainName}:${(
+      tokenAddress ?? tokenSymbol
     ).toLowerCase()}`
     const current = tokenSummaryMap.get(tokenKey) ?? {
-      tokenAddress: liveLoop.schedule.tokenAddress,
-      tokenSymbol: liveLoop.schedule.tokenSymbol,
-      tokenDecimals: liveLoop.schedule.tokenDecimals,
+      tokenAddress,
+      tokenSymbol,
+      tokenDecimals,
       totalDistributedAmount: "0",
       totalClaimedAmount: "0",
       totalUnclaimedAmount: "0",
@@ -757,15 +938,11 @@ async function loadDashboardPageData(
 
   return {
     generatedAt,
-    indexedBlocks: subgraphResults.map((result) => ({
-      chainId: result.chain.id,
-      chainName: result.chain.name,
-      blockNumber: result.meta.block.number,
-      hasIndexingErrors: result.meta.hasIndexingErrors,
-    })),
+    indexedBlocks,
+    coverage,
     filters: {
-      selectedLoopKeys: configuredSources.map((entry) => entry.loopKey),
-      availableLoopKeys: configuredSources.map((entry) => entry.loopKey),
+      selectedLoopKeys: loopSummaries.map((loop) => loop.loopKey),
+      availableLoopKeys: loopSummaries.map((loop) => loop.loopKey),
       availablePeriodRange: {
         min: periods[0] ?? null,
         max: periods.at(-1) ?? null,
@@ -773,12 +950,12 @@ async function loadDashboardPageData(
       periodsBack,
     },
     overview: {
-      globalUniqueRegisteredUsers: globalUsers.size,
-      globalUniqueClaimUsers: globalClaimUsers.size,
-      globalRegisteredButNeverClaimedUsers: Math.max(
-        globalUsers.size - globalClaimUsers.size,
-        0
-      ),
+      retention: walletRetention(loops),
+      claimedHny: totals.hny,
+      globalUniqueRegisteredUsers: totals.loopers,
+      globalUniqueClaimUsers: totals.claimers,
+      walletConversionPercent: totals.walletConversionPercent,
+      globalRegisteredButNeverClaimedUsers: totals.registeredOnly,
       totalRegistrations,
       totalClaims,
       claimParticipationRatePercent: percent(totalClaims, totalRegistrations),
@@ -794,7 +971,7 @@ async function loadDashboardPageData(
       ),
     },
     currentPeriodOverview: buildCurrentPeriodOverview(
-      chartLoopSummaries,
+      loopSummaries.filter((loop) => loop.meta.chainName === "Gnosis"),
       maxPeriod
     ),
     loopSummaries,
@@ -838,8 +1015,11 @@ async function loadDashboardPageData(
         totalUnclaimedAmount: loop.totalUnclaimedAmount,
         claimedAmountRatePercent: loop.claimedAmountRatePercent,
       })),
-      periodSummary: loopSummaries.flatMap((loop) =>
-        loop.periods.slice(-periodsBack).map((period) => {
+      periodSummary: closedLoops.flatMap((loop) =>
+        (loop.meta.chainName === "Gnosis"
+          ? loop.periods.filter((entry) => periods.includes(entry.period))
+          : loop.periods.slice(-periodsBack)
+        ).map((period) => {
           return {
             period: period.period,
             periodEndedAtUnix: period.periodEndedAtUnix,
@@ -860,17 +1040,4 @@ async function loadDashboardPageData(
       ),
     },
   }
-}
-
-const getCachedDashboardPageData = unstable_cache(
-  loadDashboardPageData,
-  ["dashboard-page-data-v1"],
-  { revalidate: REVALIDATE_SECONDS }
-)
-
-export function getDashboardPageData(options: GetDashboardDataOptions = {}) {
-  return getCachedDashboardPageData({
-    loopKeys: options.loopKeys ?? [...defaultDashboardLoopKeys],
-    periodsBack: options.periodsBack ?? DEFAULT_PERIODS_BACK,
-  })
 }

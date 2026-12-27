@@ -2,6 +2,7 @@ interface GardensMembershipParams {
   subgraphEndpoint?: string
   communityAddress: string
   userAddress: string
+  signal?: AbortSignal
 }
 
 interface GardensMembershipResponse {
@@ -13,6 +14,7 @@ export async function checkGardensMembership({
   subgraphEndpoint,
   communityAddress,
   userAddress,
+  signal,
 }: GardensMembershipParams): Promise<boolean> {
   if (!subgraphEndpoint) {
     throw new Error("Gardens subgraph endpoint missing")
@@ -36,6 +38,7 @@ export async function checkGardensMembership({
   `
 
   const response = await fetch(subgraphEndpoint, {
+    signal,
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({

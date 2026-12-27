@@ -21,7 +21,7 @@ export async function getVerifiedStreakBonus(loop: ProfileLoopStats) {
     !getNextStreakMilestone(loop) ||
     !address ||
     !isAddress(address) ||
-    contractType === "archived"
+    !contractType
   ) {
     return null
   }
