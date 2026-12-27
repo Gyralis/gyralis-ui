@@ -87,11 +87,9 @@ export function RwagmiSetupAction({
       <div className="p-loop-token-intro">
         <span className="p-loop-token-step">One-time setup</span>
         <p>
-          {failed
-            ? state.result?.success === false
-              ? state.result.error
-              : "Review your token setup."
-            : "Add the token you created to get started."}
+          {state.result?.success === false
+            ? state.result.error
+            : "Add your token."}
         </p>
       </div>
       <button
@@ -104,9 +102,6 @@ export function RwagmiSetupAction({
       >
         {label}
       </button>
-      <p className="p-loop-token-storage">
-        {state.storageError ?? "Remembered for this wallet on this browser."}
-      </p>
     </div>
   )
 }

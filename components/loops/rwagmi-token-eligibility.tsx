@@ -14,6 +14,7 @@ import { LuExternalLink } from "react-icons/lu"
 import { useAccount } from "wagmi"
 
 import {
+  rwagmiAddressSchema,
   uncheckedRwagmiChecks,
   type RwagmiChecks,
 } from "@/lib/loops/rwagmi-eligibility"
@@ -43,6 +44,7 @@ interface RwagmiTokenEligibilityProps {
 
 const shorten = (address: string) =>
   `${address.slice(0, 6)}…${address.slice(-4)}`
+const tokenPage = (address: string) => `https://rwagmi.com/token/${address}`
 const statusLabels: Record<RwagmiChecks["passport"], string> = {
   passed: "Passed",
   failed: "Requirement unmet",
@@ -97,6 +99,9 @@ function WalletTokenEligibility({
   const [open, setOpen] = useState(false)
   const [input, setDraft] = useState<string>()
   const draft = input ?? state.token ?? ""
+  const token = rwagmiAddressSchema.safeParse(draft)
+  const isSavedToken =
+    token.success && token.data.toLowerCase() === state.token?.toLowerCase()
   const [inputError, setInputError] = useState<string>()
   const [now, setNow] = useState(Date.now)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -201,11 +206,27 @@ function WalletTokenEligibility({
         }}
       >
         <div className="space-y-2">
-          <label htmlFor={`${id}-token`} className="text-sm font-semibold">
-            Token address
-          </label>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+            <label htmlFor={`${id}-token`} className="text-sm font-semibold">
+              Token address
+            </label>
+            <a
+              href={
+                token.success
+                  ? tokenPage(token.data)
+                  : "https://rwagmi.com/tokens"
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-primary underline-offset-4 hover:underline focus-visible:underline"
+            >
+              {token.success ? "View on RWAGMI" : "Find on RWAGMI"}
+              <LuExternalLink className="size-3" aria-hidden="true" />
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </div>
           <Input
-            autoFocus={variant === "form"}
+            autoFocus
             id={`${id}-token`}
             value={draft}
             onChange={(event) => {
@@ -230,12 +251,13 @@ function WalletTokenEligibility({
             </p>
           ) : null}
         </div>
-        {draft.trim().toLowerCase() === state.token?.toLowerCase()
-          ? feedback
-          : null}
+        {isSavedToken ? (
+          feedback
+        ) : state.storageError ? (
+          <p className="text-sm text-muted-foreground">{state.storageError}</p>
+        ) : null}
         <DialogFooter className="w-full [&>div]:w-full">
-          {state.result?.success &&
-          draft.trim().toLowerCase() === state.token?.toLowerCase() ? (
+          {state.result?.success && isSavedToken ? (
             <Button
               requireWallet={false}
               variant="primary"
@@ -261,18 +283,6 @@ function WalletTokenEligibility({
           )}
         </DialogFooter>
       </form>
-      {compact && state.token ? (
-        <a
-          href={`https://rwagmi.com/token/${state.token}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex w-fit items-baseline gap-1 text-xs text-muted-foreground transition-colors hover:text-primary focus-visible:text-primary"
-          title="Token data page in RWAGMI app"
-        >
-          <span>Token data page in RWAGMI app</span>
-          <LuExternalLink className="size-3 shrink-0" aria-hidden="true" />
-        </a>
-      ) : null}
     </>
   )
   if (variant === "form") return form
@@ -308,7 +318,7 @@ function WalletTokenEligibility({
               <div className="min-w-0">
                 {state.token ? (
                   <a
-                    href={`https://rwagmi.com/token/${state.token}`}
+                    href={tokenPage(state.token)}
                     target="_blank"
                     rel="noopener noreferrer"
                     title={state.token}

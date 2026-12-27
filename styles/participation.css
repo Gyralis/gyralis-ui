@@ -1107,8 +1107,12 @@
   flex-direction: column;
   gap: 8px;
 }
-.p-loop-token-intro p,
-.p-loop-token-storage {
+.p-loop-token-intro {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.p-loop-token-intro p {
   margin: 0;
   color: var(--p-text-muted);
   font-size: 11px;
@@ -1116,17 +1120,12 @@
   overflow-wrap: anywhere;
 }
 .p-loop-token-step {
-  display: block;
-  margin-bottom: 3px;
+  flex: none;
   color: var(--p-text-primary);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-}
-.p-loop-token-storage {
-  font-size: 10px;
-  text-align: center;
 }
 .p-loop-token-saved {
   display: flex;
