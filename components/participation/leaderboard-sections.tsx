@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { LuArrowRight, LuInfo, LuTrophy } from "react-icons/lu"
 
+import { seasonNetwork } from "@/config/local-season"
 import {
   guaranteedPrizePool,
   seasonLabel,
@@ -13,8 +14,10 @@ import {
 
 import { FilterTabs, PageIntro } from "./participation-ui"
 import { useSeason } from "./season-context"
-import { SeasonScore } from "./season-panels"
+import { LocalSeasonPanel, SeasonScore } from "./season-panels"
 import { SeasonPointsValue } from "./season-points-value"
+
+const seasonTab = LocalSeasonPanel ? `${seasonNetwork} Season` : seasonLabel
 
 export function LeaderboardSections({ children }: { children: ReactNode }) {
   return (
@@ -31,11 +34,7 @@ function LeaderboardContent({ children }: { children: ReactNode }) {
   useEffect(() => {
     const view = params.get("view")
     setTab(
-      view === "season"
-        ? seasonLabel
-        : view === "loops"
-        ? "By Loop"
-        : "All time"
+      view === "season" ? seasonTab : view === "loops" ? "By Loop" : "All time"
     )
   }, [params])
   return (
@@ -43,18 +42,20 @@ function LeaderboardContent({ children }: { children: ReactNode }) {
       <PageIntro
         title="Leaderboard"
         description={
-          tab === seasonLabel
-            ? "Season Points (SP) rank this Season only. They do not increase all-time GP."
+          tab === seasonTab
+            ? LocalSeasonPanel
+              ? `Mock standings for the ${seasonNetwork} Season.`
+              : "Season Points (SP) rank this Season only. They do not increase all-time GP."
             : "All-time Gyralis participation rankings. Every return counts."
         }
       />
       <FilterTabs
-        items={["All time", seasonLabel, "By Loop"]}
+        items={["All time", seasonTab, "By Loop"]}
         value={tab}
         onChange={(value) => {
           setTab(value)
           router.replace(
-            value === seasonLabel
+            value === seasonTab
               ? "/leaderboard?view=season"
               : value === "By Loop"
               ? "/leaderboard?view=loops"
@@ -67,7 +68,12 @@ function LeaderboardContent({ children }: { children: ReactNode }) {
       {tab === "All time" && (
         <div className="p-legacy-view p-live-leaderboard">{children}</div>
       )}
-      {tab === seasonLabel && <SeasonStandings />}
+      {tab === seasonTab &&
+        (LocalSeasonPanel ? (
+          <LocalSeasonPanel expanded />
+        ) : (
+          <SeasonStandings />
+        ))}
       {tab === "By Loop" && (
         <section className="p-surface p-directory-intro">
           <div>

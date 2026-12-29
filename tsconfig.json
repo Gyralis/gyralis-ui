@@ -31,8 +31,10 @@
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",
+    ".season-mock/next/types/**/*.ts",
+    ".season-mock/gnosis-next/types/**/*.ts",
     "**/*.js",
     "*.cjs"
   ],
-  "exclude": ["node_modules", ".next", ".vscode", "generated"]
+  "exclude": ["node_modules", ".next", ".season-mock", ".vscode", "generated"]
 }

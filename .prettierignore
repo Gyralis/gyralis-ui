@@ -1,6 +1,7 @@
 dist
 node_modules
 .next
+.season-mock
 build
 pnpm-lock.yaml
 **/generated/**-wagmi.ts

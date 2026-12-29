@@ -5,6 +5,7 @@ import Image from "next/image"
 import { useRouter, useSearchParams } from "next/navigation"
 import { LuArrowRight, LuInfo, LuX } from "react-icons/lu"
 
+import { localSeasonEnabled } from "@/config/local-season"
 import { seasonGames } from "@/lib/participation/season-games"
 import { canEnter, canScore } from "@/lib/participation/season-preview"
 import {
@@ -84,31 +85,34 @@ function GamesContent() {
       )}
       {tab === "Season Games" && (
         <>
-          {!state.registered && state.phase !== "announced" && (
-            <div className="s-callout">
-              <LuInfo aria-hidden="true" />
-              <p>
-                {canEnter(state.phase)
-                  ? "Enter the Season to earn bonuses from Season Games. Eligible activity since the Season starts counts when you enter; there is no separate join step for each game."
-                  : "Season registration is closed. You can explore the rules for Season Games and continue earning available rewards in live Loops."}
-              </p>
-            </div>
-          )}
-          {(state.phase === "review" || state.phase === "prizes") && (
-            <div className="s-callout">
-              <LuInfo aria-hidden="true" />
-              <p>
-                The Season has ended. Your confirmed progress stays visible
-                while results follow the review process.{" "}
-                <button
-                  className="p-text-link"
-                  onClick={() => changeTab("Prizes & Rules")}
-                >
-                  Prizes & Rules <LuArrowRight aria-hidden="true" />
-                </button>
-              </p>
-            </div>
-          )}
+          {!localSeasonEnabled &&
+            !state.registered &&
+            state.phase !== "announced" && (
+              <div className="s-callout">
+                <LuInfo aria-hidden="true" />
+                <p>
+                  {canEnter(state.phase)
+                    ? "Enter the Season to earn bonuses from Season Games. Eligible activity since the Season starts counts when you enter; there is no separate join step for each game."
+                    : "Season registration is closed. You can explore the rules for Season Games and continue earning available rewards in live Loops."}
+                </p>
+              </div>
+            )}
+          {!localSeasonEnabled &&
+            (state.phase === "review" || state.phase === "prizes") && (
+              <div className="s-callout">
+                <LuInfo aria-hidden="true" />
+                <p>
+                  The Season has ended. Your confirmed progress stays visible
+                  while results follow the review process.{" "}
+                  <button
+                    className="p-text-link"
+                    onClick={() => changeTab("Prizes & Rules")}
+                  >
+                    Prizes & Rules <LuArrowRight aria-hidden="true" />
+                  </button>
+                </p>
+              </div>
+            )}
           <MagicBento className="p-games-grid s-season-games-grid">
             {games.map((game) => (
               <SeasonGameCard

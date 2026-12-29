@@ -1,6 +1,7 @@
 "use client"
 
 import { useId, useState, type ComponentProps, type ReactNode } from "react"
+import dynamic from "next/dynamic"
 import Image from "next/image"
 import Link from "next/link"
 import { HiCalendarDays, HiFire, HiTrophy } from "react-icons/hi2"
@@ -14,6 +15,7 @@ import {
   LuTrophy,
 } from "react-icons/lu"
 
+import { gnosisSeasonEnabled, localSeasonEnabled } from "@/config/local-season"
 import { seasonDayCount, seasonGames } from "@/lib/participation/season-games"
 import {
   canEnter,
@@ -48,6 +50,20 @@ import { PageIntro, ProgressBar } from "./participation-ui"
 import { useSeason } from "./season-context"
 import { SeasonDayPills } from "./season-day-pills"
 import { SeasonPointsValue } from "./season-points-value"
+
+export const LocalSeasonPanel = localSeasonEnabled
+  ? dynamic(
+      () => import("./local-season-panel").then((mod) => mod.LocalSeasonPanel),
+      { ssr: false }
+    )
+  : null
+
+const GnosisRules = gnosisSeasonEnabled
+  ? dynamic(
+      () => import("./local-season-panel").then((mod) => mod.GnosisRules),
+      { ssr: false }
+    )
+  : null
 
 export function SeasonControls() {
   const { state, reset, failNext, setFailNext, pending, dispatch, rank } =
@@ -376,6 +392,7 @@ export function SeasonHeader({
   const serial = previewTicketSerial(state)
   const [showDetails, setShowDetails] = useState(false)
   const detailsId = useId()
+  if (LocalSeasonPanel) return <LocalSeasonPanel />
   const showRegistrationNotice =
     !state.registered && (state.phase === "announced" || canEnter(state.phase))
   return (
@@ -519,6 +536,7 @@ export function SeasonRules() {
   const inPaidPosition =
     state.registered && (rank ?? Infinity) <= Math.ceil(entries * 0.15)
   const published = state.phase !== "announced" && !canEnter(state.phase)
+  if (GnosisRules) return <GnosisRules />
   return (
     <Accordion
       type="multiple"

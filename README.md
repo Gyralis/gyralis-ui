@@ -41,6 +41,8 @@ pnpm install
 pnpm dev
 ```
 
+For a local prize pool with funded test accounts, see the [mock Season on Anvil](scripts/season-mock/README.md).
+
 #### Build
 
 ```bash

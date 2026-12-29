@@ -12,6 +12,7 @@ import {
 import { MdOutlineGames } from "react-icons/md"
 import { useAccount } from "wagmi"
 
+import { localSeasonEnabled, seasonNetwork } from "@/config/local-season"
 import {
   canEnter,
   guaranteedPrizePool,
@@ -208,6 +209,13 @@ function PublicSeasonInformation() {
 export function SeasonPoints({ compact = false }: { compact?: boolean }) {
   const { state, score, rank, entries } = useSeason()
   const { isConnected } = useAccount()
+  if (localSeasonEnabled) {
+    return (
+      <Link href="/games#local-season" className="p-button secondary">
+        {seasonNetwork} Season entry <LuArrowRight aria-hidden="true" />
+      </Link>
+    )
+  }
   const announced = compact
     ? showSidebarAnnouncement(state.phase)
     : state.phase === "announced"

@@ -3,6 +3,7 @@
 // -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 import { http } from "wagmi"
 import {
+  anvil,
   arbitrum,
   arbitrumSepolia,
   base,
@@ -18,6 +19,8 @@ import {
   sepolia,
   soneium,
 } from "wagmi/chains"
+
+import { anvilSeasonEnabled } from "@/config/local-season"
 
 const alchemyApiKey = process.env.NEXT_PUBLIC_ALCHEMY_API_KEY?.trim()
 const mainnetRpcUrl = alchemyApiKey
@@ -40,7 +43,7 @@ export const chains = [
   arbitrum,
   polygon,
   gnosis,
-  hardhat,
+  anvilSeasonEnabled ? anvil : hardhat,
   base,
   baseSepolia,
   polygonMumbai,
