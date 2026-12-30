@@ -2,7 +2,7 @@ import { getAddress, isAddress, type Hex } from "viem"
 import { anvil, gnosis } from "viem/chains"
 import { z } from "zod"
 
-import { findSeason, gnosisMock } from "@/config/gnosis-season.mjs"
+import { findUiSeason, gnosisMock } from "@/config/gnosis-season.mjs"
 import { sdkVersion } from "@/config/season-sdk.mjs"
 
 const address = z
@@ -91,7 +91,7 @@ export const gnosisDeployment = localDeployment.extend({
   editionId: z
     .number()
     .int()
-    .refine((id) => !!findSeason(id), "Unknown mock edition."),
+    .refine((id) => !!findUiSeason(id), "Unknown edition."),
 })
 
 export type LocalDeployment =
@@ -109,6 +109,22 @@ export function matchesDeployment(
     board.deploymentBlockHash === deployment.deploymentBlockHash &&
     board.snapshotBlock >= deployment.deploymentBlock
   )
+}
+
+// The Gnosis proof file needs no scores or synthetic standings. The client
+// still checks the published root, connected account, proof and prizeOf(rank).
+export function withSeasonProofs(deployment: LocalDeployment, raw: unknown) {
+  const results = localResults.safeParse(raw).data
+  if (
+    !results ||
+    deployment.chainId !== gnosis.id ||
+    results.chainId !== deployment.chainId ||
+    results.edition !== deployment.edition ||
+    results.editionId !== deployment.editionId ||
+    results.deploymentBlockHash !== deployment.deploymentBlockHash
+  )
+    return deployment
+  return { ...deployment, results }
 }
 
 export function withResults(

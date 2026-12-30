@@ -2,7 +2,7 @@ import * as merkle from "local-season-merkle"
 import * as sdk from "local-season-sdk"
 import { createWalletClient, http, zeroHash } from "viem"
 import { anvil } from "viem/chains"
-import { beforeAll, expect, test } from "vitest"
+import { beforeAll, expect, test, vi } from "vitest"
 
 import { readSeasonPool, sendSeasonAction } from "@/lib/season-pool/client"
 import { localDeployment } from "@/lib/season-pool/deployment"
@@ -127,9 +127,30 @@ test("full Season from registration and cancellation through all three payouts",
     console.log(
       "Ranked 20 wallets, published the Merkle root and advanced past dispute review."
     )
+    const reads = vi.spyOn(client, "readContract")
+    const prizeReads = () =>
+      reads.mock.calls.filter(([args]) => args.functionName === "prizeOf")
+        .length
+    const poll = (data = deployment, address = player) =>
+      readSeasonPool(client, data, address, "poll")
+    expect((await poll()).wallet.award.prize).toBe("10000000")
+    expect((await poll(structuredClone(deployment))).wallet.claimsOpen).toBe(
+      true
+    )
+    expect(prizeReads()).toBe(1)
     expect((await read(player)).wallet.award.prize).toBe("10000000")
+    expect(prizeReads()).toBe(2)
     const wrong = structuredClone(deployment)
     wrong.results.proofs[player].proof[0] = zeroHash
+    expect((await poll(wrong)).wallet.claimsOpen).toBe(false)
+    const stale = structuredClone(deployment)
+    stale.results.snapshotBlockHash = zeroHash
+    expect((await poll(stale)).wallet.claimsOpen).toBe(false)
+    expect((await poll(deployment, entrants[0])).wallet.award.prize).toBe(
+      "5000000"
+    )
+    expect(prizeReads()).toBe(3)
+    reads.mockRestore()
     await expect(claim(player, wrong)).rejects.toThrow(/unavailable/)
     await expect(claim(entrants[2])).rejects.toThrow(/unavailable/)
     for (const account of [entrants[0], player, entrants[1]]) {
@@ -139,6 +160,7 @@ test("full Season from registration and cancellation through all three payouts",
         before + (account === player ? 10n : 5n) * usdc
       )
       expect((await read(account)).wallet.status).toBe("Claimed")
+      expect((await poll(deployment, account)).wallet.claimsOpen).toBe(false)
       await expect(claim(account)).rejects.toThrow(/unavailable/)
     }
     expect((await read(player)).totalClaimed).toBe(20n * usdc)

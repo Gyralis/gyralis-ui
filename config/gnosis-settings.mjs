@@ -9,6 +9,14 @@ export const contracts = {
   totalSupply: 100_000_000n,
 }
 
+// UI target, independent of operator deployment scripts. Amounts are in mUSDC.
+// Use null for no guarantee. Scoring continues off-chain after entry closes.
+export const ticketSeason = {
+  editionId: 9,
+  guarantee: "150",
+  scoringSeconds: 0,
+}
+
 const fourPlayers = {
   ticket: "1", // mUSDC
   minParticipants: 4,
@@ -24,9 +32,38 @@ const fourPlayers = {
   },
 }
 
-// Newest first. Prepend a new entry to launch another edition. Preserve the
-// settings of deployed editions so their claims and refunds remain accessible.
+const twoPlayers = {
+  ticket: "1",
+  minParticipants: 2,
+  tiers: [7500, 2500].map((bps) => ({ winners: 1, bps })),
+  schedule: fourPlayers.schedule,
+}
+
+// Operator configurations and historical checks. The UI can follow a deployed
+// edition without first duplicating its schedule or prize tiers here.
 export const editions = [
+  {
+    editionId: 9,
+    ...twoPlayers,
+    schedule: {
+      early: 10 * 60,
+      late: 10 * 60,
+      scoring: 0,
+      publication: 10 * 60,
+      dispute: 10 * 60,
+      claim: 10 * 60,
+    },
+  },
+  { editionId: 8, ...twoPlayers },
+  { editionId: 7, ...twoPlayers },
+  {
+    editionId: 6,
+    ticket: "1",
+    minParticipants: 3,
+    tiers: [5000, 3000, 2000].map((bps) => ({ winners: 1, bps })),
+    schedule: fourPlayers.schedule,
+  },
+  { editionId: 5, ...fourPlayers },
   { editionId: 4, ...fourPlayers },
   { editionId: 3, ...fourPlayers },
 ]

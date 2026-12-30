@@ -1,51 +1,40 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState, type ReactNode } from "react"
 import { useConnectModal } from "@rainbow-me/rainbowkit"
-import { LuCheckCircle2, LuClock, LuWallet } from "react-icons/lu"
+import { LuCheckCircle2, LuClock, LuTicket, LuWallet } from "react-icons/lu"
 import { formatUnits } from "viem"
 import { useSwitchChain } from "wagmi"
 
-import { gnosisMock, seasons } from "@/config/gnosis-season.mjs"
+import { findUiSeason } from "@/config/gnosis-season.mjs"
 import { gnosisSeasonEnabled, seasonNetwork } from "@/config/local-season"
+import { earlyBirdBonus } from "@/lib/participation/season-games"
 import {
   entryStep,
   exitAction,
   remainingTime,
   seasonCancellation,
 } from "@/lib/season-pool/entry"
-import { seasonChain, useLocalSeason } from "@/lib/season-pool/use-local-season"
+import {
+  seasonChain,
+  useSeasonTimestamp,
+} from "@/lib/season-pool/use-local-season"
+
+import { useContractSeason } from "./local-season-provider"
+import { SeasonRegistrationDialog } from "./season-registration-dialog"
+import {
+  RegistrationStatus,
+  SeasonTicket,
+  TicketBarcode,
+} from "./season-ticket"
 
 const gasCurrency = gnosisSeasonEnabled ? "xDAI" : "local ETH"
-
-function ContractLinks({ edition }: { edition?: string }) {
-  return (
-    <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-primary">
-      {[
-        ["Mock USDC", gnosisMock.token],
-        ["Factory", gnosisMock.factory],
-        ...(edition ? [["Season contract", edition]] : []),
-      ].map(([label, address]) => (
-        <a
-          key={address}
-          href={`https://gnosisscan.io/address/${address}`}
-          title={address}
-          target="_blank"
-          rel="noreferrer"
-          className="hover:underline"
-        >
-          {label} ↗
-        </a>
-      ))}
-    </div>
-  )
-}
 
 function amount(value: bigint) {
   return `${formatUnits(value, 6)} mUSDC`
 }
 
-function failureMessage(error: Error) {
+export function failureMessage(error: Error) {
   if (/denied|reject|4001/i.test(error.message))
     return "Wallet request declined. You can try again."
   if (
@@ -62,25 +51,12 @@ function failureMessage(error: Error) {
   )
 }
 
-type LocalSeason = ReturnType<typeof useLocalSeason>
+type LocalSeason = ReturnType<typeof useContractSeason>
 type SeasonData = NonNullable<LocalSeason["data"]>
 
 function SeasonClock({ pool, deployment, leaderboard }: SeasonData) {
   const { config, state } = pool
-  // Only interpolate the displayed clock. Eligibility always uses the latest block.
-  const [elapsed, setElapsed] = useState(0)
-  useEffect(() => {
-    if (!gnosisSeasonEnabled) return
-    setElapsed(0)
-    const start = Date.now()
-    const timer = setInterval(
-      () => setElapsed(Math.floor((Date.now() - start) / 1000)),
-      1000
-    )
-    return () => clearInterval(timer)
-  }, [pool.blockNumber])
-  const timestamp = pool.timestamp + BigInt(elapsed)
-  const beforeStart = pool.timestamp < config.startsAt
+  const timestamp = useSeasonTimestamp(pool)
   const scoringEnd = BigInt(deployment.scoringEndsAt)
   if (state === "Scheduled")
     return (
@@ -93,14 +69,11 @@ function SeasonClock({ pool, deployment, leaderboard }: SeasonData) {
     return (
       <div className="grid gap-1 text-sm sm:text-right">
         <strong className="text-amber-300">Season cancelled</strong>
-        {state === "RefundActive" &&
-          pool.count > 0 &&
-          pool.wallet?.status !== "Refunded" && (
-            <span className="tabular-nums">
-              Claim refund within{" "}
-              {remainingTime(pool.refundDeadline, timestamp)}
-            </span>
-          )}
+        {pool.wallet?.canRefund && (
+          <span className="tabular-nums">
+            Claim refund within {remainingTime(pool.refundDeadline, timestamp)}
+          </span>
+        )}
       </div>
     )
   if (state === "ClaimsOpen") {
@@ -143,29 +116,44 @@ function SeasonClock({ pool, deployment, leaderboard }: SeasonData) {
       </span>
     )
   }
-  return (
-    <div className="grid gap-1 text-xs tabular-nums sm:text-right">
-      <span className="flex items-center gap-1.5 font-semibold text-primary sm:justify-end">
-        <LuClock aria-hidden="true" />
-        {beforeStart ? "Registration" : "Late entry"} closes in{" "}
-        {remainingTime(config.registrationClosesAt, timestamp)}
-      </span>
-      <span
-        className={
-          pool.wallet?.canCancel
-            ? "font-semibold text-primary"
-            : "text-muted-foreground"
+  const early = pool.timestamp < config.startsAt
+  const late = config.startsAt > 0n && !early
+  const deadline = early ? config.startsAt : config.registrationClosesAt
+  const closesAt = new Date(Number(deadline) * 1000)
+  const countdown = (
+    <time
+      className="tabular-nums"
+      dateTime={closesAt.toISOString()}
+      title={closesAt.toLocaleString()}
+    >
+      {remainingTime(deadline, timestamp)}
+    </time>
+  )
+  if (pool.wallet?.status === "Registered")
+    return (
+      <RegistrationStatus
+        label={
+          early
+            ? "Season starts in"
+            : late
+            ? "Late registration"
+            : "Registration"
         }
       >
-        {timestamp < config.cancelDeadline
-          ? `${
-              pool.wallet?.canCancel
-                ? "Cancel registration within"
-                : "Cancellation closes in"
-            } ${remainingTime(config.cancelDeadline, timestamp)}`
-          : "Cancellation closed"}
+        <span className={late ? "s-ticket-late-countdown" : undefined}>
+          {!early && "closes in "}
+          {countdown}
+        </span>
+      </RegistrationStatus>
+    )
+  return (
+    <RegistrationStatus
+      label={late ? "Last chance to join" : "Join the season"}
+    >
+      <span className={late ? "s-ticket-late-countdown" : undefined}>
+        · {countdown} left
       </span>
-    </div>
+    </RegistrationStatus>
   )
 }
 
@@ -202,7 +190,13 @@ function prizeMessage(pool: SeasonData["pool"]) {
   )}.`
 }
 
-function WalletAccess({ connected }: { connected: boolean }) {
+export function WalletAccess({
+  connected,
+  register = false,
+}: {
+  connected: boolean
+  register?: boolean
+}) {
   const { openConnectModal } = useConnectModal()
   const network = useSwitchChain()
   if (!connected)
@@ -213,46 +207,40 @@ function WalletAccess({ connected }: { connected: boolean }) {
         disabled={!openConnectModal}
         onClick={openConnectModal}
       >
-        <LuWallet aria-hidden="true" />{" "}
-        {gnosisSeasonEnabled ? "Connect wallet" : "Connect test wallet"}
+        {register ? (
+          "Register"
+        ) : (
+          <>
+            <LuWallet aria-hidden="true" />{" "}
+            {gnosisSeasonEnabled ? "Connect wallet" : "Connect test wallet"}
+          </>
+        )}
       </button>
     )
+  const switchError = gnosisSeasonEnabled
+    ? "Select Gnosis Mainnet (100) in your wallet."
+    : "Select Anvil (31337) in your wallet using http://127.0.0.1:8545."
   return (
     <>
       <button
         type="button"
         className="p-button"
         disabled={network.isPending}
+        title={network.error ? switchError : undefined}
         onClick={() => network.switchChain({ chainId: seasonChain.id })}
       >
-        {network.isPending ? "Switching…" : `Switch to ${seasonNetwork}`}
+        {network.isPending
+          ? "Switching…"
+          : register && network.error
+          ? "Retry switch"
+          : `Switch to ${seasonNetwork}`}
       </button>
       {network.error && (
-        <span role="alert">
-          {gnosisSeasonEnabled
-            ? "Select Gnosis Mainnet (100) in your wallet."
-            : "Select Anvil (31337) in your wallet using http://127.0.0.1:8545."}
+        <span role="alert" className={register ? "sr-only" : undefined}>
+          {switchError}
         </span>
       )}
     </>
-  )
-}
-
-function EditionLinks({ selected }: { selected: number }) {
-  return (
-    <div className="flex flex-wrap gap-3 text-xs text-primary">
-      {seasons
-        .filter((s) => s.editionId !== selected)
-        .map(({ editionId }) => (
-          <a
-            key={editionId}
-            className="hover:underline"
-            href={`/games?edition=${editionId}#local-season`}
-          >
-            View Season {editionId}
-          </a>
-        ))}
-    </div>
   )
 }
 
@@ -261,90 +249,184 @@ function duration(seconds: number) {
   return seconds === 60 ? "1 minute" : `${seconds / 60} minutes`
 }
 
-export function GnosisRules() {
-  const { rules } = useLocalSeason()
-  if (!rules) return null
-  const { ticketPrice, minParticipants, tiers, schedule } = rules
+function dateTime(seconds: bigint) {
+  return (
+    new Date(Number(seconds) * 1000).toLocaleString("en-GB", {
+      dateStyle: "medium",
+      timeStyle: "medium",
+      timeZone: "UTC",
+    }) + " UTC"
+  )
+}
+
+function ContractSeasonRules({ data }: { data: SeasonData }) {
+  const { pool, deployment } = data
+  const { config, tiers } = pool
   return (
     <section className="p-surface s-panel">
-      <h2>Mock Season {rules.editionId} rules</h2>
+      <h2>Season {deployment.editionId} · Prizes &amp; rules</h2>
       <p>
-        Approve {amount(ticketPrice)}, then confirm registration. You can cancel
-        for a full refund before the cancellation deadline. Each wallet
-        transaction costs xDAI on Gnosis Mainnet.
+        Entry costs {amount(pool.price)}. At least {config.minParticipants}{" "}
+        players must register.
+      </p>
+      {gnosisSeasonEnabled && (
+        <p>mUSDC is a test token. Transactions on Gnosis Mainnet cost xDAI.</p>
+      )}
+      {config.registrationOpensAt > 0n && (
+        <p>Registration opens {dateTime(config.registrationOpensAt)}.</p>
+      )}
+      <p>
+        Season starts {dateTime(config.startsAt || config.registrationClosesAt)}
+        .
       </p>
       <p>
-        At least {minParticipants} players must register. Prizes in rank order
-        are {tiers.map((t) => `${t.winners} × ${t.bps / 100}%`).join(" / ")} of
-        the pool.
+        Registration closes {dateTime(config.registrationClosesAt)}.
+        {config.cancelDeadline > 0n &&
+          ` Cancel before ${dateTime(config.cancelDeadline)}${
+            config.cancelFeeBps
+              ? ` for a ${config.cancelFeeBps / 100}% fee`
+              : " for a full refund"
+          }.`}
       </p>
       <p>
-        Scores are simulated.{" "}
-        {schedule.scoring > 0 &&
-          `Scoring continues for ${duration(
-            schedule.scoring
-          )} after registration closes. `}
-        Once results are published, review lasts {duration(schedule.dispute)}.
-        Winners then have {duration(schedule.claim)} to claim.
+        Prize pool ·{" "}
+        {amount(pool.rootPublished ? pool.snapshotBalance : pool.pool)}
       </p>
       <p>
-        If the Season fails or results are disputed, registered wallets have{" "}
-        {duration(schedule.claim)} to request a refund here.
+        {tiers.length
+          ? `Payouts by rank · ${tiers
+              .map((t) => `${t.winners} × ${t.bps / 100}%`)
+              .join(" / ")}`
+          : "Payout tiers pending."}
+      </p>
+      <p>
+        Results are due by {dateTime(config.rootDeadline)}. Review lasts{" "}
+        {duration(config.disputeWindow)} after publication. Winners then have{" "}
+        {duration(config.claimWindow)} to claim.
+      </p>
+      <p>
+        If the season is cancelled, eligible players have{" "}
+        {duration(config.claimWindow)} to request a refund.
       </p>
     </section>
   )
 }
 
-function WaitingSeason({ season }: { season: LocalSeason }) {
-  const { waiting, onNetwork } = season
-  if (!waiting) return null
-  const { address, balance, gas } = waiting
+function ticketPool(editionId: number, balance?: bigint) {
+  const target = gnosisSeasonEnabled ? findUiSeason(editionId)?.guarantee : null
+  if (target)
+    return {
+      value: formatUnits(target, 6),
+      token: "mUSDC",
+    }
+  return {
+    value: balance === undefined ? "—" : formatUnits(balance, 6),
+    token: balance === undefined ? undefined : "mUSDC",
+    label: "Prize pool",
+  }
+}
+
+type SeasonHeaderProps = {
+  compact?: boolean
+  pageHeader?: boolean
+  title?: string
+}
+
+function RegistrationTicket({
+  season,
+  data,
+  compact,
+  pageHeader,
+  title = "Gyralis Claiming Season",
+}: SeasonHeaderProps & {
+  season: LocalSeason
+  data: SeasonData
+}) {
+  const { pool, deployment } = data
+  const { wallet } = pool
+  const { transaction, onNetwork, walletReady, walletError } = season
+  const step = entryStep(pool)
+  const pending = transaction.isPending || season.pending
+  const canRegister = step === "approve" || step === "register"
+  const registered = wallet?.status === "Registered"
+  const issue =
+    season.checkingWallet || season.error
+      ? null
+      : walletError
+      ? `Reconnect your wallet to ${seasonNetwork}.`
+      : transaction.error
+      ? failureMessage(transaction.error)
+      : onNetwork && step === "funds"
+      ? "Insufficient mUSDC."
+      : onNetwork && step === "gas"
+      ? `You need ${gasCurrency} for gas.`
+      : null
+
   return (
-    <section
+    <header
       id="local-season"
-      className="p-surface s-panel scroll-mt-24"
-      aria-label="Gnosis mock Season"
+      className={compact ? "s-season-header is-compact" : "s-season-header"}
     >
-      <div className="flex w-full flex-wrap items-center justify-between gap-3">
-        <h2>Gnosis · Mock Season</h2>
-        <span
-          className="flex items-center gap-1.5 text-sm font-semibold text-primary"
-          role="status"
-        >
-          <LuClock aria-hidden="true" />
-          Awaiting launch
-        </span>
-      </div>
-      <div className="text-sm">
-        <p>
-          Registration will appear here when Season {waiting.editionId} opens.
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Gnosis Mainnet · Test tokens only. Wallet transactions cost real xDAI.
-        </p>
-      </div>
-      <div className="flex w-full flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
-        {address && balance !== undefined && gas !== undefined ? (
-          <div className="flex flex-wrap items-center gap-3 text-sm">
-            <span
-              className="font-mono text-xs text-muted-foreground"
-              title={address}
-            >
-              {address.slice(0, 6)}…{address.slice(-4)}
+      <SeasonTicket
+        edition={String(deployment.editionId).padStart(2, "0")}
+        registered={registered}
+        fee={{ value: formatUnits(pool.price, 6), token: "mUSDC" }}
+        startsAt={
+          new Date(
+            Number(pool.config.startsAt || pool.config.registrationClosesAt) *
+              1000
+          )
+        }
+        prizePool={ticketPool(deployment.editionId, pool.pool)}
+        markers={<TicketBarcode />}
+        pageHeader={pageHeader}
+        title={title}
+        entryAction={
+          season.checkingWallet || season.error ? (
+            <span role="status">
+              {season.error ? "Retrying…" : "Checking wallet…"}
             </span>
-            <strong>{amount(balance)}</strong>
-            <span className="text-xs text-muted-foreground">
-              {formatUnits(gas, 18)} xDAI
+          ) : wallet && !onNetwork ? (
+            <WalletAccess connected register />
+          ) : pending && transaction.variables?.type === "cancel" ? (
+            <button type="button" className="p-button" disabled role="status">
+              Unregistering…
+            </button>
+          ) : registered ? (
+            <span role="status">
+              <LuTicket aria-hidden="true" /> Registered
             </span>
-          </div>
-        ) : (
-          <span className="text-sm">Connect to check your test balance.</span>
-        )}
-        {(!address || !onNetwork) && <WalletAccess connected={!!address} />}
-      </div>
-      <EditionLinks selected={waiting.editionId} />
-      <ContractLinks />
-    </section>
+          ) : (
+            <SeasonRegistrationDialog
+              key={`${deployment.deploymentBlockHash}:${deployment.edition}:${
+                wallet?.account ?? "guest"
+              }`}
+              pool={pool}
+              pending={pending}
+              stage={season.registrationStage}
+              canSubmit={walletReady && canRegister && onNetwork}
+              issue={issue}
+              onRegister={() => transaction.mutate({ type: "join" })}
+            />
+          )
+        }
+        description={
+          registered ? (
+            "You’re registered for this season."
+          ) : pool.timestamp < pool.config.startsAt ? (
+            <>
+              Early ticket ·{" "}
+              <strong className="text-primary">+{earlyBirdBonus} SP</strong> at
+              season start
+            </>
+          ) : (
+            "Claim daily. Compete. Win."
+          )
+        }
+      >
+        <SeasonClock {...data} />
+      </SeasonTicket>
+    </header>
   )
 }
 
@@ -356,7 +438,7 @@ function EntryControls({
   pool: SeasonData["pool"]
 }) {
   const { transaction, onNetwork, walletReady, walletError } = season
-  const { wallet, price } = pool
+  const { wallet } = pool
   const cancellation = seasonCancellation(pool)
   const exit = exitAction(pool)
   const exitButton = exit && (
@@ -383,27 +465,17 @@ function EntryControls({
         <WalletAccess connected={!!wallet} />
       </>
     )
-  const step = entryStep(pool)
+  const expiredPrize =
+    pool.state === "Ended" &&
+    !cancellation &&
+    wallet.status === "Registered" &&
+    wallet.award
   const claim =
     wallet.claimsOpen && wallet.award && wallet.gasBalance
       ? wallet.award
       : undefined
-  const fee = amount(price)
-  const labels = {
-    approve: `Approve ${fee}`,
-    register: `Register · ${fee}`,
-  }
-  const help = {
-    connect: "",
-    approve: "Step 1 of 2 · Approve the entry fee, then register.",
-    register: "Step 2 of 2 · Select Register to complete your entry.",
-    cancel: `Cancel your registration to get ${fee} back. You can register again before entry closes.`,
-    locked: "Your entry is confirmed. Cancellation has closed.",
-    closed: "Registration has closed.",
-    gas: `You need ${gasCurrency} for gas.`,
-    funds: "Insufficient mUSDC. Switch to the funded test player.",
-  }
   const success = {
+    join: "Registration confirmed.",
     approve: "Fee approved.",
     register: "Registration confirmed.",
     cancel: "Entry cancelled. Your fee was returned.",
@@ -416,14 +488,19 @@ function EntryControls({
       <div className="min-w-0 flex-1 basis-56">
         <p className="flex flex-wrap items-center gap-2 text-sm">
           {!cancellation &&
+            !expiredPrize &&
             (wallet.status === "Registered" || wallet.status === "Claimed") && (
               <LuCheckCircle2 className="text-primary" aria-hidden="true" />
             )}
-          <strong>
-            {wallet.status === "Unregistered"
-              ? "Not registered"
-              : wallet.status}
-          </strong>
+          {expiredPrize ? (
+            <strong className="text-amber-300">Prize expired</strong>
+          ) : (
+            <strong>
+              {wallet.status === "Unregistered"
+                ? "Not registered"
+                : wallet.status}
+            </strong>
+          )}
           <span
             className="text-xs text-muted-foreground"
             title={wallet.account}
@@ -435,7 +512,11 @@ function EntryControls({
           </span>
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          {prizeMessage(pool) ?? help[step]}
+          {expiredPrize
+            ? `The claim window for your ${amount(
+                BigInt(expiredPrize.prize)
+              )} prize has closed.`
+            : prizeMessage(pool) ?? "Registration has closed."}
         </p>
       </div>
       {transaction.isPending ? (
@@ -458,18 +539,7 @@ function EntryControls({
         >
           Claim {amount(BigInt(claim.prize))}
         </button>
-      ) : (
-        (step === "approve" || step === "register") && (
-          <button
-            type="button"
-            className="p-button"
-            disabled={!walletReady}
-            onClick={() => transaction.mutate({ type: step })}
-          >
-            {labels[step]}
-          </button>
-        )
-      )}
+      ) : null}
       {walletError ? (
         <p role="alert">Reconnect the wallet to {seasonNetwork}.</p>
       ) : transaction.error ? (
@@ -503,7 +573,7 @@ function EntryControls({
   )
 }
 
-function MockStandings({
+function SeasonStandings({
   data,
   expanded,
 }: {
@@ -523,10 +593,10 @@ function MockStandings({
   return (
     <section
       className="w-full border-t border-white/10 pt-4"
-      aria-label="Mock leaderboard"
+      aria-label="Season leaderboard"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold">Mock leaderboard</h3>
+        <h3 className="font-semibold">Season leaderboard</h3>
         <span className="text-xs text-muted-foreground">
           Block {leaderboard.snapshotBlock} · {rows.length} players
         </span>
@@ -591,8 +661,35 @@ function MockStandings({
   )
 }
 
-export function LocalSeasonPanel({ expanded = false }: { expanded?: boolean }) {
-  const season = useLocalSeason()
+export function LocalSeasonPanel({
+  tabs,
+  showRules = false,
+  ...props
+}: SeasonHeaderProps & {
+  expanded?: boolean
+  showRules?: boolean
+  tabs?: ReactNode
+}) {
+  const season = useContractSeason()
+  return (
+    <>
+      <SeasonPanelContent season={season} {...props} />
+      {tabs}
+      {showRules && season.data && <ContractSeasonRules data={season.data} />}
+      {showRules && season.waiting && (
+        <p className="p-muted">Season rules will appear after deployment.</p>
+      )}
+    </>
+  )
+}
+
+function SeasonPanelContent({
+  season,
+  expanded = false,
+  compact = true,
+  pageHeader,
+  title,
+}: SeasonHeaderProps & { season: LocalSeason; expanded?: boolean }) {
   const { data, error } = season
   if (gnosisSeasonEnabled && !season.rules)
     return (
@@ -603,30 +700,85 @@ export function LocalSeasonPanel({ expanded = false }: { expanded?: boolean }) {
         </a>
       </p>
     )
-  if (season.waiting) return <WaitingSeason season={season} />
+  if (season.waiting) {
+    const { editionId } = season.waiting
+    return (
+      <header
+        id="local-season"
+        className={compact ? "s-season-header is-compact" : "s-season-header"}
+      >
+        <SeasonTicket
+          pageHeader={pageHeader}
+          title={title ?? "Gyralis Claiming Season"}
+          edition={String(editionId).padStart(2, "0")}
+          registered={false}
+          markers={<TicketBarcode />}
+          prizePool={ticketPool(editionId)}
+          description="Gnosis · Registration details will appear after deployment."
+        >
+          <span className="flex items-center gap-2" role="status">
+            <LuClock aria-hidden="true" /> Awaiting launch
+          </span>
+        </SeasonTicket>
+      </header>
+    )
+  }
   if (!data) {
     return (
       <section id="local-season" className="p-surface s-panel" role="status">
         {error
           ? gnosisSeasonEnabled
             ? "Gnosis Season unavailable. Retrying the contract check…"
-            : "Anvil unavailable. Run pnpm season:mock:start to start a local Season."
+            : "Anvil unavailable. Retrying the contract check…"
           : `Reading the ${seasonNetwork} Season…`}
       </section>
     )
   }
+  return (
+    <DeployedSeason
+      season={season}
+      data={data}
+      title={title}
+      compact={compact}
+      pageHeader={pageHeader}
+      expanded={expanded}
+    />
+  )
+}
+
+function DeployedSeason({
+  season,
+  data,
+  expanded,
+  compact,
+  pageHeader,
+  title,
+}: SeasonHeaderProps & {
+  season: LocalSeason
+  data: SeasonData
+  expanded: boolean
+}) {
   const { pool, deployment } = data
+  if (pool.state === "Registering")
+    return (
+      <RegistrationTicket
+        season={season}
+        data={data}
+        compact={compact}
+        pageHeader={pageHeader}
+        title={title}
+      />
+    )
   const cancellation = seasonCancellation(pool)
   return (
     <section
       id="local-season"
       className="p-surface s-panel scroll-mt-24"
-      aria-label={`${seasonNetwork} mock Season`}
+      aria-label={`${seasonNetwork} Season`}
     >
       <div className="flex w-full flex-wrap items-center justify-between gap-2">
         <h2>
-          {seasonNetwork} · {gnosisSeasonEnabled ? "Mock Season" : "Season"}{" "}
-          {deployment.editionId}
+          {seasonNetwork} · Season {deployment.editionId}
         </h2>
         <SeasonClock {...data} />
       </div>
@@ -639,7 +791,7 @@ export function LocalSeasonPanel({ expanded = false }: { expanded?: boolean }) {
         {[
           [
             "Prize pool",
-            amount(pool.published ? pool.snapshotBalance : pool.pool),
+            amount(pool.rootPublished ? pool.snapshotBalance : pool.pool),
           ],
           ["Entries", pool.count],
           ["Entry fee", amount(pool.price)],
@@ -670,18 +822,12 @@ export function LocalSeasonPanel({ expanded = false }: { expanded?: boolean }) {
         )}
         <p className="mt-1">
           {gnosisSeasonEnabled
-            ? "Gnosis Mainnet · Mock prizes and scores. Transactions cost real xDAI."
-            : "Local test funds only · Scores are simulated."}
+            ? "Gnosis Mainnet · mUSDC is a test token. Transactions cost xDAI."
+            : "Anvil · Local test funds only."}
         </p>
       </div>
-      {gnosisSeasonEnabled && (
-        <>
-          <EditionLinks selected={deployment.editionId} />
-          <ContractLinks edition={deployment.edition} />
-        </>
-      )}
       {!cancellation && (
-        <MockStandings
+        <SeasonStandings
           key={deployment.deploymentBlockHash}
           data={data}
           expanded={expanded}

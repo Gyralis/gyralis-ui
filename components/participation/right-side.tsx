@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef } from "react"
+import dynamic from "next/dynamic"
 import { motion, useIsPresent } from "framer-motion"
 import {
   LuChevronDown,
@@ -9,6 +10,7 @@ import {
 } from "react-icons/lu"
 import { useAccount } from "wagmi"
 
+import { localSeasonEnabled, seasonNetwork } from "@/config/local-season"
 import {
   seasonLabel,
   seasonPhases,
@@ -19,17 +21,25 @@ import { LoopsMarkee } from "@/components/loops/loops-markee"
 
 import { useCardMotion } from "./card-motion-preview"
 import { LatestActivity } from "./latest-activity"
-import { useSeason } from "./season-context"
+import { useOptionalSeasonPreview } from "./season-context"
 import { SeasonPoints, showSidebarAnnouncement } from "./season-points"
 import { SeasonPointsValue } from "./season-points-value"
 
 type ToggleProps = { open: boolean; onToggle: () => void }
 
+const ContractSidebar = localSeasonEnabled
+  ? dynamic(
+      () =>
+        import("./local-season-sidebar").then((mod) => mod.LocalSeasonSidebar),
+      { ssr: false }
+    )
+  : null
+
 export function SeasonSummary({ open, onToggle }: ToggleProps) {
-  const { state, score, rank, entries } = useSeason()
+  const preview = useOptionalSeasonPreview()
   const { isConnected } = useAccount()
-  const announced = showSidebarAnnouncement(state.phase)
-  const showScore = isConnected && state.registered && !announced
+  const announced = preview && showSidebarAnnouncement(preview.state.phase)
+  const showScore = isConnected && preview?.state.registered && !announced
   return (
     <button
       type="button"
@@ -38,11 +48,19 @@ export function SeasonSummary({ open, onToggle }: ToggleProps) {
       aria-controls="participation-right-side"
       onClick={onToggle}
     >
-      {showScore ? (
+      {ContractSidebar ? (
+        <ContractSidebar summary />
+      ) : !preview ? (
+        <strong>Activity</strong>
+      ) : showScore ? (
         <>
-          <SeasonPointsValue as="span" value={score.total} />
+          <SeasonPointsValue as="span" value={preview.score.total} />
           <span>Preview</span>
-          <span>{rank == null ? "Unranked" : `Rank ${rank}/${entries}`}</span>
+          <span>
+            {preview.rank == null
+              ? "Unranked"
+              : `Rank ${preview.rank}/${preview.entries}`}
+          </span>
         </>
       ) : (
         <>
@@ -50,7 +68,7 @@ export function SeasonSummary({ open, onToggle }: ToggleProps) {
           <span>
             {announced
               ? `Upcoming ${formatShortMonth(seasonStart)}`
-              : seasonPhases[state.phase].label}
+              : seasonPhases[preview.state.phase].label}
           </span>
         </>
       )}
@@ -103,7 +121,9 @@ export function RightSide({
       id="participation-right-side"
       className="p-rail p-right-side"
       aria-hidden={!isPresent}
-      aria-label={`${seasonLabel}, Markee and latest activity`}
+      aria-label={`${
+        localSeasonEnabled ? seasonNetwork : "Participation"
+      }, Markee and latest activity`}
       initial={
         motionEnabled
           ? {
@@ -134,7 +154,7 @@ export function RightSide({
         ease: [0.22, 1, 0.36, 1],
       }}
     >
-      <SeasonPoints compact />
+      {ContractSidebar ? <ContractSidebar /> : <SeasonPoints compact />}
       <section
         className="flex items-center justify-center"
         aria-label="Markee sponsored message"

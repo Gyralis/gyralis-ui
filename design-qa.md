@@ -1,3 +1,24 @@
+# Season registration header — 2026-12-30
+
+**Findings**
+
+- P2. The phone summary showed “Upcoming Jan ’27” above an open, contract-backed season. The mock summary now shows “Season & activity” and the active network. The follow-up Chrome capture was declined, so the final visual comparison remains open.
+- The existing ticket is the sizing reference. Removed the registration-specific overrides for the button, fee, prize and timer. The ticket now inherits the calling page’s original compact or full layout, with the original subtitle and beta edition label.
+
+**Visual evidence**
+
+- Header reference at `/Users/mati/.codex/generated_images/01a2bdd3-8c0e-7a72-9ed8-0467d38e7b58/exec-5ed24e28-f9e0-43c7-88e7-7a9b1e41b9f9.png`. The attached modal reference shows the same ticket behind the overlay. Only the header is in scope.
+- Initial captures at `/private/tmp/header630-games.png`, `/private/tmp/header630-loops.png`, `/private/tmp/header630-games-mobile.png`, `/private/tmp/header630-loops-mobile.png` and `/private/tmp/header630-connect.png`. Desktop and source are 1487 × 1058. Mobile is 390 × 844. CSS dimensions match the captures at 1×, without rescaling.
+- Compared the full Games reference and initial desktop capture together. The open ticket sits above the tabs in both. The rendered header measured 900 × 191 at (244, 199) on both routes. The reference is approximately 896 × 197 at (253, 206). The original shell and right rail remain in place. The phone header stacked the stub above the content at 339 × 351 without horizontal overflow.
+- Focused header review showed the original mint artwork, dark emerald ribbon, white spiral, rounded bold display type, slate supporting text and emerald action. The fee and timer fit without clipping. The live Anvil fixture showed Season 01, 19 players and 19 mUSDC in place of the reference's illustrative numbers.
+- Mobile Register opened the wallet picker. The capture used a disconnected wallet. The integration suite covered previously approved and first-time entry, cancellation, refunds and claims. All 20 tests passed.
+
+**Remaining check**
+
+1. Compare desktop and mobile against the original header at equal viewport widths. The earlier captures predate the sizing correction.
+
+final result: blocked
+
 # Sidebar footer — 2026-12-24
 
 The reference is the supplied Superfluid sidebar screenshot. The Gyralis footer uses the existing logo, Discord and X links, and a version label. The requested code-only checks leave the visual comparison of the expanded sidebar, narrow rail and mobile menu pending.
@@ -202,3 +223,15 @@ The earlier profile-user-pill report is preserved at `docs/design-qa-profile-use
 5. Fix actionable P0/P1/P2 findings and repeat capture/comparison before marking QA passed.
 
 final result: blocked
+
+## Season registration modal · 2026-12-30
+
+The reference is the Season 7 dialog in `exec-95a3d6c9-6904-4b4a-9300-ab98146397be.png`. This review covers the dialog in isolation. The header and earlier route checks above have separate scopes.
+
+- Compared the supplied 1487 × 1058 view with the modal rendered at the same viewport. The first pass put the cancellation message against the button and gave initial focus to the transaction action. The ticket also lacked the barcode and perforations.
+- Added space around the cancellation note, focused the title on open, and restored the stub details. The second pass measured 552 × 706 pixels against approximately 552 × 714 in the reference. The ticket uses the app’s own ribbon and logo with a dynamic edition number. The glow is softer than the reference.
+- The follow-up desktop, 390 × 844 and 320 × 568 checks loaded all three assets with no horizontal overflow. Captures are stored locally in `.season-mock/registration-preview/`.
+- Chrome rendered the actual panel and dialog with an isolated Season 7 fixture, local images and wallet calls stubbed. Open and dismiss sent no action. The late-entry notice replaced the refund countdown. One confirmation requested one join, disabled the pending button and returned to the registered ticket after simulated confirmation.
+- The integration tests cover the contract-backed display, including both countdowns when the dialog opens between polls. No live wallet, network transaction or running app server was used.
+
+Registration modal visual QA final result: passed

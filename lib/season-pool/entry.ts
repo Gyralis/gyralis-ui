@@ -34,16 +34,11 @@ export function exitAction(pool: Pool) {
   const { wallet, state } = pool
   if (wallet?.canRefund)
     return { type: "refund", label: "Claim refund", enabled: true } as const
-  const registered = state === "Registering" && wallet?.status === "Registered"
-  const emptySeason =
-    pool.count === 0 &&
-    seasonCancellation(pool) &&
-    wallet?.status !== "Cancelled"
-  if (!registered && !emptySeason) return null
+  if (state !== "Registering" || wallet?.status !== "Registered") return null
   return {
     type: "cancel",
     label: "Cancel registration",
-    enabled: registered && !!wallet?.canCancel,
+    enabled: wallet.canCancel,
   } as const
 }
 
@@ -61,7 +56,11 @@ export function entryStep({ wallet, price }: Pick<Pool, "wallet" | "price">) {
 
 export function remainingTime(deadline: bigint, timestamp: bigint) {
   const seconds = Math.max(0, Number(deadline - timestamp))
-  return [Math.floor(seconds / 60), seconds % 60]
+  const minutes = Math.floor(seconds / 60)
+  const hours = Math.floor(minutes / 60)
+  if (hours >= 24) return `${Math.floor(hours / 24)}d ${hours % 24}h`
+  if (hours > 0) return `${hours}h ${minutes % 60}m`
+  return [minutes, seconds % 60]
     .map((n) => String(n).padStart(2, "0"))
     .join(":")
 }

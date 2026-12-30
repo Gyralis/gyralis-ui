@@ -5,6 +5,7 @@ import { sdkAliases } from "./sdk.mjs"
 
 // Isolate the private SDK and local chain from the ordinary unit test suite.
 export default defineConfig({
+  esbuild: { jsx: "automatic" },
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("../../", import.meta.url)),

@@ -1,6 +1,7 @@
 // Frontend-only fixtures. Never use this model to authorize payments or claims.
 import {
   completionBonuses,
+  earlyBirdBonus,
   seasonDayCount,
   weekendSchedule,
   weekendView,
@@ -19,7 +20,7 @@ export function previewTicketSerial(state: PreviewState) {
   )}`
 }
 
-export const earlyBirdBonus = 5
+export { earlyBirdBonus }
 export const guaranteedPrizePool = 150
 
 export function seasonPrizePool(entries: number) {

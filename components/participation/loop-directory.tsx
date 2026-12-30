@@ -32,7 +32,7 @@ import { LoopClaimPanel } from "./loop-claim-panel"
 import { LoopStreaks, seasonStreaksTitle } from "./loop-streaks"
 import { useParticipationSearch } from "./participation-shell"
 import { EmptyState, FilterTabs } from "./participation-ui"
-import { useSeason } from "./season-context"
+import { useOptionalSeasonPreview } from "./season-context"
 import { SeasonPageHeader } from "./season-panels"
 import { SeasonPointsValue } from "./season-points-value"
 
@@ -55,8 +55,9 @@ export function LoopOpportunityCard({
   showRewardLabel?: boolean
   large?: boolean
 }) {
-  const { state } = useSeason()
-  const seasonLoop = state.loops.find((item) => item.id === loop.id)
+  const seasonLoop = useOptionalSeasonPreview()?.state.loops.find(
+    (item) => item.id === loop.id
+  )
   const nextBonus =
     seasonLoop &&
     seasonMilestones.find((m) => !seasonLoop.earned.includes(m.streak))

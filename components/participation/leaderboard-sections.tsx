@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { LuArrowRight, LuInfo, LuTrophy } from "react-icons/lu"
 
-import { seasonNetwork } from "@/config/local-season"
+import { seasonNetwork, seasonPreviewEnabled } from "@/config/local-season"
 import {
   guaranteedPrizePool,
   seasonLabel,
@@ -17,7 +17,11 @@ import { useSeason } from "./season-context"
 import { LocalSeasonPanel, SeasonScore } from "./season-panels"
 import { SeasonPointsValue } from "./season-points-value"
 
-const seasonTab = LocalSeasonPanel ? `${seasonNetwork} Season` : seasonLabel
+const seasonTab = LocalSeasonPanel
+  ? `${seasonNetwork} Season`
+  : seasonPreviewEnabled
+  ? seasonLabel
+  : "Season"
 
 export function LeaderboardSections({ children }: { children: ReactNode }) {
   return (
@@ -44,7 +48,7 @@ function LeaderboardContent({ children }: { children: ReactNode }) {
         description={
           tab === seasonTab
             ? LocalSeasonPanel
-              ? `Mock standings for the ${seasonNetwork} Season.`
+              ? `Entry and prize status for the ${seasonNetwork} Season.`
               : "Season Points (SP) rank this Season only. They do not increase all-time GP."
             : "All-time Gyralis participation rankings. Every return counts."
         }
@@ -71,8 +75,10 @@ function LeaderboardContent({ children }: { children: ReactNode }) {
       {tab === seasonTab &&
         (LocalSeasonPanel ? (
           <LocalSeasonPanel expanded />
-        ) : (
+        ) : seasonPreviewEnabled ? (
           <SeasonStandings />
+        ) : (
+          <p className="p-muted">No season standings are available.</p>
         ))}
       {tab === "By Loop" && (
         <section className="p-surface p-directory-intro">

@@ -1,7 +1,7 @@
 import { getAddress, isAddress, parseUnits, zeroAddress } from "viem"
 import { z } from "zod"
 
-import { contracts, editions } from "./gnosis-settings.mjs"
+import { contracts, editions, ticketSeason } from "./gnosis-settings.mjs"
 
 const address = z
   .string()
@@ -21,6 +21,33 @@ export const gnosisMock = z
 
 const uint32 = z.number().int().min(0).max(0xffffffff)
 const positive = uint32.min(1)
+export const uiSeason = z
+  .object({
+    editionId: positive,
+    guarantee: z
+      .string()
+      .regex(/^\d+(\.\d{1,6})?$/)
+      .transform((value) => parseUnits(value, gnosisMock.decimals))
+      .refine((value) => value > 0n)
+      .nullable(),
+    scoringSeconds: uint32,
+  })
+  .strict()
+  .parse(ticketSeason)
+
+// Only a pinned UI edition or a previously configured edition may be selected.
+/** @param {string | number | null} id */
+export function findUiSeason(id) {
+  if (id === null || String(id) === String(uiSeason.editionId)) return uiSeason
+  const rules = findSeason(id)
+  if (rules)
+    return {
+      editionId: rules.editionId,
+      scoringSeconds: rules.schedule.scoring,
+      guarantee: null,
+    }
+}
+
 const settings = z
   .object({
     editionId: positive,

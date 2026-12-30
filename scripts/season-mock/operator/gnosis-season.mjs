@@ -61,6 +61,7 @@ const players = JSON.parse(readFileSync(file("players"), "utf8")).map(
   (address) => getAddress(address)
 )
 const mode = process.argv[2]
+const fundLater = mode === "--create-only" && process.argv[3] === "--fund-later"
 const clock = (timestamp) => new Date(Number(timestamp) * 1000).toISOString()
 const limit = parseEther("0.000001")
 
@@ -123,8 +124,9 @@ async function send(name, call, signer) {
 
 async function main() {
   assert(
-    ["--check", "--launch", "--resume"].includes(mode),
-    "Expected --check, --launch or --resume"
+    ["--check", "--launch", "--create-only", "--resume"].includes(mode) &&
+      process.argv.length === (fundLater ? 4 : 3),
+    "Expected --check, --launch, --create-only [--fund-later] or --resume"
   )
   assert.equal(await client.getChainId(), gnosis.id)
   assert.equal(pools.chainId, gnosis.id)
@@ -190,13 +192,14 @@ async function main() {
       )
       if (tokens < ticketPrice || gas === 0n) ready = false
     }
-    assert(
-      ready,
-      `Each player needs ${formatUnits(
+    if (!ready) {
+      const message = `Each player needs ${formatUnits(
         ticketPrice,
         gnosisMock.decimals
       )} mUSDC and xDAI.`
-    )
+      assert(fundLater, message)
+      console.warn(message, "Fund players before they register.")
+    }
     assert(balance >= 2n * limit, "Insufficient operator gas reserve")
     opensAt = (await client.getBlock()).timestamp
   }
@@ -224,10 +227,15 @@ async function main() {
   }
   const signer = gnosisSigner()
   assert(isAddressEqual(signer.address, owner), "Unexpected operator")
-  if (mode === "--launch")
+  if (mode === "--launch" || mode === "--create-only")
     writeFileSync(
       file("season-plan"),
-      json({ opensAt, players, scoringEndsAt }),
+      json({
+        opensAt,
+        players,
+        scoringEndsAt,
+        manual: mode === "--create-only",
+      }),
       {
         flag: "wx",
       }
@@ -280,6 +288,11 @@ async function main() {
     "publish until",
     clock(config.rootDeadline)
   )
+  // Resuming a manual launch may recover the receipt, never score or publish.
+  if (mode === "--create-only" || plan.manual) {
+    console.log("Manual settlement. No scoring or publication scheduled.")
+    return
+  }
   const pool = new sdk.PrizePoolEditionClient({
     address: edition,
     publicClient: client,

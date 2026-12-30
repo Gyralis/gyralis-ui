@@ -15,17 +15,17 @@ import {
   LuTrophy,
 } from "react-icons/lu"
 
-import { gnosisSeasonEnabled, localSeasonEnabled } from "@/config/local-season"
+import { localSeasonEnabled, seasonPreviewEnabled } from "@/config/local-season"
 import { seasonDayCount, seasonGames } from "@/lib/participation/season-games"
 import {
   canEnter,
   earlyBirdBonus,
   guaranteedPrizePool,
+  lateEntryClose,
   previewTicketSerial,
   seasonEdition,
   seasonLabel,
   seasonMilestones,
-  seasonMonth,
   seasonPhases,
   seasonPrizePool,
   seasonStart,
@@ -50,17 +50,11 @@ import { PageIntro, ProgressBar } from "./participation-ui"
 import { useSeason } from "./season-context"
 import { SeasonDayPills } from "./season-day-pills"
 import { SeasonPointsValue } from "./season-points-value"
+import { RegistrationStatus, SeasonTicket } from "./season-ticket"
 
 export const LocalSeasonPanel = localSeasonEnabled
   ? dynamic(
       () => import("./local-season-panel").then((mod) => mod.LocalSeasonPanel),
-      { ssr: false }
-    )
-  : null
-
-const GnosisRules = gnosisSeasonEnabled
-  ? dynamic(
-      () => import("./local-season-panel").then((mod) => mod.GnosisRules),
       { ssr: false }
     )
   : null
@@ -191,7 +185,7 @@ export function SeasonEntryButton() {
             setAccepted(false)
           }}
         >
-          Enter Season · 1 USDC <LuArrowRight />
+          Register
         </button>
       ) : !state.registered ? (
         <span className="s-muted">Season registration is closed</span>
@@ -369,107 +363,110 @@ const seasonHighlights = [
   },
 ]
 
-export function SeasonPageHeader(props: ComponentProps<typeof PageIntro>) {
+export function SeasonPageHeader({
+  showRules,
+  tabs,
+  ...props
+}: ComponentProps<typeof PageIntro> &
+  Pick<SeasonHeaderProps, "showRules" | "tabs">) {
   return (
     <>
       <PageIntro {...props} />
-      <SeasonHeader compact />
+      <SeasonHeader compact showRules={showRules} tabs={tabs} />
     </>
   )
 }
 
-export function SeasonHeader({
-  pageHeader = false,
-  title = "Gyralis Claiming Season",
-  compact = false,
-}: {
+type SeasonHeaderProps = {
+  tabs?: ReactNode
+  showRules?: boolean
   pageHeader?: boolean
   title?: string
   compact?: boolean
-}) {
-  const Heading = pageHeader ? "h1" : "h2"
+}
+
+export function SeasonHeader(props: SeasonHeaderProps) {
+  if (LocalSeasonPanel) return <LocalSeasonPanel compact={false} {...props} />
+  return (
+    <>
+      {seasonPreviewEnabled && <PreviewHeader {...props} />}
+      {props.tabs}
+      {props.showRules &&
+        (seasonPreviewEnabled ? (
+          <PreviewRules />
+        ) : (
+          <p className="p-muted">No season is currently configured.</p>
+        ))}
+    </>
+  )
+}
+
+function PreviewHeader({
+  pageHeader = false,
+  title = "Gyralis Claiming Season",
+  compact = false,
+}: SeasonHeaderProps) {
   const { state } = useSeason()
   const serial = previewTicketSerial(state)
   const [showDetails, setShowDetails] = useState(false)
   const detailsId = useId()
-  if (LocalSeasonPanel) return <LocalSeasonPanel />
-  const showRegistrationNotice =
-    !state.registered && (state.phase === "announced" || canEnter(state.phase))
+  const showRegister = !state.registered && canEnter(state.phase)
   return (
     <header
       className={compact ? "s-season-header is-compact" : "s-season-header"}
     >
-      <div className="s-ticket">
-        <div className="s-ticket-stub">
-          <Image
-            src="/images/season-stub.png"
-            alt=""
-            fill
-            sizes="(max-width: 680px) 100vw, 250px"
-            priority
-          />
-          <SeasonDayPills title="Season ticket" ticket />
-          {serial && (
-            <span className="s-ticket-serial">
-              <span className="sr-only">Preview ticket number </span>
-              {serial}
-            </span>
-          )}
-          <div className="s-ticket-details">
-            <div>
-              <span>Season</span>
-              <strong>{seasonEdition}</strong>
-            </div>
-            <div>
-              <span>Entry</span>
-              <strong>TBA</strong>
-            </div>
-            <small>GYR - {seasonEdition} BETA EDITION</small>
-          </div>
-        </div>
-        <div className="s-ticket-body">
-          <Image
-            src="/images/season-ribbon.png"
-            alt=""
-            fill
-            sizes="(max-width: 680px) 100vw, (max-width: 1250px) 78vw, 840px"
-            priority
-          />
-          <div className="s-season-header-copy">
-            <Image src="/gyralis-logo.svg" width={52} height={46} alt="" />
-            <div className="s-ticket-title">
-              <Heading>{title}</Heading>
-            </div>
-            <p>One participation layer. Many ways to earn.</p>
-            <div className="s-header-actions">
-              <button
-                type="button"
-                className="p-button"
-                aria-expanded={showDetails}
-                aria-controls={detailsId}
-                onClick={() => setShowDetails((open) => !open)}
-              >
-                {showDetails ? "Show less" : "Learn more"}
-                <LuArrowDown aria-hidden="true" />
-              </button>
-              {showRegistrationNotice && (
-                <span>Registration available soon</span>
-              )}
-            </div>
-          </div>
-          <div className="s-hero-metrics">
-            <div aria-label={`$${guaranteedPrizePool} guaranteed prize pool`}>
-              <strong>${guaranteedPrizePool}</strong>
-              <small>Guaranteed prize pool</small>
-            </div>
-            <div>
-              <strong>
-                <time dateTime={seasonStart.slice(0, 7)}>{seasonMonth}</time>
-              </strong>
-            </div>
-          </div>
-        </div>
-      </div>
+      <SeasonTicket
+        pageHeader={pageHeader}
+        title={title}
+        description="One participation layer. Many ways to earn."
+        startsAt={new Date(seasonStart)}
+        prizePool={{
+          value: `$${guaranteedPrizePool}`,
+          label: "Guaranteed prize pool",
+        }}
+        edition={seasonEdition}
+        registered={state.registered}
+        entryAction={showRegister ? <SeasonEntryButton /> : null}
+        fee={
+          state.phase === "announced"
+            ? undefined
+            : { value: "1", token: "USDC" }
+        }
+        markers={
+          <>
+            <SeasonDayPills title="Season ticket" ticket />
+            {serial && (
+              <span className="s-ticket-serial">
+                <span className="sr-only">Preview ticket number </span>
+                {serial}
+              </span>
+            )}
+          </>
+        }
+      >
+        <button
+          type="button"
+          className="p-button"
+          aria-expanded={showDetails}
+          aria-controls={detailsId}
+          onClick={() => setShowDetails((open) => !open)}
+        >
+          {showDetails ? "Show less" : "Learn more"}
+          <LuArrowDown aria-hidden="true" />
+        </button>
+        {showRegister && (
+          <RegistrationStatus
+            label={
+              state.phase === "late" ? "Late registration" : "Registration"
+            }
+          >
+            <time dateTime={lateEntryClose}>closes Jan 4 at 00:00 UTC</time>
+          </RegistrationStatus>
+        )}
+        {state.phase === "announced" && (
+          <span>Registration available soon</span>
+        )}
+      </SeasonTicket>
       <div
         className="s-ticket-reveal"
         id={detailsId}
@@ -529,14 +526,13 @@ function SeasonRuleSection({
   )
 }
 
-export function SeasonRules() {
+function PreviewRules() {
   const { state, entries, pending, transact, rank } = useSeason()
   const pool = seasonPrizePool(entries)
   const [open, setOpen] = useState(false)
   const inPaidPosition =
     state.registered && (rank ?? Infinity) <= Math.ceil(entries * 0.15)
   const published = state.phase !== "announced" && !canEnter(state.phase)
-  if (GnosisRules) return <GnosisRules />
   return (
     <Accordion
       type="multiple"

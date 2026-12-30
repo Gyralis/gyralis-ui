@@ -113,10 +113,18 @@ test("SDK reads, wallet actions and edition events on an unsponsored Season", as
       await send("approve")
       expect((await read()).wallet.allowance).toBe(usdc)
       expect(entryStep(await read())).toBe("register")
-      await send("register")
+      const nonce = await client.getTransactionCount({ address: player })
+      const receipt = await send("join")
+      expect(await client.getTransactionCount({ address: player })).toBe(
+        nonce + 1
+      )
       await vi.waitFor(() => expect(refresh).toHaveBeenCalled(), {
         timeout: 5000,
       })
+      expect(refresh).toHaveBeenCalledWith(receipt.blockNumber)
+      expect((await read()).blockNumber).toBeGreaterThanOrEqual(
+        receipt.blockNumber
+      )
       expect(await read()).toMatchObject({
         count: 20,
         pool: 20n * usdc,
@@ -157,8 +165,11 @@ test("SDK reads, wallet actions and edition events on an unsponsored Season", as
       remainingTime(late.config.registrationClosesAt, late.timestamp)
     ).toBe("01:00")
     expect(entryStep(late)).toBe("approve")
-    await send("approve")
-    await send("register")
+    const nonce = await client.getTransactionCount({ address: player })
+    await send("join")
+    expect(await client.getTransactionCount({ address: player })).toBe(
+      nonce + 2
+    )
     expect(entryStep(await read())).toBe("locked")
     expect(exitAction(await read())).toMatchObject({
       type: "cancel",

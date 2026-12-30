@@ -22,7 +22,7 @@ import {
 } from "@/lib/participation/season-preview"
 
 import { ProgressBar } from "./participation-ui"
-import { useSeason } from "./season-context"
+import { useOptionalSeasonPreview, useSeason } from "./season-context"
 import { SeasonDayPills } from "./season-day-pills"
 import { SeasonGameDescription, SeasonGameTitle } from "./season-game-labels"
 import { SeasonPointsValue } from "./season-points-value"
@@ -34,13 +34,13 @@ export function SeasonGameCard({
   game: SeasonGame
   onOpen: (trigger: HTMLButtonElement) => void
 }) {
-  const { state } = useSeason()
-  const inactive = !canScore(state.phase)
-  const { status } = gameView(game, state)
-  const badge =
-    game.id === "race" && claimRace.loopId == null && !inactive
-      ? "Loop pending"
-      : status
+  const state = useOptionalSeasonPreview()?.state
+  const inactive = state && !canScore(state.phase)
+  const badge = !state
+    ? game.type
+    : game.id === "race" && claimRace.loopId == null && !inactive
+    ? "Loop pending"
+    : gameView(game, state).status
   const isRace = game.id === "race"
   return (
     <article
@@ -58,14 +58,10 @@ export function SeasonGameCard({
         />
       </div>
       <div className="s-game-card-content">
-        <h2>
-          <SeasonGameTitle game={game} />
-        </h2>
-        <p className="s-game-description">
-          <SeasonGameDescription game={game} />
-        </p>
-        <div className="s-game-reward-row">
-          <SeasonGameReward game={game} />
+        <div className="s-game-title-row">
+          <h2>
+            <SeasonGameTitle game={game} />
+          </h2>
           <span
             className={`s-pill s-game-status${
               badge === "Completed" || badge === "Ready to claim"
@@ -76,7 +72,16 @@ export function SeasonGameCard({
             {badge}
           </span>
         </div>
-        <SeasonGameProgress game={game} onOpen={onOpen} />
+        <p className="s-game-description">
+          <SeasonGameDescription game={game} />
+        </p>
+        <div className="s-game-reward-row">
+          <SeasonGameReward game={game} />
+          <span className="s-game-open-arrow" aria-hidden="true">
+            <LuArrowRight />
+          </span>
+        </div>
+        {state && <SeasonGameProgress game={game} onOpen={onOpen} />}
         <button
           className="s-game-open"
           type="button"
@@ -85,11 +90,7 @@ export function SeasonGameCard({
           aria-label={`How ${game.title} works. ${badge}${
             inactive ? ". Season scoring is inactive." : ""
           }`}
-        >
-          <span className="s-game-open-arrow" aria-hidden="true">
-            <LuArrowRight />
-          </span>
-        </button>
+        />
       </div>
     </article>
   )
@@ -301,6 +302,7 @@ function RuleOfThreeLoopCards() {
 }
 
 export function SeasonGameDetails({ game }: { game: SeasonGame }) {
+  const preview = useOptionalSeasonPreview()
   return (
     <div className="s-game-details">
       <section className="s-game-challenge" aria-label="Challenge">
@@ -312,12 +314,14 @@ export function SeasonGameDetails({ game }: { game: SeasonGame }) {
         </div>
         <SeasonGameReward game={game} />
       </section>
-      <div
-        className="s-game-detail-progress"
-        aria-label={`${game.title} progress`}
-      >
-        <SeasonGameProgress game={game} />
-      </div>
+      {preview && (
+        <div
+          className="s-game-detail-progress"
+          aria-label={`${game.title} progress`}
+        >
+          <SeasonGameProgress game={game} />
+        </div>
+      )}
       <section className="s-game-instructions" aria-label="How to">
         <h3>How to</h3>
         <ul className="s-game-rules">

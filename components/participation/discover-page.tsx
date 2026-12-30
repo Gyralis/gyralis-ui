@@ -25,7 +25,7 @@ import {
   ProgressBar,
   SectionTitle,
 } from "./participation-ui"
-import { useSeason } from "./season-context"
+import { useOptionalSeasonPreview } from "./season-context"
 import { SeasonGameDescription, SeasonGameTitle } from "./season-game-labels"
 import { SeasonPageHeader } from "./season-panels"
 import { SeasonPointsValue } from "./season-points-value"
@@ -188,7 +188,7 @@ function EcosystemCarousel({
 }
 
 function DiscoverContent() {
-  const { state } = useSeason()
+  const state = useOptionalSeasonPreview()?.state
   const [tab, setTab] = useState("For You")
   const [ecosystem, setEcosystem] = useState<string | null>(null)
   const inputSearch = useParticipationSearch()
@@ -279,7 +279,7 @@ function DiscoverContent() {
                   compact
                   showRewardLabel={tab !== "For You"}
                   demoStatus={
-                    showForYou
+                    showForYou && state
                       ? state.loops.find((item) => item.id === loop.id)
                           ?.claimedToday
                         ? "Claimed in Season preview"
@@ -309,12 +309,14 @@ function DiscoverContent() {
             {games
               .slice(0, tab === "Season Games" ? games.length : 2)
               .map((game) => {
-                const view = gameView(game, state)
+                const view = state ? gameView(game, state) : null
                 return (
                   <Link
                     className="p-featured-card p-surface"
                     data-magic-bento-card=""
-                    data-season-inactive={!canScore(state.phase) || undefined}
+                    data-season-inactive={
+                      (state && !canScore(state.phase)) || undefined
+                    }
                     key={game.id}
                     href={`/games?game=${game.id}`}
                   >
@@ -347,14 +349,15 @@ function DiscoverContent() {
                             : "bonus once"}
                         </span>
                       </div>
-                      {view.target > 0 ? (
-                        <ProgressBar
-                          value={(view.progress / view.target) * 100}
-                          label={`${game.title} progress`}
-                        />
-                      ) : (
-                        <small className="p-caption">{view.status}</small>
-                      )}
+                      {view &&
+                        (view.target > 0 ? (
+                          <ProgressBar
+                            value={(view.progress / view.target) * 100}
+                            label={`${game.title} progress`}
+                          />
+                        ) : (
+                          <small className="p-caption">{view.status}</small>
+                        ))}
                     </div>
                     <LuArrowRight />
                   </Link>

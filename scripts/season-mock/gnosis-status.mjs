@@ -1,19 +1,27 @@
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { setTimeout as delay } from "node:timers/promises"
 import { parseArgs } from "node:util"
-import { createPublicClient, erc20Abi, formatUnits, http, zeroHash } from "viem"
+import {
+  createPublicClient,
+  erc20Abi,
+  formatUnits,
+  http,
+  parseAbi,
+  zeroAddress,
+  zeroHash,
+} from "viem"
 import { gnosis } from "viem/chains"
 
-import { currentSeason, gnosisMock } from "../../config/gnosis-season.mjs"
+import { gnosisMock, uiSeason } from "../../config/gnosis-season.mjs"
 import { loadSdk, output } from "./artifacts.mjs"
 
 const { values, positionals } = parseArgs({
   options: { watch: { type: "boolean" } },
   allowPositionals: true,
 })
-const id = Number(positionals[0] ?? currentSeason.editionId)
+const id = Number(positionals[0] ?? uiSeason.editionId)
 assert(
   positionals.length <= 1 && Number.isSafeInteger(id) && id > 0,
   "Usage: pnpm season:gnosis:status [edition] [--watch]"
@@ -21,9 +29,12 @@ assert(
 // The first rehearsal predates the numbered deployment files.
 const file =
   id === 1 ? "gnosis-deployment.json" : `gnosis-${id}-deployment.json`
-const manifest = JSON.parse(readFileSync(join(output, file), "utf8"))
-assert.equal(manifest.editionId, id)
-assert.equal(manifest.chainId, gnosis.id)
+const record = existsSync(join(output, file))
+  ? JSON.parse(readFileSync(join(output, file), "utf8"))
+  : null
+const factoryAbi = parseAbi([
+  "function editions(uint32) view returns (address)",
+])
 const { EditionState, ParticipantStatus, PRIZE_POOL_EDITION_ABI } = (
   await loadSdk()
 ).sdk
@@ -37,9 +48,30 @@ const units = (n) => formatUnits(n, gnosisMock.decimals)
 
 async function snapshot() {
   const { number: blockNumber, timestamp } = await client.getBlock()
+  const edition = await client.readContract({
+    address: gnosisMock.factory,
+    abi: factoryAbi,
+    functionName: "editions",
+    args: [id],
+    blockNumber,
+  })
+  if (edition === zeroAddress)
+    return {
+      report: { editionId: id, state: "Awaiting launch" },
+      done: false,
+      blockNumber,
+      timestamp,
+    }
+  const wallets =
+    record &&
+    record.chainId === gnosis.id &&
+    record.editionId === id &&
+    record.edition.toLowerCase() === edition.toLowerCase()
+      ? [record.player, ...record.entrants]
+      : []
   const read = (functionName, ...args) =>
     client.readContract({
-      address: manifest.edition,
+      address: edition,
       abi: PRIZE_POOL_EDITION_ABI,
       functionName,
       args,
@@ -47,7 +79,7 @@ async function snapshot() {
     })
   const balance = (address) =>
     client.readContract({
-      address: manifest.token,
+      address: gnosisMock.token,
       abi: erc20Abi,
       functionName: "balanceOf",
       args: [address],
@@ -69,12 +101,12 @@ async function snapshot() {
     read("registeredCount"),
     read("pool"),
     read("totalClaimed"),
-    balance(manifest.edition),
+    balance(edition),
     read("merkleRoot"),
     read("disputeDeadline"),
     read("claimDeadline"),
     read("refundDeadline"),
-    ...[manifest.player, ...manifest.entrants].map(async (address) => {
+    ...wallets.map(async (address) => {
       const [entry, funds] = await Promise.all([
         read("entry", address),
         balance(address),

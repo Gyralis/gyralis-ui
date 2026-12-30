@@ -1,6 +1,6 @@
 # Mock Season on Anvil
 
-The launcher runs the prize pool contracts on a disposable local chain. The UI uses the SDK for wallet approval, registration, cancellation and prize claims. The launcher supports mock scoring and local Merkle settlement. Regular `pnpm dev` and production builds keep the existing preview.
+The launcher runs the prize pool contracts on a disposable local chain. The UI uses the SDK for wallet approval, registration, cancellation and prize claims. The launcher supports mock scoring and local Merkle settlement. The sample UI is opt-in with `NEXT_PUBLIC_LOCAL_SEASON=preview` in development. Without a selected season source the app shows no sample registration, game progress or standings. Production builds disable these rehearsal modes.
 
 ## Run all phases
 
@@ -32,13 +32,21 @@ The test uses a disposable local chain and advances block timestamps. To simulat
 
 Claims open on the first block **after** the dispute deadline. The claim deadline itself is inclusive. Earlier publication moves both deadlines earlier. A missing root gives players 180 seconds from the publication deadline to request refunds. These shortened windows are for mock tokens only.
 
-## Preview the Gnosis Mainnet mock
+## Follow a Gnosis deployment
 
-Run `pnpm season:gnosis:dev` and open [Games](http://127.0.0.1:3108/games) or the [Gnosis Season leaderboard](http://127.0.0.1:3108/leaderboard?view=season). This runs a local development UI on port 3108. The token is a mock. Wallet transactions on chain 100 cost real xDAI. Opening the app only reads public data and never starts a Season or loads the operator key.
+Set `NEXT_PUBLIC_LOCAL_SEASON=gnosis` in the ignored `.env.development.local` and run `pnpm dev` for [Games](http://localhost:3000/games) and [Loops](http://localhost:3000/loops). Alternatively use `pnpm season:gnosis:dev` on port 3108. Run one Gnosis UI at a time because both share a Next build directory. The token is mUSDC and wallet transactions cost real xDAI on Gnosis Mainnet. Opening the UI reads public data without loading the operator key.
 
-### Configure a Gnosis rehearsal
+Edit `ticketSeason` in [config/gnosis-settings.mjs](../../config/gnosis-settings.mjs) and restart the dev server when switching editions.
 
-[config/gnosis-settings.mjs](../../config/gnosis-settings.mjs) contains the trusted public contract addresses and edition settings shared by the UI and operator. The first entry in `editions` is the current edition. Keep deployed entries unchanged. To prepare a new edition, prepend a new object with a unique ID and its own settings. The UI accepts only configured IDs, e.g. [Season 3](http://127.0.0.1:3108/games?edition=3).
+- `editionId` selects the factory slot. The ticket waits while the slot is empty, then verifies the factory, implementation, token, creation block and edition. The UI reads the fee, actual balance, tiers, minimum players, deadlines and wallet state from the contracts. No local deployment file or player list is needed.
+- `guarantee` is a decimal mUSDC target or `null`. The target is informational. It never transfers funds or changes payouts. Edition 7 targets 150 mUSDC and the existing token has only 100 mUSDC in total supply. The actual funded pool is shown separately.
+- `scoringSeconds` is the additional off-chain scoring interval after registration closes. Zero means scoring ends at registration close. The contract controls publication, review, claims and refunds. Times in the operator plan are seconds.
+
+The default UI never substitutes another edition. Existing explicitly configured editions remain accessible by ID for refunds and claims. The status command follows the UI target. A target does not create or settle a season.
+
+### Configure the operator separately
+
+The operator uses the first entry in `editions`. Before launching a new edition through the operator, prepend its approved plan with the same ID and scoring duration as `ticketSeason`. Keep existing plans for historical checks. A deployment made independently through the trusted factory needs no duplicate operator plan for the UI.
 
 - `ticket` is a decimal string in mUSDC. Each player also needs xDAI for network fees.
 - Each tier pays `bps` basis points per winner. The mock allocates 10,000 basis points across at most `minParticipants` places. For example, one winner at 5,000 and two at 2,500 pays 50/25/25.
@@ -51,9 +59,13 @@ The Gnosis deployment, signing and settlement commands live under `scripts/seaso
 
 1. Run `pnpm season:gnosis:check` to check balances and simulate creation of a new edition without signing.
 2. Run `pnpm season:gnosis:launch` to create it and leave the process running through publication. This spends operator gas on Gnosis Mainnet. After an interruption, `pnpm season:gnosis:resume` verifies the recorded launch and resumes settlement.
-3. Run `pnpm season:gnosis:status` to read the current edition's pool, deadlines and test wallets from one Gnosis block. Use `pnpm season:gnosis:status 3` for an older edition or add `--watch` to follow changes. This requires a saved deployment JSON and uses no signer.
+3. Run `pnpm season:gnosis:status` to read the current edition's pool, deadlines and test wallets from one Gnosis block. Use `pnpm season:gnosis:status 3` for an older edition or add `--watch` to follow changes. It uses no signer. A matching deployment JSON optionally adds wallet details.
 
-The UI checks the factory, implementation, token and edition settings before allowing wallet actions. Connect, switch to Gnosis, approve the entry fee and confirm registration separately. The operator saves `.season-mock/gnosis-<id>-leaderboard.json` and `.season-mock/gnosis-<id>-merkle.json`. Claims require matching deployment and scoring snapshots, the published root, a valid wallet proof and the on-chain prize amount.
+For manual results, replace step 2 with `node scripts/season-mock/operator/gnosis-season.mjs --create-only`. It creates the edition on Gnosis with the configured tiers and stops after verifying deployment. The saved plan also disables automatic scoring and publication on resume. The operator must publish the results separately by the printed deadline or the edition enters refunds.
+
+For a manual UI rehearsal, add `--fund-later` after `--create-only` to start the clock while players still need funding. The launcher reports low player balances as warnings. Players still need tokens and gas to register, and the contract still enforces the minimum entry count.
+
+The Register button requests an exact allowance only when needed, then a separate registration signature. The Gnosis UI reads the per-edition proof bundle from `.season-mock/gnosis-<id>-merkle.json` until a backend supplies it. Use the [settlement output format](settlement.mjs), including chain, edition, creation and snapshot hashes, root and wallet proofs. The UI requires a matching deployment, published root, valid wallet proof and on-chain prize amount. A leaderboard file is unnecessary. Without a verified proof the claim button stays unavailable. The UI never generates scores or publishes results.
 
 ## See the Anvil Season in the app
 

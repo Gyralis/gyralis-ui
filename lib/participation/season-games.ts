@@ -3,6 +3,7 @@ import { upcomingGardensLoop } from "@/data/upcoming-loops"
 import type { PreviewState } from "./season-preview"
 
 export const seasonDayCount = 30
+export const earlyBirdBonus = 5
 
 export const claimRace = {
   name: "Gardens Race",
@@ -33,7 +34,7 @@ export const seasonGames = [
   {
     id: "marathon",
     title: "All Season Long",
-    type: "Full-Season participation",
+    type: "Participation",
     description: `Claim on all ${seasonDayCount} Season days.`,
     target: seasonDayCount,
     unit: "days",
@@ -82,7 +83,7 @@ export const seasonGames = [
   {
     id: "race",
     title: "Claim Race",
-    type: claimRace.name,
+    type: "Claiming Race",
     description: `Be among the first ${claimRace.winners} to make ${claimRace.target} claims in ${claimRace.loop.title}`,
     target: claimRace.target,
     unit: "claims",
@@ -92,7 +93,7 @@ export const seasonGames = [
     win: `Be among the first ${claimRace.winners} Season entrants to reach ${claimRace.target} qualifying claims in the ${claimRace.loop.title} Loop. Reaching the target alone does not confirm a winning place.`,
     rules: [
       "The first 10 qualifying Season entrants win. Reaching 10 claims alone does not confirm a winning place.",
-      "Winner ordering, ties, late entries and reward timing are still pending. The Season Points (SP) reward stays reserved; no race SP are credited in this preview.",
+      "Winner ordering, ties, late entries and reward timing are still pending. The Season Points (SP) reward stays reserved.",
     ],
   },
 ] as const

@@ -21,7 +21,7 @@ declare module "local-season-sdk" {
   }
   export interface PoolTransaction {
     hash: Hex
-    wait(): Promise<{ status: number }>
+    wait(): Promise<{ status: number; blockNumber: bigint }>
   }
   export function entryPrice(
     ticket: bigint,

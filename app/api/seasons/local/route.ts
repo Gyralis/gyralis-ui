@@ -1,18 +1,24 @@
+import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { NextResponse } from "next/server"
 import { createPublicClient, http } from "viem"
 import { gnosis } from "viem/chains"
 
-import { findSeason } from "@/config/gnosis-season.mjs"
+import { findUiSeason } from "@/config/gnosis-season.mjs"
 import { gnosisSeasonEnabled, localSeasonEnabled } from "@/config/local-season"
-import { localDeployment, withResults } from "@/lib/season-pool/deployment"
-import { discoverGnosisSeason } from "@/lib/season-pool/gnosis"
+import {
+  localDeployment,
+  withResults,
+  withSeasonProofs,
+} from "@/lib/season-pool/deployment"
+import { createGnosisDeploymentReader } from "@/lib/season-pool/gnosis"
 
 export const dynamic = "force-dynamic"
 
 const client = createPublicClient({
   chain: gnosis,
+  batch: { multicall: true },
   transport: http(gnosis.rpcUrls.default.http[0], {
     batch: true,
     retryCount: 1,
@@ -21,25 +27,7 @@ const client = createPublicClient({
   }),
 })
 
-// Cache only the immutable identity. The browser checks the creation block
-// and registered clone on every refresh, including before each signature.
-const discovered = new Map<
-  number,
-  NonNullable<Awaited<ReturnType<typeof discoverGnosisSeason>>>
->()
-async function deploymentForGnosis(editionId: number) {
-  const cached = discovered.get(editionId)
-  if (cached) {
-    const block = await client.getBlock({
-      blockNumber: BigInt(cached.deploymentBlock),
-    })
-    if (block.hash === cached.deploymentBlockHash) return cached
-    discovered.delete(editionId)
-  }
-  const result = await discoverGnosisSeason(client, editionId)
-  if (result) discovered.set(editionId, result)
-  return result
-}
+const deploymentForGnosis = createGnosisDeploymentReader(client)
 
 async function file(name: string): Promise<unknown> {
   const parsed: unknown = JSON.parse(
@@ -58,7 +46,7 @@ export async function GET(request: Request) {
   }
 
   const headers = { "Cache-Control": "no-store" }
-  const selected = findSeason(
+  const selected = findUiSeason(
     gnosisSeasonEnabled ? searchParams.get("edition") : null
   )
   if (!selected)
@@ -78,15 +66,27 @@ export async function GET(request: Request) {
         { chainId: gnosis.id, editionId, pending: true },
         { headers }
       )
-    const prefix = gnosisSeasonEnabled ? `gnosis-${editionId}-` : ""
-    const [leaderboard, results] = await Promise.all([
-      file(prefix + "leaderboard.json").catch(() => undefined),
-      file(prefix + "merkle.json").catch(() => undefined),
-    ])
-    return NextResponse.json(
-      withResults(deployment, { leaderboard, results }),
-      { headers }
-    )
+    const data = gnosisSeasonEnabled
+      ? withSeasonProofs(
+          deployment,
+          await file(`gnosis-${editionId}-merkle.json`).catch(() => undefined)
+        )
+      : withResults(deployment, {
+          leaderboard: await file("leaderboard.json").catch(() => undefined),
+          results: await file("merkle.json").catch(() => undefined),
+        })
+    if (!data.leaderboard && !data.results)
+      return NextResponse.json(data, { headers })
+
+    // A corrected proof or leaderboard can have the same on-chain root.
+    // Revalidate the entire public response, including deployment identity.
+    const body = JSON.stringify(data)
+    const etag = `"${createHash("sha256").update(body).digest("hex")}"`
+    if (request.headers.get("if-none-match") === etag)
+      return new Response(null, { status: 304, headers: { ...headers, etag } })
+    return new Response(body, {
+      headers: { ...headers, etag, "Content-Type": "application/json" },
+    })
   } catch {
     return NextResponse.json(
       {

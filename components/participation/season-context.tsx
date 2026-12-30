@@ -8,7 +8,9 @@ import {
   useState,
   type ReactNode,
 } from "react"
+import dynamic from "next/dynamic"
 
+import { localSeasonEnabled, seasonPreviewEnabled } from "@/config/local-season"
 import {
   createSeasonPreview,
   previewScore,
@@ -100,14 +102,28 @@ function useSeasonModel() {
 const SeasonContext = createContext<ReturnType<typeof useSeasonModel> | null>(
   null
 )
+const ContractProvider = localSeasonEnabled
+  ? dynamic(() =>
+      import("./local-season-provider").then((mod) => mod.LocalSeasonProvider)
+    )
+  : null
+
 export function SeasonProvider({ children }: { children: ReactNode }) {
+  if (ContractProvider) return <ContractProvider>{children}</ContractProvider>
+  if (!seasonPreviewEnabled) return <>{children}</>
+  return <PreviewProvider>{children}</PreviewProvider>
+}
+function PreviewProvider({ children }: { children: ReactNode }) {
   const model = useSeasonModel()
   return (
     <SeasonContext.Provider value={model}>{children}</SeasonContext.Provider>
   )
 }
+export function useOptionalSeasonPreview() {
+  return useContext(SeasonContext)
+}
 export function useSeason() {
-  const context = useContext(SeasonContext)
+  const context = useOptionalSeasonPreview()
   if (!context) throw new Error("useSeason requires SeasonProvider")
   return context
 }

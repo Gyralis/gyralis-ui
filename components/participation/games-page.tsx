@@ -5,7 +5,6 @@ import Image from "next/image"
 import { useRouter, useSearchParams } from "next/navigation"
 import { LuArrowRight, LuInfo, LuX } from "react-icons/lu"
 
-import { localSeasonEnabled } from "@/config/local-season"
 import { seasonGames } from "@/lib/participation/season-games"
 import { canEnter, canScore } from "@/lib/participation/season-preview"
 import {
@@ -19,17 +18,18 @@ import MagicBento from "@/components/ui/magic-bento"
 
 import { useParticipationSearch } from "./participation-shell"
 import { EmptyState, FilterTabs } from "./participation-ui"
-import { useSeason } from "./season-context"
+import { useOptionalSeasonPreview } from "./season-context"
 import { SeasonGameCard, SeasonGameDetails } from "./season-game-card"
 import { SeasonGameTitle } from "./season-game-labels"
-import { SeasonPageHeader, SeasonRules } from "./season-panels"
+import { SeasonPageHeader } from "./season-panels"
 
 function GamesContent() {
   const router = useRouter()
   const params = useSearchParams()
   const gameTrigger = useRef<HTMLButtonElement | null>(null)
   const gameTitle = useRef<HTMLHeadingElement | null>(null)
-  const { state, dispatch } = useSeason()
+  const preview = useOptionalSeasonPreview()
+  const state = preview?.state
   const tab =
     !params.get("game") && params.get("view") === "prizes"
       ? "Prizes & Rules"
@@ -62,22 +62,24 @@ function GamesContent() {
       <SeasonPageHeader
         title="Season Games"
         description="Take your claims further."
+        showRules={tab === "Prizes & Rules"}
+        tabs={
+          <FilterTabs
+            id="season-games"
+            items={["Season Games", "Prizes & Rules"]}
+            value={tab}
+            onChange={changeTab}
+            label="Season sections"
+          />
+        }
       />
-      <FilterTabs
-        id="season-games"
-        items={["Season Games", "Prizes & Rules"]}
-        value={tab}
-        onChange={changeTab}
-        label="Season sections"
-      />
-      {/* <SeasonControls /> */}
-      {state.message && !selected && (
+      {state?.message && !selected && (
         <div className="s-status" role="status">
           <LuInfo aria-hidden="true" />
           <span>{state.message}</span>
           <button
             aria-label="Dismiss update"
-            onClick={() => dispatch({ type: "message", message: "" })}
+            onClick={() => preview?.dispatch({ type: "message", message: "" })}
           >
             <LuX aria-hidden="true" />
           </button>
@@ -85,34 +87,31 @@ function GamesContent() {
       )}
       {tab === "Season Games" && (
         <>
-          {!localSeasonEnabled &&
-            !state.registered &&
-            state.phase !== "announced" && (
-              <div className="s-callout">
-                <LuInfo aria-hidden="true" />
-                <p>
-                  {canEnter(state.phase)
-                    ? "Enter the Season to earn bonuses from Season Games. Eligible activity since the Season starts counts when you enter; there is no separate join step for each game."
-                    : "Season registration is closed. You can explore the rules for Season Games and continue earning available rewards in live Loops."}
-                </p>
-              </div>
-            )}
-          {!localSeasonEnabled &&
-            (state.phase === "review" || state.phase === "prizes") && (
-              <div className="s-callout">
-                <LuInfo aria-hidden="true" />
-                <p>
-                  The Season has ended. Your confirmed progress stays visible
-                  while results follow the review process.{" "}
-                  <button
-                    className="p-text-link"
-                    onClick={() => changeTab("Prizes & Rules")}
-                  >
-                    Prizes & Rules <LuArrowRight aria-hidden="true" />
-                  </button>
-                </p>
-              </div>
-            )}
+          {state && !state.registered && state.phase !== "announced" && (
+            <div className="s-callout">
+              <LuInfo aria-hidden="true" />
+              <p>
+                {canEnter(state.phase)
+                  ? "Enter the Season to earn bonuses from Season Games. Eligible activity since the Season starts counts when you enter; there is no separate join step for each game."
+                  : "Season registration is closed. You can explore the rules for Season Games and continue earning available rewards in live Loops."}
+              </p>
+            </div>
+          )}
+          {(state?.phase === "review" || state?.phase === "prizes") && (
+            <div className="s-callout">
+              <LuInfo aria-hidden="true" />
+              <p>
+                The Season has ended. Your confirmed progress stays visible
+                while results follow the review process.{" "}
+                <button
+                  className="p-text-link"
+                  onClick={() => changeTab("Prizes & Rules")}
+                >
+                  Prizes & Rules <LuArrowRight aria-hidden="true" />
+                </button>
+              </p>
+            </div>
+          )}
           <MagicBento className="p-games-grid s-season-games-grid">
             {games.map((game) => (
               <SeasonGameCard
@@ -130,7 +129,6 @@ function GamesContent() {
           )}
         </>
       )}
-      {tab === "Prizes & Rules" && <SeasonRules />}
       <Dialog
         open={Boolean(selected)}
         onOpenChange={(open) => {
@@ -160,7 +158,9 @@ function GamesContent() {
                     during late registration. See docs/season-launch/games.md. */}
                 <div
                   className="s-game-dialog-art"
-                  data-season-inactive={!canScore(state.phase) || undefined}
+                  data-season-inactive={
+                    (state && !canScore(state.phase)) || undefined
+                  }
                   aria-hidden="true"
                 >
                   <Image
@@ -177,7 +177,7 @@ function GamesContent() {
               <DialogDescription className="sr-only">
                 {selected.description}
               </DialogDescription>
-              {state.message && (
+              {state?.message && (
                 <p className="s-status" role="status">
                   {state.message}
                 </p>
